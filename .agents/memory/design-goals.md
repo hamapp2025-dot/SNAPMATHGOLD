@@ -17,7 +17,8 @@ poster-first video areas.
 
 **Why:** The owner explicitly supplied these product design goals.
 
-**How to apply:** Inspect real Turnly source/theme/components before claiming an
-exact match. Turnly is another owner app, not automatically available in this
-project; request a source/repository handoff when needed. Save EN/AR before/after
-evidence when implementing the approved design.
+**How to apply:** The owner supplied Turnly's detailed color, typography,
+component and motion specification directly, clearing the reference blocker.
+Apply that supplied specification instead of asking again for another project's
+source. Keep dark mode as default and preserve light mode. Save EN/AR
+before/after evidence when implementing the approved design.

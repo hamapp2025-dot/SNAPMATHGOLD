@@ -1,5 +1,7 @@
 import React from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -15,8 +17,6 @@ import { THEMES } from '../src/theme/themes';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
 import { useT } from '../src/config/LanguageContext';
 import { useNotifications } from '../src/hooks/useNotifications';
-import { getFeatureGateContent, getTierLabel } from '../src/subscriptions/subscriptionAccess';
-import { useSubscription } from '../src/subscriptions/SubscriptionContext';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { clearUserSessionStorage } from '../src/utils/sessionStorage';
 
@@ -77,7 +77,7 @@ function Row({
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { theme, themeId, setThemeId, canUseThemeId } = useAppTheme();
+  const { theme, themeId, setThemeId } = useAppTheme();
   const { t, isAr } = useT();
   const ui = getThemeSemantics(theme);
   const {
@@ -88,26 +88,7 @@ export default function SettingsScreen() {
     toggle: toggleReminder,
     setTime,
   } = useNotifications();
-  const { currentTier, billingMode } = useSubscription();
   const isSignedIn = !!auth.currentUser;
-  const premiumThemeGate = getFeatureGateContent('premiumThemes', isAr);
-  const settingsStatusPills = [
-    {
-      key: 'plan',
-      icon: 'card-outline',
-      label: isAr ? `الخطة ${getTierLabel(currentTier, isAr)}` : `${getTierLabel(currentTier, isAr)} plan`,
-    },
-    {
-      key: 'sync',
-      icon: isSignedIn ? 'cloud-done-outline' : 'phone-portrait-outline',
-      label: isSignedIn ? (isAr ? 'حفظ مع الحساب' : 'Saved with account') : (isAr ? 'حفظ على هذا الجهاز' : 'Saved on this device'),
-    },
-    {
-      key: 'notify',
-      icon: notificationsSupported ? 'notifications-outline' : 'alert-circle-outline',
-      label: notificationsSupported ? (isAr ? 'التذكيرات مدعومة' : 'Reminders supported') : (isAr ? 'التذكيرات تحتاج TestFlight' : 'Reminders need TestFlight'),
-    },
-  ];
 
   const handleDeleteAccount = () => {
     Alert.alert(
@@ -178,7 +159,7 @@ export default function SettingsScreen() {
         <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}>
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.text }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
+        <Text variant="heading" style={[s.headerTitle, { color: theme.text }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
           {stabilizeMixedMathText(t('settings'), isAr)}
         </Text>
         <TouchableOpacity
@@ -188,73 +169,27 @@ export default function SettingsScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={[s.statusCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={[s.statusTopRow, isAr && s.rowRtl]}>
-          <View style={[s.statusBadge, { backgroundColor: ui.accentSoft, borderColor: ui.accentBorder }]}>
-            <Ionicons name={billingMode === 'revenuecat' ? 'shield-checkmark-outline' : 'construct-outline'} size={14} color={theme.accent} />
-            <Text style={[s.statusBadgeText, { color: theme.accent }]}>
-              {billingMode === 'revenuecat'
-                ? (isAr ? 'الإعدادات جاهزة للإطلاق' : 'Settings ready for launch')
-                : billingMode === 'preview' && currentTier !== 'free'
-                  ? (isAr ? 'نسخة تجريبية مع وصول مشمول' : 'Preview build with included access')
-                : (isAr ? 'الإعدادات في وضع المعاينة' : 'Settings in preview mode')}
-            </Text>
-          </View>
-          <Text style={[s.statusVersion, { color: theme.muted }]}>v{APP_VERSION}</Text>
-        </View>
-        <Text style={[s.statusSummary, { color: theme.text }, isAr ? s.textRtlFlow : s.textLtrFlow, isAr && s.textRtl]}>
-          {stabilizeMixedMathText(
-            isAr
-              ? 'من هنا تدير الثيم، اللغة، التذكيرات، وبيانات الحساب في مكان واحد.'
-              : 'Manage theme, language, reminders, and account data from one place.',
-            isAr,
-          )}
-        </Text>
-        <View style={[s.statusPillRow, isAr && s.rowRtl]}>
-          {settingsStatusPills.map((item) => (
-            <View key={item.key} style={[s.statusPill, { backgroundColor: ui.panelRaised, borderColor: theme.border }, isAr && s.rowRtl]}>
-              <Ionicons name={item.icon as keyof typeof Ionicons.glyphMap} size={14} color={theme.accent} />
-              <Text style={[s.statusPillText, { color: theme.text }]}>{stabilizeMixedMathText(item.label, isAr)}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
       <SectionTitle text={isAr ? 'الثيم واللغة' : `THEME & ${t('appLanguage')}`} color={theme.muted} isAr={isAr} />
       <View style={[s.themeGrid, { borderColor: theme.border, backgroundColor: theme.surface }]}>
         {Object.values(THEMES).map((opt) => {
           const active = opt.id === themeId;
-          const locked = !canUseThemeId(opt.id);
           return (
             <TouchableOpacity
               key={opt.id}
+              testID={opt.id === 'light' ? 'theme-light' : 'theme-midnight'}
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? `اختيار المظهر ${opt.nameAr}` : `Choose ${opt.nameEn} theme`}
+              accessibilityState={{ selected: active }}
               activeOpacity={0.85}
               style={[
                 s.themeCard,
                 {
                   borderColor: active ? opt.accent : theme.border,
                   backgroundColor: opt.bg,
-                  opacity: locked ? 0.76 : 1,
+                  opacity: 1,
                 },
               ]}
-              onPress={async () => {
-                if (locked) {
-                  Alert.alert(
-                    isAr ? 'الثيمات المميزة مغلقة' : 'Premium themes are locked',
-                    premiumThemeGate.body,
-                    [
-                      { text: isAr ? 'إلغاء' : 'Cancel', style: 'cancel' },
-                      {
-                        text: isAr ? 'عرض الخطط' : 'View Plans',
-                        onPress: () => router.push('/subscription'),
-                      },
-                    ],
-                  );
-                  return;
-                }
-
-                await setThemeId(opt.id);
-              }}>
+              onPress={() => { void setThemeId(opt.id); }}>
               {/* Gradient preview strip */}
               <LinearGradient colors={opt.logoGradient} style={s.themeStrip} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
               <View style={s.themeCardBody}>
@@ -262,25 +197,9 @@ export default function SettingsScreen() {
                   <Text style={[s.themeName, { color: opt.text }, isAr ? s.textRtlFlow : s.textLtrFlow, isAr && s.textRtl]}>
                     {stabilizeMixedMathText(isAr ? opt.nameAr : opt.nameEn, isAr)}
                   </Text>
-                  {opt.tier !== 'free' ? (
-                    <View
-                      style={[
-                        s.themeTierPill,
-                        {
-                          backgroundColor: locked ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.16)',
-                          borderColor: locked ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.26)',
-                        },
-                      ]}>
-                      <Text style={[s.themeTierText, { color: opt.text }]}>
-                        {isAr ? 'المميزة' : 'Premium'}
-                      </Text>
-                    </View>
-                  ) : null}
                 </View>
                 <Text style={[s.themeTierHint, { color: opt.text }]}>
-                  {locked
-                    ? (isAr ? 'يتطلب ترقية' : 'Upgrade required')
-                    : (opt.tier === 'free' ? (isAr ? 'مفتوح' : 'Open') : (isAr ? 'مفتوح الآن' : 'Unlocked'))}
+                  {isAr ? 'متاح' : 'Available'}
                 </Text>
                 <View style={s.themeSwatches}>
                   <View style={[s.swatch, { backgroundColor: opt.bg }]} />
@@ -293,11 +212,6 @@ export default function SettingsScreen() {
                   <Ionicons name="checkmark" size={12} color={opt.primaryInk} />
                 </View>
               )}
-              {locked ? (
-                <View style={[s.themeLock, { backgroundColor: ui.scrim }]}>
-                  <Ionicons name="lock-closed" size={12} color={opt.text} />
-                </View>
-              ) : null}
             </TouchableOpacity>
           );
         })}
@@ -513,15 +427,6 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)', paddingBottom: 12 },
   headerRtl: { flexDirection: 'row-reverse' },
   headerTitle: { fontSize: 17, fontFamily: 'Amiri_700Bold' },
-  statusCard: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10 },
-  statusTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 7 },
-  statusBadgeText: { fontSize: 12, fontFamily: 'Amiri_700Bold' },
-  statusVersion: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
-  statusSummary: { fontSize: 14, lineHeight: 21, fontFamily: 'Amiri_400Regular', marginBottom: 10 },
-  statusPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8 },
-  statusPillText: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
   sectionTitle: { color: '#8A92B5', fontSize: 16, letterSpacing: 0.8, marginTop: 16, marginBottom: 8, fontFamily: 'Amiri_700Bold' },
   sectionTitleRtl: { letterSpacing: 0, textAlign: 'right' },
   card: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },

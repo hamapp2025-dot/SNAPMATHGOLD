@@ -1,5 +1,8 @@
 import React, { useRef } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -24,7 +27,7 @@ function MenuRow({
   theme,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
-  colors: [string, string];
+  colors: [string, string, ...string[]];
   title: string;
   subtitle: string;
   onPress?: () => void;
@@ -90,7 +93,7 @@ function PracticeContent() {
       {theme.id === 'light' ? (
         <Animated.View pointerEvents="none" style={[s.lightTintOverlay, { opacity: lightTintOpacity }]}>
           <LinearGradient
-            colors={[withAlpha(theme.primary[0], 0.22), withAlpha(theme.accent, 0.14), 'transparent']}
+            colors={[withAlpha(theme.primary, 0.22), withAlpha(theme.accent, 0.14), 'transparent']}
             style={StyleSheet.absoluteFillObject}
           />
         </Animated.View>
@@ -106,12 +109,9 @@ function PracticeContent() {
         <Text style={[s.title, isAr && s.textRtl, { color: theme.text }]}>{t('practiceTitle')}</Text>
 
         {/* Daily Challenge card */}
-        <TouchableOpacity
-          style={[s.challengeCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          activeOpacity={0.88}
-          onPress={() => router.push('/practice-session')}>
+        <View style={[s.challengeCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={[s.challengeBadgeSlot, isAr && s.challengeBadgeSlotRtl]}>
-            <LinearGradient colors={theme.primary} style={s.challengeBadge}>
+            <LinearGradient colors={theme.primaryGradient} style={s.challengeBadge}>
               {isAr ? (
                 <>
                   <Text style={[s.challengeBadgeText, { color: theme.primaryInk }]}>{t('practiceDailyChallengeLabel')}</Text>
@@ -132,36 +132,24 @@ function PracticeContent() {
             {'(3x + 1) / ((x−1)(x+2))'}
           </Text>
           <View style={[s.challengeFooter, isAr && s.challengeFooterRtl]}>
-            {isAr ? (
-              <>
-                <View style={[s.challengeStartBtn, { backgroundColor: theme.accent }]}>
-                  <Text style={[s.challengeStartText, { color: theme.primaryInk }]}>{t('practiceStartBtn')}</Text>
-                  <Ionicons name="arrow-back" size={13} color={theme.primaryInk} />
-                </View>
-                <View style={[s.challengeMeta, s.challengeMetaRtl]}>
-                  <Text style={[s.challengeMetaText, { color: theme.muted }]}>{t('practiceResetsSoon')}</Text>
-                  <Ionicons name="time-outline" size={13} color={theme.muted} />
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={s.challengeMeta}>
-                  <Ionicons name="time-outline" size={13} color={theme.muted} />
-                  <Text style={[s.challengeMetaText, { color: theme.muted }]}>{t('practiceResetsSoon')}</Text>
-                </View>
-                <View style={[s.challengeStartBtn, { backgroundColor: theme.accent }]}>
-                  <Text style={[s.challengeStartText, { color: theme.primaryInk }]}>{t('practiceStartBtn')}</Text>
-                  <Ionicons name="arrow-forward" size={13} color={theme.primaryInk} />
-                </View>
-              </>
-            )}
+            <View style={[s.challengeMeta, isAr && s.challengeMetaRtl]}>
+              <Ionicons name="time-outline" size={13} color={theme.muted} />
+              <Text style={[s.challengeMetaText, { color: theme.muted }]}>{t('practiceResetsSoon')}</Text>
+            </View>
+            <TurnlyButton
+              label={t('practiceStartBtn')}
+              onPress={() => router.push('/practice-session')}
+              style={s.challengeStartBtn}>
+              <Text style={[s.challengeStartText, { color: theme.primaryButtonInk }]}>{t('practiceStartBtn')}</Text>
+              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={15} color={theme.primaryButtonInk} />
+            </TurnlyButton>
           </View>
-        </TouchableOpacity>
+        </View>
 
-        <MenuRow icon="create-outline" colors={theme.primary} title={t('practiceQuickSolveTitle')} subtitle={t('practiceQuickSolveSub')} isAr={isAr} theme={theme} onPress={() => router.push('/practice-session')} />
+        <MenuRow icon="create-outline" colors={theme.primaryGradient} title={t('practiceQuickSolveTitle')} subtitle={t('practiceQuickSolveSub')} isAr={isAr} theme={theme} onPress={() => router.push('/practice-session')} />
         <MenuRow
           icon="book-outline"
-          colors={theme.primary}
+          colors={theme.primaryGradient}
           title={t('practiceMathLibraryTitle')}
           subtitle={t('practiceMathLibrarySub')}
           isAr={isAr}
@@ -170,7 +158,7 @@ function PracticeContent() {
         />
         <MenuRow
           icon="document-text-outline"
-          colors={theme.primary}
+          colors={theme.primaryGradient}
           title={t('practiceExamSimTitle')}
           subtitle={t('practiceExamSimSub')}
           isAr={isAr}
@@ -179,7 +167,7 @@ function PracticeContent() {
         />
         <MenuRow
           icon="bookmark-outline"
-          colors={theme.primary}
+          colors={theme.primaryGradient}
           title={t('practiceBookmarksTitle')}
           subtitle={bookmarks.length > 0
             ? t('practiceBookmarksSaved', { count: bookmarks.length })
@@ -194,23 +182,13 @@ function PracticeContent() {
       </AnimatedScrollView>
 
       {/* MathScan floating pill */}
-      <View style={s.scanPill}>
-        <TouchableOpacity onPress={() => router.push('/mathscan')} activeOpacity={0.88}>
-          <LinearGradient colors={theme.primary} style={s.scanGrad}>
-            {isAr ? (
-              <>
-                <Text style={[s.scanText, { color: theme.primaryInk }]}>{t('practiceScanPill')}</Text>
-                <Ionicons name="scan-outline" size={18} color={theme.primaryInk} style={{ marginLeft: 8 }} />
-              </>
-            ) : (
-              <>
-                <Ionicons name="scan-outline" size={18} color={theme.primaryInk} style={{ marginRight: 8 }} />
-                <Text style={[s.scanText, { color: theme.primaryInk }]}>{t('practiceScanPill')}</Text>
-              </>
-            )}
-          </LinearGradient>
-        </TouchableOpacity>
-      </View>
+      <TurnlyButton
+        label={t('practiceScanPill')}
+        onPress={() => router.push('/mathscan')}
+        style={[s.scanPill, s.scanGrad]}>
+        <Ionicons name="scan-outline" size={18} color={theme.primaryButtonInk} />
+        <Text style={[s.scanText, { color: theme.primaryButtonInk }]}>{t('practiceScanPill')}</Text>
+      </TurnlyButton>
     </View>
   );
 }

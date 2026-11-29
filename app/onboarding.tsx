@@ -4,11 +4,10 @@ import {
   Dimensions,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -55,7 +54,7 @@ const GRADES = [
   },
 ] as const;
 
-const AVATAR_COLORS = ['#0A7AFF', '#2590FF', '#4F8CFF', '#2CC5FF', '#5B8FF9', '#4BC4B5', '#7A88FF'];
+const AVATAR_COLORS = ['#EFBC45', '#F07A5E', '#40BF8D', '#F8DB92', '#BF7D22', '#F5CE73', '#40BF8D'];
 
 const GOALS = [
   { id: '10', labelEn: '10 min / day', labelAr: '١٠ دقائق / يوم', icon: 'flash-outline' },
@@ -188,7 +187,7 @@ function Step1({
               disabled={disabled}
               activeOpacity={0.85}>
               <LinearGradient
-                colors={active ? theme.primary : ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.03)']}
+                colors={active ? theme.primaryGradient : ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.03)']}
                 style={s.gradeIcon}>
                 <Ionicons name={g.icon as any} size={22} color={active ? theme.primaryInk : theme.muted} />
               </LinearGradient>
@@ -562,7 +561,7 @@ export default function OnboardingScreen() {
             onPress={goNext}
             disabled={!canContinue()}
             activeOpacity={0.9}>
-            <LinearGradient colors={[theme.primary[0], theme.primary[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.cta, isAr && s.ctaRtl]}>
+            <LinearGradient colors={theme.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.cta, isAr && s.ctaRtl]}>
               <Text style={[s.ctaText, { color: theme.primaryInk }]}>
                 {step < TOTAL_STEPS
                   ? t('onbContinue')

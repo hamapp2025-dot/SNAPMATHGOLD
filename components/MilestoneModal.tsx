@@ -7,15 +7,16 @@ import {
   Animated,
   Modal,
   StyleSheet,
-  Text,
-  TouchableOpacity,
+  TouchableOpacity as NativeTouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 
-const GOLD = '#C9A84C';
-const GOLD_DARK = '#8A6B20';
+const GOLD = '#EFBC45';
+const GOLD_DARK = '#BF7D22';
 
 const CONFETTI = ['*', '*', '*', '*', '*', '*', '*', '*'];
 

@@ -56,14 +56,19 @@ async function readHistory() {
 
 export function useScoreHistory() {
   const [history, setHistory] = useState<ScoreEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
-      const nextHistory = await readHistory();
-      if (!cancelled) {
-        setHistory(nextHistory);
+      try {
+        const nextHistory = await readHistory();
+        if (!cancelled) setHistory(nextHistory);
+      } catch {
+        // Keep the local fallback state if storage cannot be read.
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
     };
 
@@ -107,5 +112,5 @@ export function useScoreHistory() {
   const examHistory = history.filter((h) => h.type === 'exam');
   const lessonHistory = history.filter((h) => h.type === 'lesson');
 
-  return { history, addEntry, clearHistory, bestScore, avgScore, totalXpFromHistory, examHistory, lessonHistory };
+  return { history, addEntry, clearHistory, bestScore, avgScore, totalXpFromHistory, examHistory, lessonHistory, isLoading };
 }

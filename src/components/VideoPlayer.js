@@ -1,5 +1,7 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from './TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from './TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import { useT } from '../config/LanguageContext';
 import { SURFACE, SURFACE_BORDER, TEXT_PRIMARY, TEXT_SECONDARY, GOLD, FONTS, TYPE_SCALE, BG, GOLD_BTN_TEXT } from '../config/theme';

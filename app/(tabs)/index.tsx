@@ -1,662 +1,295 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter, useFocusEffect } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../src/theme/ThemeContext';
 import { useT } from '../../src/config/LanguageContext';
-import { useXP } from '../../src/hooks/useXP';
+import { TurnlyText } from '../../src/components/TurnlyText';
+import { GlassCard, MidnightHero, TurnlyButton, TurnlySkeleton } from '../../src/components/TurnlyUI';
 import { useScoreHistory } from '../../src/hooks/useScoreHistory';
-import { SEMESTER_1_UNITS, SEMESTER_2_UNITS, type Grade12Unit } from '../../src/data/grade12';
-import type { AppTheme } from '../../src/theme/themes';
-import { withAlpha } from '../../src/theme/colorUtils';
+import { ALL_UNITS, findLessonById, type Grade12Lesson, type Grade12Unit } from '../../src/data/grade12';
 import { buildCompletedLessonIdSet, isLessonCompleted } from '../../src/utils/lessonProgress';
-
-const WHITE = '#FFFFFF';
-const SUCCESS = '#2ED573';
-const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
-const CALENDAR_LOCALE_EN = 'en-US';
-const CALENDAR_LOCALE_AR = 'ar-JO';
-const WEEKDAY_LABELS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEKDAY_LABELS_AR = ['أح', 'إث', 'ثل', 'أر', 'خم', 'جم', 'سب'];
-const WEEKDAYS_FULL_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-const ENGLISH_DAY_FONT = Platform.select({
-  ios: 'AvenirNext-Medium',
-  android: 'sans-serif-medium',
-  default: undefined,
-});
-
-function stripUnitPrefix(title: string, isAr: boolean) {
-  return isAr
-    ? title.replace(/^الوحدة\s+\d+\s*·\s*/, '')
-    : title.replace(/^Unit\s+\d+\s*·\s*/, '');
-}
-
-function Day({
-  label,
-  kind,
-  theme,
-  isAr,
-}: {
-  label: string;
-  kind: 'today' | 'done' | 'idle';
-  theme: AppTheme;
-  isAr: boolean;
-}) {
-  return (
-    <View style={s.dayCol}>
-      <View
-        style={[
-          s.dayCircle,
-          { backgroundColor: theme.surfaceSoft, borderColor: theme.border },
-          kind === 'today' && { borderColor: theme.accent, backgroundColor: withAlpha(theme.accent, 0.12) },
-          kind === 'done' && s.dayDone,
-        ]}>
-        {kind === 'done' ? (
-          <Ionicons name="checkmark" size={13} color={SUCCESS} />
-        ) : kind === 'today' ? (
-          <View style={[s.dayDot, { backgroundColor: theme.accent }]} />
-        ) : (
-          <View style={s.dayIdleDot} />
-        )}
-      </View>
-      <Text
-        style={[
-          s.dayLabel,
-          { color: kind === 'today' ? theme.accent : theme.muted },
-          isAr && s.dayLabelAr,
-          kind === 'today' && s.dayLabelToday,
-          isAr && kind === 'today' && s.dayLabelTodayAr,
-        ]}>
-        {label}
-      </Text>
-    </View>
-  );
-}
+import { readLastLessonVisit, type LessonResumePoint } from '../../src/utils/lessonResume';
 
 export default function ForYouScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
-  const { t: tRaw, isAr } = useT() as any;
-  const t = tRaw as (key: string, values?: Record<string, string | number>) => string;
+  const { isAr } = useT();
+  const insets = useSafeAreaInsets();
+  const { lessonHistory, isLoading } = useScoreHistory();
+  const [lastVisit, setLastVisit] = useState<LessonResumePoint | null>(null);
   const [userName, setUserName] = useState('');
-  const { streak, totalXP, level, xpProgress, xpToNext, activeDays } = useXP();
-  const { lessonHistory } = useScoreHistory();
-  const xpBarAnim = useRef(new Animated.Value(0)).current;
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const scrollRef = useRef<ScrollView>(null);
+  const completed = useMemo(() => buildCompletedLessonIdSet(lessonHistory), [lessonHistory]);
+  const unitRailRef = useRef<ScrollView>(null);
 
-  const localizedUserName = userName
-    ? isAr
-      ? ` \u2068${userName}\u2069`
-      : ` ${userName}`
-    : '';
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    readLastLessonVisit().then((point) => { if (active) setLastVisit(point); });
+    AsyncStorage.getItem('@snapmath_name').then((name) => { if (active && name) setUserName(name.trim()); }).catch(() => {});
+    return () => { active = false; };
+  }, []));
 
-  const greetingTitle = isAr ? `مرحباً${localizedUserName}` : `Hello${localizedUserName}`;
-  const headerSupport = isAr
-    ? 'واجهة اليوم مصممة لتوصلك مباشرة إلى الخطوة التالية.'
-    : 'Today is organised to take you straight to the next best step.';
+  const realLastLesson = lastVisit ? findLessonById(lastVisit.lessonId) : null;
+  const lastIsCompleted = !!realLastLesson && isLessonCompleted(completed, realLastLesson.lesson);
+  const firstIncomplete = useMemo(() => {
+    for (const unit of ALL_UNITS) {
+      const lesson = unit.lessons.find((item) => !isLessonCompleted(completed, item));
+      if (lesson) return { unit, lesson };
+    }
+    return null;
+  }, [completed]);
+  const target = realLastLesson && !lastIsCompleted
+    ? { unit: realLastLesson.unit, lesson: realLastLesson.lesson }
+    : firstIncomplete ?? (realLastLesson ? { unit: realLastLesson.unit, lesson: realLastLesson.lesson } : { unit: ALL_UNITS[0], lesson: ALL_UNITS[0].lessons[0] });
+  const isReview = !!realLastLesson && lastIsCompleted && !firstIncomplete;
+  const targetTitle = isAr ? target.unit.titleAr.replace(/^الوحدة\s+\d+\s*·\s*/, '') : target.unit.titleEn.replace(/^Unit\s+\d+\s*·\s*/, '');
+  const lessonTitle = isAr ? target.lesson.titleAr : target.lesson.titleEn;
+  const unitQuestionCount = target.unit.lessons.reduce((sum, lesson) => sum + lesson.practiceQ.length, 0);
+  const cta = isReview ? (isAr ? 'راجع الدرس' : 'Review lesson') : realLastLesson && !lastIsCompleted ? (isAr ? 'تابع الدرس' : 'Continue lesson') : (isAr ? 'ابدأ الدرس الأول' : 'Start first lesson');
 
-  useEffect(() => {
-    AsyncStorage.getItem('@snapmath_name').then((value) => {
-      if (value) setUserName(value);
-    });
-  }, []);
+  const openLesson = useCallback((unit: Grade12Unit, lesson: Grade12Lesson) => {
+    router.push({ pathname: '/lesson-player', params: { unitId: unit.id, lessonId: lesson.id } });
+  }, [router]);
 
-  useFocusEffect(
-    useCallback(() => {
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-    }, [])
-  );
-
-  useEffect(() => {
-    Animated.spring(xpBarAnim, {
-      toValue: xpProgress,
-      useNativeDriver: false,
-      friction: 6,
-    }).start();
-  }, [xpBarAnim, xpProgress]);
-
-  const allUnits = useMemo(() => [...SEMESTER_1_UNITS, ...SEMESTER_2_UNITS], []);
-  const completedLessonIds = useMemo(
-    () => buildCompletedLessonIdSet(lessonHistory),
-    [lessonHistory]
-  );
-
-  const recommendedUnit = useMemo<Grade12Unit>(() => {
+  if (isLoading) {
     return (
-      allUnits.find((unit) => unit.lessons.some((lesson) => !isLessonCompleted(completedLessonIds, lesson))) ??
-      allUnits[0]
+      <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 14) + 14, paddingBottom: insets.bottom + 126 }]}>
+          <TurnlySkeleton style={{ height: 64, width: '82%', borderRadius: 20 }} />
+          <TurnlySkeleton style={{ height: 232, borderRadius: 30 }} />
+          <TurnlySkeleton style={{ height: 170, borderRadius: 26 }} />
+          <TurnlySkeleton style={{ height: 225, borderRadius: 24 }} />
+        </ScrollView>
+      </View>
     );
-  }, [allUnits, completedLessonIds]);
-
-  const nextLesson = useMemo(() => {
-    return (
-      recommendedUnit.lessons.find((lesson) => !isLessonCompleted(completedLessonIds, lesson)) ??
-      recommendedUnit.lessons[0]
-    );
-  }, [recommendedUnit, completedLessonIds]);
-
-  const recommendedCompleted = useMemo(() => {
-    return recommendedUnit.lessons.filter((lesson) => isLessonCompleted(completedLessonIds, lesson)).length;
-  }, [recommendedUnit, completedLessonIds]);
-
-  const recommendedTotal = recommendedUnit.lessons.length;
-  const recommendedPct = recommendedTotal > 0 ? Math.round((recommendedCompleted / recommendedTotal) * 100) : 0;
-
-  const totalLessonsCount = useMemo(
-    () => allUnits.reduce((sum, unit) => sum + unit.lessons.length, 0),
-    [allUnits]
-  );
-  const completedLessonsCount = useMemo(() => {
-    return allUnits.reduce(
-      (sum, unit) => sum + unit.lessons.filter((lesson) => isLessonCompleted(completedLessonIds, lesson)).length,
-      0,
-    );
-  }, [allUnits, completedLessonIds]);
-  const overallPct = totalLessonsCount > 0 ? Math.round((completedLessonsCount / totalLessonsCount) * 100) : 0;
-
-  const weekDays = useMemo(() => {
-    const today = new Date();
-    const todayISO = today.toISOString().slice(0, 10);
-    const activeDaySet = new Set(activeDays);
-    const weekStart = new Date(today);
-    weekStart.setDate(today.getDate() - today.getDay());
-    const weekdayLabels = isAr ? WEEKDAY_LABELS_AR : WEEKDAY_LABELS_EN;
-
-    return Array.from({ length: 7 }, (_, index) => {
-      const nextDay = new Date(weekStart);
-      nextDay.setDate(weekStart.getDate() + index);
-      const iso = nextDay.toISOString().slice(0, 10);
-      const dayIndex = nextDay.getDay();
-      const kind: 'today' | 'done' | 'idle' =
-        iso === todayISO ? 'today' : activeDaySet.has(iso) ? 'done' : 'idle';
-
-      return {
-        iso,
-        label: weekdayLabels[dayIndex],
-        kind,
-      };
-    });
-  }, [activeDays, isAr]);
-
-  const activeWeekCount = weekDays.filter((day) => day.kind !== 'idle').length;
-  const isLightTheme = theme.id === 'light';
-  const heroInk = theme.primaryInk;
-  const heroMuted = withAlpha(theme.primaryInk, theme.primaryInk === WHITE ? 0.82 : 0.74);
-  const cardShadowColor = isLightTheme ? withAlpha(theme.accent, 0.18) : theme.logoShadow;
-  const heroCtaBg = isLightTheme ? withAlpha(WHITE, 0.96) : heroInk;
-  const heroCtaInk = isLightTheme ? theme.primary[1] : WHITE;
-  const calendarLocale = isAr ? CALENDAR_LOCALE_AR : CALENDAR_LOCALE_EN;
-  const nowForHeader = new Date();
-  const headerDateText = isAr
-    ? `${WEEKDAYS_FULL_AR[nowForHeader.getDay()]}، ${nowForHeader.getDate()} ${MONTHS_AR[nowForHeader.getMonth()]}`
-    : nowForHeader.toLocaleDateString(calendarLocale, { weekday: 'long', month: 'short', day: 'numeric' });
-  const lightTintOpacity = scrollY.interpolate({
-    inputRange: [0, 140],
-    outputRange: [1, 0.16],
-    extrapolate: 'clamp',
-  });
-  const recommendedUnitLabel = isAr ? `الوحدة ${recommendedUnit.id.slice(1)}` : `Unit ${recommendedUnit.id.slice(1)}`;
-  const recommendedUnitTitle = stripUnitPrefix(isAr ? recommendedUnit.titleAr : recommendedUnit.titleEn, isAr);
-  const nextLessonTitle = isAr ? nextLesson.titleAr : nextLesson.titleEn;
-  const heroMeta = recommendedPct > 0
-    ? (isAr ? 'أكمل من حيث توقفت' : 'Continue where you left off')
-    : (isAr ? 'أفضل بداية الآن' : 'Best place to start');
-  const heroSub = isAr
-    ? `ابدأ بدرس ${nextLessonTitle}، ثم أكمل مجموعة تدريب قصيرة لتثبيت الفكرة.`
-    : `Start with ${nextLessonTitle}, then finish one short practice set to lock it in.`;
-  const heroCta = recommendedPct > 0
-    ? (isAr ? 'تابع هذه الوحدة' : 'Continue this unit')
-    : (isAr ? 'ابدأ هذه الوحدة' : 'Start this unit');
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg, direction: 'ltr' }}>
-      {theme.id === 'light' ? (
-        <Animated.View pointerEvents="none" style={[s.lightTintOverlay, { opacity: lightTintOpacity }]}>
-          <LinearGradient
-            colors={[withAlpha(theme.primary[0], 0.22), withAlpha(theme.accent, 0.14), 'transparent']}
-            style={StyleSheet.absoluteFillObject}
-          />
-        </Animated.View>
-      ) : null}
-      <AnimatedScrollView
-        ref={scrollRef}
-        style={[s.container, { backgroundColor: theme.bg }]}
-        contentContainerStyle={s.content}
+    <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <ScrollView
         showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
-        )}>
-        <View
-          style={[
-            s.headerCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              shadowColor: cardShadowColor,
-              shadowOpacity: isLightTheme ? 0.07 : 0.12,
-              shadowRadius: isLightTheme ? 12 : 18,
-              shadowOffset: { width: 0, height: isLightTheme ? 6 : 10 },
-              elevation: isLightTheme ? 4 : 8,
-            },
-          ]}>
-          <LinearGradient colors={['rgba(255,255,255,0.08)', 'rgba(255,255,255,0.01)']} style={StyleSheet.absoluteFillObject} />
-
-          <View style={[s.headerTopRow, isAr && s.rowReverse]}>
-            <View style={[s.headerTextWrap, isAr && s.headerTextWrapRtl]}>
-              <Text style={[s.headerDate, { color: theme.muted }, isAr && s.textRtl, isAr && s.headerDateAr]}>
-                {headerDateText}
-              </Text>
-              <Text style={[s.headerGreeting, { color: theme.text }, isAr && s.textRtl]}>{greetingTitle}</Text>
-              <Text style={[s.headerSupport, { color: theme.muted }, isAr && s.textRtl]}>{headerSupport}</Text>
-            </View>
-
-            <View style={[s.metricRow, isAr && s.rowReverse]}>
-              <View
-                style={[
-                  s.metricChip,
-                  { backgroundColor: theme.surfaceSoft, borderColor: streak > 0 ? 'rgba(255,107,61,0.35)' : theme.border },
-                  streak > 0 && s.metricChipActive,
-                ]}>
-                <Ionicons name="flame" size={15} color={streak > 0 ? '#FF6B3D' : theme.accent} />
-                <Text style={[s.metricValue, { color: streak > 0 ? '#FF6B3D' : theme.text }]}>{streak}</Text>
-              </View>
-
-              <View style={[s.metricChip, { backgroundColor: theme.surfaceSoft, borderColor: theme.border }]}>
-                <Ionicons name="star" size={15} color={theme.accent} />
-                <Text style={[s.metricValue, { color: theme.text }]}>{totalXP}</Text>
-              </View>
-            </View>
+        contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 14) + 14, paddingBottom: insets.bottom + 126 }]}
+      >
+        <View style={[styles.greeting, isAr && styles.rtl]}>
+          <View style={{ flex: 1 }}>
+            <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.muted }]}>{isAr ? 'سناب ماث أكاديمي' : 'SNAPMATH ACADEMY'}</TurnlyText>
+            <TurnlyText variant="heading" style={[styles.greetingTitle, { color: theme.text }]}>
+              {isAr ? `مرحباً${userName ? ` ${userName}` : ''}` : `Hello${userName ? `, ${userName}` : ''}`}
+            </TurnlyText>
           </View>
+          <TurnlyButton
+            testID="home-curriculum"
+            variant="glass"
+            small
+            style={{ width: 44, height: 44, paddingHorizontal: 0 }}
+            label={isAr ? 'فتح المنهج' : 'Open curriculum'}
+            onPress={() => router.push('/(tabs)/curriculum')}
+          >
+            <Ionicons name="grid-outline" size={19} color={theme.accent} />
+          </TurnlyButton>
+        </View>
 
-          <View style={s.progressBlock}>
-            <View style={[s.progressRow, isAr && s.rowReverse]}>
-              <Text style={[s.progressLabel, { color: theme.muted }, isAr && s.textRtl]}>
-                {t('homeLevelProgress', { level, xp: xpToNext })}
-              </Text>
-              <Text style={[s.progressPct, { color: theme.text }]}>{Math.round(xpProgress * 100)}%</Text>
-            </View>
-
-            <View style={[s.progressTrack, { backgroundColor: theme.surfaceSoft }]}>
-              <Animated.View
-                style={[
-                  s.progressFill,
-                  {
-                    backgroundColor: theme.accent,
-                    width: xpBarAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-                  },
-                ]}
-              />
-            </View>
+        <MidnightHero style={styles.continueHero}>
+          <TurnlyText variant="kicker" style={styles.heroKicker}>{isAr ? 'تابع التعلّم' : 'PICK UP WHERE YOU LEFT OFF'}</TurnlyText>
+          <TurnlyText variant="heading" style={styles.heroTitle}>{targetTitle}</TurnlyText>
+          <TurnlyText style={styles.heroLesson} numberOfLines={2}>{lessonTitle}</TurnlyText>
+          <View style={[styles.heroMeta, isAr && styles.rtl]}>
+            <TurnlyText style={styles.heroMetaText}>
+              {isAr
+                ? `${target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length} من ${target.unit.lessons.length} دروس مكتملة`
+                : `${target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length} of ${target.unit.lessons.length} lessons complete`}
+            </TurnlyText>
+            <TurnlyText variant="number" style={styles.heroPercent}>
+              {Math.round((target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length / Math.max(target.unit.lessons.length, 1)) * 100)}%
+            </TurnlyText>
           </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${Math.round((target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length / Math.max(target.unit.lessons.length, 1)) * 100)}%` }]} />
+          </View>
+          <TurnlyButton
+            testID="home-continue"
+            label={cta}
+            onPress={() => openLesson(target.unit, target.lesson)}
+            style={styles.heroButton}
+          >
+            <TurnlyText style={styles.buttonText}>{cta}</TurnlyText>
+            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={17} color="#0B1530" />
+          </TurnlyButton>
+        </MidnightHero>
 
-          <View style={[s.weekPanel, { backgroundColor: theme.bg, borderColor: theme.border }]}>
-            <View style={[s.weekHeaderRow, isAr && s.rowReverse]}>
-              <Text style={[s.weekTitle, { color: theme.text }]}>{isAr ? 'هذا الأسبوع' : 'This Week'}</Text>
-              <Text style={[s.weekMeta, { color: theme.muted }]}>
-                {isAr ? `${activeWeekCount}/7 أيام نشطة` : `${activeWeekCount}/7 active days`}
-              </Text>
-            </View>
-
-            <View style={[s.weekDayRow, isAr && s.rowReverse]}>
-              {weekDays.map((day) => (
-                <Day key={day.iso} label={day.label} kind={day.kind} theme={theme} isAr={isAr} />
-              ))}
-            </View>
+        <View style={[styles.sectionHeading, isAr && styles.rtl]}>
+          <View style={{ flex: 1 }}>
+            <TurnlyText variant="heading" style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'خطة اليوم' : "Today's short plan"}</TurnlyText>
+            <TurnlyText style={[styles.sectionSub, { color: theme.muted }]}>{isAr ? 'جلسة واحدة، ثم تدريب لتثبيت الفكرة.' : 'One lesson, then practice to make it stick.'}</TurnlyText>
           </View>
         </View>
 
-        <LinearGradient
-          colors={[theme.primary[0], theme.primary[1]]}
-          style={[
-            s.heroCard,
-            {
-              shadowColor: cardShadowColor,
-              shadowOpacity: isLightTheme ? 0.1 : 0.16,
-              shadowRadius: isLightTheme ? 14 : 20,
-              shadowOffset: { width: 0, height: isLightTheme ? 8 : 12 },
-              elevation: isLightTheme ? 6 : 10,
-            },
-          ]}>
-          <View style={[s.heroBadgeRow, isAr && s.rowReverse]}>
-            <View style={s.heroBadge}>
-              <Ionicons name="sparkles" size={13} color={heroInk} />
-              <Text style={[s.heroBadgeText, { color: heroInk }]}>{isAr ? 'موصى به اليوم' : 'Recommended Today'}</Text>
-            </View>
-            <Text style={[s.heroMeta, { color: heroMuted }, isAr && s.textRtl]}>{heroMeta}</Text>
-          </View>
+        <GlassCard style={styles.planCard}>
+          <PlanRow
+            number="01"
+            title={isAr ? 'أكمل الدرس التالي' : 'Continue the next lesson'}
+            detail={lessonTitle}
+            icon="book-outline"
+            color={theme}
+            isAr={isAr}
+            onPress={() => openLesson(target.unit, target.lesson)}
+          />
+          <View style={[styles.planDivider, { backgroundColor: theme.border }]} />
+          <PlanRow
+            number="02"
+            title={isAr ? 'تدرّب على الوحدة' : 'Practice this unit'}
+            detail={isAr ? `${unitQuestionCount} سؤالاً في الوحدة` : `${unitQuestionCount} questions in this unit`}
+            icon="create-outline"
+            color={theme}
+            isAr={isAr}
+            onPress={() => router.push({ pathname: '/practice-session', params: { unitId: target.unit.id } })}
+          />
+        </GlassCard>
 
-          <Text style={[s.heroEyebrow, { color: heroMuted }, isAr && s.textRtl]}>
-            {isAr ? `أفضل خطوة الآن · ${recommendedUnitLabel}` : `Best next step · ${recommendedUnitLabel}`}
-          </Text>
-          <Text style={[s.heroTitle, { color: heroInk }, isAr && s.textRtl]}>{recommendedUnitTitle}</Text>
-          <Text style={[s.heroSub, { color: heroMuted }, isAr && s.textRtl]}>{heroSub}</Text>
-
-          <View style={s.heroLessonCard}>
-            <View style={[s.heroLessonRow, isAr && s.rowReverse]}>
-              <Text style={[s.heroLessonLabel, { color: heroMuted }]}>{isAr ? 'الدرس التالي' : 'Next lesson'}</Text>
-              <Text style={[s.heroLessonCount, { color: heroInk }]}>
-                {isAr
-                  ? `${recommendedCompleted}/${recommendedTotal} مكتمل`
-                  : `${recommendedCompleted}/${recommendedTotal} completed`}
-              </Text>
-            </View>
-
-            <Text
-              numberOfLines={1}
-              style={[s.heroLessonTitle, { color: heroInk }, isAr && s.textRtl]}>
-              {nextLessonTitle}
-            </Text>
-
-            <View style={s.heroLessonTrack}>
-              <View style={[s.heroLessonFill, { width: `${recommendedPct}%`, backgroundColor: heroInk }]} />
-            </View>
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.9}
-            style={[
-              s.heroCta,
-              {
-                backgroundColor: heroCtaBg,
-                borderWidth: isLightTheme ? 1 : 0,
-                borderColor: isLightTheme ? withAlpha(theme.primary[1], 0.14) : 'transparent',
-              },
-              isAr && s.rowReverse,
-            ]}
-            onPress={() => router.push({ pathname: '/chapter', params: { unitId: recommendedUnit.id } })}>
-            <Text style={[s.heroCtaText, { color: heroCtaInk }]}>{heroCta}</Text>
-            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={heroCtaInk} />
-          </TouchableOpacity>
-        </LinearGradient>
-
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={() => router.push('/(tabs)/curriculum')}
-          style={[s.utilityCard, s.journeyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[s.journeyTopRow, isAr && s.rowReverse]}>
-            <View style={[s.journeyIconWrap, { backgroundColor: withAlpha(theme.accent, 0.12) }]}>
-              <Ionicons name="map-outline" size={20} color={theme.accent} />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <Text style={[s.utilityEyebrow, { color: theme.accent }, isAr && s.textRtl]}>
-                {isAr ? 'التقدم الكلي' : 'Overall progress'}
-              </Text>
-              <Text style={[s.utilityTitle, { color: theme.text }, isAr && s.textRtl]}>
-                {t('curriculumTitle')}
-              </Text>
-              <Text style={[s.utilitySub, { color: theme.muted }, isAr && s.textRtl]}>
-                {t('homeJourneyMeta')}
-              </Text>
-            </View>
-
-            <Text style={[s.journeyPercent, { color: theme.text }]}>{overallPct}%</Text>
-          </View>
-
-          <View style={[s.journeyTrack, { backgroundColor: theme.surfaceSoft }]}>
-            <LinearGradient colors={[theme.primary[0], theme.primary[1]]} style={[s.journeyFill, { width: `${overallPct}%` }]} />
-          </View>
-
-          <View style={[s.journeyFooter, isAr && s.rowReverse]}>
-            <Text style={[s.journeyFooterText, { color: theme.muted }, isAr && s.textRtl]}>
-              {t('homeLessonsCount', { completed: completedLessonsCount, total: totalLessonsCount })}
-            </Text>
-            <View style={[s.journeyCta, isAr && s.rowReverse]}>
-              <Text style={[s.journeyCtaText, { color: theme.accent }]}>
-                {t('openCurriculum')}
-              </Text>
-              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={14} color={theme.accent} />
-            </View>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => router.push('/mathscan')}
-          activeOpacity={0.9}
-          style={[s.utilityCard, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && s.rowReverse]}>
-          <View style={[s.utilityIconBox, { backgroundColor: withAlpha(theme.accent, 0.12) }]}>
-            <View style={[s.utilityIconGlow, { backgroundColor: withAlpha(theme.accent, 0.08) }]} />
-            <Ionicons name="scan" size={22} color={theme.accent} />
-          </View>
-
+        <View style={[styles.sectionHeading, styles.unitsHeading, isAr && styles.rtl]}>
           <View style={{ flex: 1 }}>
-            <Text style={[s.utilityEyebrow, { color: theme.accent }, isAr && s.textRtl]}>
-              {isAr ? 'أداة سريعة' : 'Quick tool'}
-            </Text>
-            <Text style={[s.utilityTitle, { color: theme.text }, isAr && s.textRtl]}>MathScan</Text>
-            <Text style={[s.utilitySub, { color: theme.muted }, isAr && s.textRtl]}>
-              {t('homeMathScanSub')}
-            </Text>
+            <TurnlyText variant="heading" style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'وحدات المنهج' : 'Your units'}</TurnlyText>
+            <TurnlyText style={[styles.sectionSub, { color: theme.muted }]}>{isAr ? 'اختر موضوعك التالي بهدوء.' : 'Choose a topic when you’re ready.'}</TurnlyText>
           </View>
+          <TurnlyButton variant="ghost" small label={isAr ? 'عرض الكل' : 'See all'} onPress={() => router.push('/(tabs)/curriculum')}>
+            <TurnlyText style={{ color: theme.accent, fontSize: 13 }}>{isAr ? 'عرض الكل' : 'See all'}</TurnlyText>
+          </TurnlyButton>
+        </View>
 
-          <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={theme.accent} />
-        </TouchableOpacity>
-      </AnimatedScrollView>
+        <View style={styles.railFrame}>
+          <ScrollView
+            key={isAr ? 'units-ar' : 'units-en'}
+            ref={unitRailRef}
+            horizontal
+            onContentSizeChange={() => {
+              if (isAr) unitRailRef.current?.scrollToEnd({ animated: false });
+            }}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.unitRail, isAr && styles.rtl]}
+          >
+            {ALL_UNITS.map((unit, index) => {
+              const completedCount = unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length;
+              const pct = Math.round(completedCount / Math.max(unit.lessons.length, 1) * 100);
+              const label = isAr ? unit.titleAr.replace(/^الوحدة\s+\d+\s*·\s*/, '') : unit.titleEn.replace(/^Unit\s+\d+\s*·\s*/, '');
+              return (
+                <UnitThumbnail
+                  key={unit.id}
+                  index={index}
+                  title={label}
+                  lessonCount={unit.lessons.length}
+                  progress={pct}
+                  icon={(unit.icon as keyof typeof Ionicons.glyphMap) || 'book-outline'}
+                  isAr={isAr}
+                  theme={theme}
+                  onPress={() => router.push({ pathname: '/chapter', params: { unitId: unit.id } })}
+                />
+              );
+            })}
+          </ScrollView>
+          <LinearGradient
+            pointerEvents="none"
+            colors={isAr ? ['transparent', theme.bg] : [theme.bg, 'transparent']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[styles.railFade, isAr ? styles.railFadeStartRtl : styles.railFadeStartLtr]}
+          />
+          <LinearGradient
+            pointerEvents="none"
+            colors={isAr ? [theme.bg, 'transparent'] : ['transparent', theme.bg]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[styles.railFade, isAr ? styles.railFadeEndRtl : styles.railFadeEndLtr]}
+          />
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1 },
-  lightTintOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 240,
-    zIndex: 0,
-  },
-  content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 120 },
+function PlanRow({ number, title, detail, icon, color, isAr, onPress }: {
+  number: string; title: string; detail: string; icon: keyof typeof Ionicons.glyphMap; color: ReturnType<typeof useAppTheme>['theme']; isAr: boolean; onPress: () => void;
+}) {
+  return (
+    <TurnlyButton variant="ghost" label={title} onPress={onPress} style={styles.planRow} accessibilityHint={detail}>
+      <View style={[styles.planIcon, { backgroundColor: color.surfaceSoft, borderColor: color.border }]}>
+        <Ionicons name={icon} size={19} color={color.accent} />
+      </View>
+      <View style={{ flex: 1, alignItems: isAr ? 'flex-end' : 'flex-start' }}>
+        <TurnlyText style={[styles.planTitle, { color: color.text }, isAr && { textAlign: 'right' }]}>{title}</TurnlyText>
+        <TurnlyText style={[styles.planDetail, { color: color.muted }, isAr && { textAlign: 'right' }]} numberOfLines={1}>{detail}</TurnlyText>
+      </View>
+      <TurnlyText variant="number" style={[styles.planNumber, { color: color.accent }]}>{number}</TurnlyText>
+    </TurnlyButton>
+  );
+}
 
-  rowReverse: { flexDirection: 'row-reverse' },
-  textRtl: { textAlign: 'right' },
+function UnitThumbnail({ index, title, lessonCount, progress, icon, isAr, theme, onPress }: {
+  index: number; title: string; lessonCount: number; progress: number; icon: keyof typeof Ionicons.glyphMap; isAr: boolean; theme: ReturnType<typeof useAppTheme>['theme']; onPress: () => void;
+}) {
+  return (
+    <TurnlyButton testID={`home-unit-${index}`} variant="ghost" label={isAr ? `فتح ${title}` : `Open ${title}`} onPress={onPress} style={styles.unitCard}>
+      <View style={[styles.unitArt, { backgroundColor: index % 2 ? '#142049' : '#0B1530' }]}>
+        <View style={styles.unitArtHalo} />
+        <Ionicons name={icon} size={28} color="#F1D58E" />
+        <TurnlyText variant="number" style={styles.unitIndex}>{String(index + 1).padStart(2, '0')}</TurnlyText>
+      </View>
+      <View style={[styles.unitInfo, isAr && { alignItems: 'flex-end' }]}>
+        <TurnlyText style={[styles.unitTitle, { color: theme.text }, isAr && { textAlign: 'right' }]} numberOfLines={2}>{title}</TurnlyText>
+        <TurnlyText style={[styles.unitMeta, { color: theme.muted }]}>{lessonCount} {isAr ? 'دروس' : 'lessons'}</TurnlyText>
+        <View style={styles.unitProgressTrack}>
+          <View style={[styles.unitProgressFill, { width: `${progress}%`, backgroundColor: theme.gold }]} />
+        </View>
+      </View>
+    </TurnlyButton>
+  );
+}
 
-  headerCard: {
-    borderRadius: 28,
-    borderWidth: 1,
-    padding: 18,
-    overflow: 'hidden',
-    marginBottom: 18,
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-    marginBottom: 16,
-  },
-  headerTextWrap: { flex: 1 },
-  headerTextWrapRtl: { alignItems: 'flex-end' },
-  headerDate: { fontSize: 12, letterSpacing: 0.2, marginBottom: 4, fontFamily: ENGLISH_DAY_FONT },
-  headerDateAr: { fontFamily: 'Amiri_700Bold', letterSpacing: 0 },
-  headerGreeting: { fontSize: 28, lineHeight: 34, fontFamily: 'Amiri_700Bold' },
-  headerSupport: { fontSize: 13, lineHeight: 20, marginTop: 4, fontFamily: 'Amiri_400Regular' },
-
-  metricRow: { flexDirection: 'row', gap: 8 },
-  metricChip: {
-    minWidth: 54,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  metricChipActive: { backgroundColor: 'rgba(255,107,61,0.08)' },
-  metricValue: { fontSize: 14, fontFamily: 'Amiri_700Bold' },
-
-  progressBlock: { marginBottom: 16 },
-  progressRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 8,
-  },
-  progressLabel: { flex: 1, fontSize: 12, lineHeight: 18, fontFamily: 'Amiri_400Regular' },
-  progressPct: { fontSize: 13, fontFamily: 'Amiri_700Bold' },
-  progressTrack: { height: 8, borderRadius: 999, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999 },
-
-  weekPanel: {
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-  },
-  weekHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 12,
-  },
-  weekTitle: { fontSize: 15, fontFamily: 'Amiri_700Bold' },
-  weekMeta: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
-  weekDayRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  dayCol: { alignItems: 'center', flex: 1 },
-  dayCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayDone: { borderColor: 'rgba(46,213,115,0.42)', backgroundColor: 'rgba(46,213,115,0.16)' },
-  dayDot: { width: 8, height: 8, borderRadius: 4 },
-  dayIdleDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(143,151,180,0.7)' },
-  dayLabel: { fontSize: 12, marginTop: 8, fontFamily: ENGLISH_DAY_FONT, letterSpacing: 0.2 },
-  dayLabelAr: { fontFamily: 'Amiri_700Bold', letterSpacing: 0 },
-  dayLabelToday: { fontFamily: ENGLISH_DAY_FONT },
-  dayLabelTodayAr: { fontFamily: 'Amiri_700Bold' },
-
-  heroCard: {
-    borderRadius: 28,
-    padding: 18,
-    marginBottom: 14,
-    shadowOpacity: 0.16,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 10,
-  },
-  heroBadgeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 14,
-  },
-  heroBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-  heroBadgeText: { fontSize: 12, fontFamily: 'Amiri_700Bold' },
-  heroMeta: { flex: 1, fontSize: 12, fontFamily: 'Amiri_400Regular' },
-  heroEyebrow: { fontSize: 12, marginBottom: 6, fontFamily: 'Amiri_700Bold' },
-  heroTitle: { fontSize: 28, lineHeight: 34, marginBottom: 8, fontFamily: 'Amiri_700Bold' },
-  heroSub: { fontSize: 14, lineHeight: 22, marginBottom: 16, fontFamily: 'Amiri_400Regular' },
-  heroLessonCard: {
-    borderRadius: 18,
-    padding: 14,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    marginBottom: 16,
-  },
-  heroLessonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 6,
-  },
-  heroLessonLabel: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
-  heroLessonCount: { fontSize: 12, fontFamily: 'Amiri_700Bold' },
-  heroLessonTitle: { fontSize: 18, marginBottom: 10, fontFamily: 'Amiri_700Bold' },
-  heroLessonTrack: { height: 8, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.22)' },
-  heroLessonFill: { height: '100%', borderRadius: 999 },
-  heroCta: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-  },
-  heroCtaText: { fontSize: 14, fontFamily: 'Amiri_700Bold' },
-
-  utilityCard: {
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginBottom: 14,
-  },
-  utilityIconBox: {
-    width: 50,
-    height: 50,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-    overflow: 'hidden',
-  },
-  utilityIconGlow: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'transparent',
-  },
-  utilityEyebrow: { fontSize: 12, marginBottom: 4, fontFamily: 'Amiri_700Bold' },
-  utilityTitle: { fontSize: 20, marginBottom: 2, fontFamily: 'Amiri_700Bold' },
-  utilitySub: { fontSize: 13, lineHeight: 20, fontFamily: 'Amiri_400Regular' },
-
-  journeyCard: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 0,
-  },
-  journeyTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 14,
-  },
-  journeyIconWrap: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  journeyPercent: { fontSize: 20, fontFamily: 'Amiri_700Bold' },
-  journeyTrack: { height: 10, borderRadius: 999, overflow: 'hidden', marginBottom: 12 },
-  journeyFill: { height: '100%', borderRadius: 999 },
-  journeyFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
-  },
-  journeyFooterText: { flex: 1, fontSize: 12, fontFamily: 'Amiri_400Regular' },
-  journeyCta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  journeyCtaText: { fontSize: 13, fontFamily: 'Amiri_700Bold' },
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { paddingHorizontal: 18, gap: 18 },
+  rtl: { flexDirection: 'row-reverse' },
+  greeting: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  kicker: { fontSize: 13, textTransform: 'uppercase' },
+  greetingTitle: { fontSize: 29, lineHeight: 38, marginTop: 2 },
+  continueHero: { gap: 8 },
+  heroKicker: { color: '#F5CE73', fontSize: 13 },
+  heroTitle: { color: '#F3EEE2', fontSize: 30, lineHeight: 38 },
+  heroLesson: { color: 'rgba(243,238,226,0.78)', fontSize: 15, lineHeight: 23 },
+  heroMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
+  heroMetaText: { color: 'rgba(243,238,226,0.74)', fontSize: 13 },
+  heroPercent: { color: '#F5CE73', fontSize: 14 },
+  progressTrack: { height: 5, borderRadius: 999, backgroundColor: 'rgba(243,238,226,0.18)', overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#EFBC45' },
+  heroButton: { alignSelf: 'flex-start', marginTop: 8 },
+  buttonText: { color: '#0B1530', fontSize: 15 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sectionTitle: { fontSize: 22, lineHeight: 29 },
+  sectionSub: { fontSize: 13, lineHeight: 19, marginTop: 3 },
+  planCard: { padding: 6, gap: 4 },
+  planRow: { width: '100%', minHeight: 70, justifyContent: 'flex-start', paddingHorizontal: 12, borderRadius: 20 },
+  planIcon: { width: 42, height: 42, borderWidth: 1, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  planTitle: { fontSize: 15 },
+  planDetail: { fontSize: 13, marginTop: 2 },
+  planNumber: { fontSize: 13, opacity: 0.75 },
+  planDivider: { height: StyleSheet.hairlineWidth, marginHorizontal: 14 },
+  unitsHeading: { marginTop: 2 },
+  unitRail: { gap: 12, paddingHorizontal: 20, paddingBottom: 4 },
+  railFrame: { position: 'relative', marginHorizontal: -20, overflow: 'hidden' },
+  railFade: { position: 'absolute', top: 0, bottom: 4, width: 24, zIndex: 2 },
+  railFadeStartLtr: { left: 0 },
+  railFadeEndLtr: { right: 0 },
+  railFadeStartRtl: { right: 0 },
+  railFadeEndRtl: { left: 0 },
+  unitCard: { width: 184, height: 232, padding: 0, borderRadius: 24, overflow: 'hidden', backgroundColor: 'transparent', justifyContent: 'flex-start', alignItems: 'stretch', flexDirection: 'column' },
+  unitArt: { height: 130, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', borderRadius: 22, width: '100%' },
+  unitArtHalo: { position: 'absolute', width: 110, height: 110, borderRadius: 60, backgroundColor: 'rgba(239,188,69,0.12)' },
+  unitIndex: { position: 'absolute', right: 14, top: 12, color: 'rgba(248,219,146,0.70)', fontSize: 14 },
+  unitInfo: { paddingTop: 10, paddingHorizontal: 3, alignItems: 'flex-start', gap: 4 },
+  unitTitle: { fontSize: 15, lineHeight: 21, minHeight: 42 },
+  unitMeta: { fontSize: 13 },
+  unitProgressTrack: { height: 3, width: '100%', borderRadius: 999, backgroundColor: 'rgba(239,188,69,0.16)', marginTop: 5, overflow: 'hidden' },
+  unitProgressFill: { height: '100%', backgroundColor: '#EFBC45', borderRadius: 999 },
 });

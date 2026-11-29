@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -352,7 +355,7 @@ function PracticeSessionContent({
         style={[styles.root, { backgroundColor: theme.bg }]}
         contentContainerStyle={styles.resultScroll}
         showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={theme.primary} style={styles.resultHero}>
+        <LinearGradient colors={theme.primaryGradient} style={styles.resultHero}>
           <Ionicons
             name={scorePct >= 80 ? 'trophy-outline' : scorePct >= 60 ? 'star-outline' : 'refresh-outline'}
             size={34}
@@ -425,32 +428,32 @@ function PracticeSessionContent({
           <Text style={[styles.nextRouteTitle, { color: theme.text }, isAr && styles.textRtl]}>
             {isAr ? 'حوّل هذه الجولة إلى اختبار قصير لترى تقدمك على شاشة نتائج كاملة.' : 'Turn this run into a short drill to see your progress on a full results screen.'}
           </Text>
-          <TouchableOpacity
-            activeOpacity={0.9}
+          <TurnlyButton
+            label={isAr ? 'ابدأ اختبار المراجعة' : 'Start Review Drill'}
+            style={styles.resultCta}
             onPress={() =>
               router.push({
                 pathname: '/exam',
                 params: { examId: recommendedExam.id },
               })
             }>
-            <LinearGradient colors={theme.primary} style={styles.resultCta}>
-              <Ionicons name="school-outline" size={18} color={theme.primaryInk} />
-              <Text style={[styles.resultCtaText, { color: theme.primaryInk }]}>
+              <Ionicons name="school-outline" size={18} color={theme.primaryButtonInk} />
+              <Text style={[styles.resultCtaText, { color: theme.primaryButtonInk }]}>
                 {isAr ? 'ابدأ اختبار المراجعة' : 'Start Review Drill'}
               </Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          </TurnlyButton>
           <Text style={[styles.nextRouteLabel, { color: theme.muted }, isAr && styles.textRtl]} numberOfLines={1}>
             {isAr ? recommendedExam.titleAr : recommendedExam.titleEn}
           </Text>
         </View>
 
-        <TouchableOpacity activeOpacity={0.9} onPress={restart} style={styles.resultCtaWrap}>
-          <LinearGradient colors={theme.primary} style={styles.resultCta}>
-            <Ionicons name="refresh-outline" size={18} color={theme.primaryInk} />
-            <Text style={[styles.resultCtaText, { color: theme.primaryInk }]}>{isAr ? 'إعادة الجلسة' : 'Retry Session'}</Text>
-          </LinearGradient>
-        </TouchableOpacity>
+        <TurnlyButton
+          label={isAr ? 'إعادة الجلسة' : 'Retry Session'}
+          onPress={restart}
+          style={[styles.resultCtaWrap, styles.resultCta]}>
+          <Ionicons name="refresh-outline" size={18} color={theme.primaryButtonInk} />
+          <Text style={[styles.resultCtaText, { color: theme.primaryButtonInk }]}>{isAr ? 'إعادة الجلسة' : 'Retry Session'}</Text>
+        </TurnlyButton>
 
         <TouchableOpacity
           activeOpacity={0.85}
@@ -471,7 +474,7 @@ function PracticeSessionContent({
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.text} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>
+          <Text variant="heading" style={[styles.headerTitle, { color: theme.text }]}>
             {isAr ? 'جلسة تدريب' : 'Practice Session'}
           </Text>
           <Text
@@ -693,24 +696,25 @@ function PracticeSessionContent({
 
       <View style={styles.bottomBar}>
         {!submitted ? (
-          <TouchableOpacity activeOpacity={0.9} onPress={submitAnswer} disabled={selectedIndex === null}>
-            <LinearGradient
-              colors={selectedIndex === null ? ['#595E74', '#595E74'] : theme.primary}
-              style={styles.primaryBtn}>
-              <Text style={[styles.primaryBtnText, { color: theme.primaryInk }]}>{isAr ? 'تأكيد الإجابة' : 'Submit Answer'}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          <TurnlyButton
+            label={isAr ? 'تأكيد الإجابة' : 'Submit Answer'}
+            onPress={submitAnswer}
+            disabled={selectedIndex === null}
+            style={styles.primaryBtn}>
+            <Text style={[styles.primaryBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'تأكيد الإجابة' : 'Submit Answer'}</Text>
+          </TurnlyButton>
         ) : (
-          <TouchableOpacity activeOpacity={0.9} onPress={goNext}>
-            <LinearGradient colors={theme.primary} style={styles.primaryBtn}>
-              <Ionicons name={currentIndex === questions.length - 1 ? 'ribbon-outline' : 'arrow-forward-outline'} size={18} color={theme.primaryInk} />
-              <Text style={[styles.primaryBtnText, { color: theme.primaryInk }]}>
+          <TurnlyButton
+            label={currentIndex === questions.length - 1 ? (isAr ? 'إنهاء الجلسة' : 'Finish Session') : (isAr ? 'السؤال التالي' : 'Next Question')}
+            onPress={goNext}
+            style={styles.primaryBtn}>
+              <Ionicons name={currentIndex === questions.length - 1 ? 'ribbon-outline' : 'arrow-forward-outline'} size={18} color={theme.primaryButtonInk} />
+              <Text style={[styles.primaryBtnText, { color: theme.primaryButtonInk }]}>
                 {currentIndex === questions.length - 1
                   ? (isAr ? 'إنهاء الجلسة' : 'Finish Session')
                   : (isAr ? 'السؤال التالي' : 'Next Question')}
               </Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          </TurnlyButton>
         )}
       </View>
     </View>

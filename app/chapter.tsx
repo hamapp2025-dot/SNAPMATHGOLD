@@ -2,7 +2,10 @@
  * Chapter — premium lesson timeline for a unit.
  */
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -30,11 +33,11 @@ function LessonMedal({
 }) {
   const { theme } = useAppTheme();
   const started = completed || level > 0;
-  const accentColor = completed ? theme.primary[0] : started ? theme.accent : withAlpha(theme.text, 0.52);
-  const shellColors: [string, string] = completed
-    ? theme.primary
+  const accentColor = completed ? theme.primary : started ? theme.accent : withAlpha(theme.text, 0.52);
+  const shellColors: [string, string, ...string[]] = completed
+    ? theme.primaryGradient
     : started
-      ? [withAlpha(theme.accent, 0.26), withAlpha(theme.primary[1], 0.12)]
+      ? [withAlpha(theme.accent, 0.26), withAlpha(theme.primary, 0.12)]
       : [withAlpha(theme.surfaceSoft, 0.96), withAlpha(theme.surface, 0.94)];
   const coreSize = size - 10;
 
@@ -164,6 +167,7 @@ function ChapterContent() {
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={theme.text} />
         </TouchableOpacity>
         <Text
+          variant="heading"
           style={[styles.headerTitle, { color: theme.text }]}
           numberOfLines={2}
           adjustsFontSizeToFit
@@ -175,7 +179,7 @@ function ChapterContent() {
 
       <View style={[styles.progressBar, { backgroundColor: theme.surface }]}>
         <LinearGradient
-          colors={[theme.primary[0], theme.primary[1]]}
+          colors={theme.primaryGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={[styles.progressFill, { width: `${progressPct}%` }]}
@@ -188,7 +192,7 @@ function ChapterContent() {
 
       <View style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <LinearGradient
-          colors={[withAlpha(theme.accent, 0.14), withAlpha(theme.primary[1], 0.04)]}
+            colors={[withAlpha(theme.accent, 0.14), withAlpha(theme.primary, 0.04)]}
           style={StyleSheet.absoluteFillObject}
         />
         <View style={[styles.heroTopRow, isAr && styles.headerRtl]}>
@@ -208,8 +212,9 @@ function ChapterContent() {
         <Text style={[styles.heroSub, { color: theme.muted }, isAr && styles.lessonTitleRtl]}>
           {resumeLesson ? (isAr ? resumeLesson.titleAr : resumeLesson.titleEn) : unitTitle}
         </Text>
-        <TouchableOpacity
-          activeOpacity={0.9}
+        <TurnlyButton
+          label={isAr ? 'ابدأ الآن' : 'Resume Lesson'}
+          style={[styles.heroCtaWrap, styles.heroCta, isAr && styles.lessonMetaRowRtl]}
           disabled={!resumeLesson}
           onPress={() =>
             resumeLesson &&
@@ -217,15 +222,12 @@ function ChapterContent() {
               pathname: '/lesson-player',
               params: { unitId: unit.id, lessonId: resumeLesson.id },
             })
-          }
-          style={styles.heroCtaWrap}>
-          <LinearGradient colors={theme.primary} style={[styles.heroCta, isAr && styles.lessonMetaRowRtl]}>
-            <Text style={[styles.heroCtaText, { color: theme.primaryInk }]}>
+          }>
+            <Text style={[styles.heroCtaText, { color: theme.primaryButtonInk }]}>
               {isAr ? 'ابدأ الآن' : 'Resume Lesson'}
             </Text>
-            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={theme.primaryInk} />
-          </LinearGradient>
-        </TouchableOpacity>
+            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={theme.primaryButtonInk} />
+        </TurnlyButton>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -235,7 +237,7 @@ function ChapterContent() {
           const title = isAr ? lesson.titleAr : lesson.titleEn;
           const isCompleted = completedLessonIds.has(lesson.id);
           const isLocked = false;
-          const accentColor = isCompleted ? theme.primary[0] : mastery > 0 ? theme.accent : theme.muted;
+          const accentColor = isCompleted ? theme.primary : mastery > 0 ? theme.accent : theme.muted;
           const statusLabel = isCompleted
             ? isAr
               ? mastery === 4
@@ -363,7 +365,7 @@ function ChapterContent() {
                       { backgroundColor: withAlpha(theme.text, 0.08) },
                     ]}>
                     <LinearGradient
-                      colors={[accentColor, isCompleted ? theme.primary[1] : theme.accent]}
+                      colors={[accentColor, isCompleted ? theme.primary : theme.accent]}
                       style={[
                         styles.masteryFill,
                         {

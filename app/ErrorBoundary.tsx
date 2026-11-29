@@ -1,10 +1,11 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const ACCENT = '#0A7AFF';
+const ACCENT = '#EFBC45';
 const BG = '#F6FAFF';
 const TEXT = '#16233B';
 const MUTED = '#6B7C98';
@@ -82,7 +83,12 @@ export default class ErrorBoundary extends Component<Props, State> {
           )}
 
           {/* Retry button */}
-          <Pressable style={styles.retryBtn} onPress={this.retry}>
+          <Pressable
+            style={styles.retryBtn}
+            onPress={this.retry}
+            accessibilityRole="button"
+            accessibilityLabel={isAr ? 'إعادة المحاولة' : 'Try again'}
+          >
             <LinearGradient colors={['#2590FF', ACCENT]} style={styles.retryGrad}>
               <Ionicons name="refresh" size={18} color="#FFFFFF" />
               <Text style={styles.retryText}>{isAr ? 'إعادة المحاولة' : 'Retry'}</Text>

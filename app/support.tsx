@@ -4,11 +4,11 @@ import {
   Linking,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
@@ -81,7 +81,8 @@ function FAQItem({ q, a, isAr }: { q: string; a: string; isAr: boolean }) {
       onPress={() => setOpen((v) => !v)}
       activeOpacity={0.85}>
       <View style={[s.faqRow, isAr && s.rowRtl]}>
-        <Text
+          <Text
+            variant="heading"
           style={[
             s.faqQ,
             { color: theme.text, flex: 1 },
@@ -231,7 +232,7 @@ export default function SupportScreen() {
 
       {/* Hero */}
       <View style={s.heroWrap}>
-        <LinearGradient colors={theme.primary} style={[s.heroCircle, { shadowColor: theme.logoShadow }]}>
+        <LinearGradient colors={theme.primaryGradient} style={[s.heroCircle, { shadowColor: theme.logoShadow }]}>
           <Ionicons name="headset" size={32} color={theme.primaryInk} />
         </LinearGradient>
         <Text
@@ -378,17 +379,18 @@ export default function SupportScreen() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity style={s.sendBtn} onPress={sendFeedback} activeOpacity={0.9}>
-          <LinearGradient colors={theme.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.sendBtnGrad, isAr && s.rowRtl]}>
-            <Ionicons name={composerOpened ? 'checkmark' : 'send-outline'} size={16} color={theme.primaryInk} />
-            <Text style={[s.sendBtnText, { color: theme.primaryInk }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
+        <TurnlyButton
+          label={composerOpened ? t('supportReadyInMail') : t('supportSendToSupport')}
+          style={[s.sendBtn, s.sendBtnGrad, isAr && s.rowRtl]}
+          onPress={sendFeedback}>
+            <Ionicons name={composerOpened ? 'checkmark' : 'send-outline'} size={16} color={theme.primaryButtonInk} />
+            <Text style={[s.sendBtnText, { color: theme.primaryButtonInk }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
               {stabilizeMixedMathText(
                 composerOpened ? t('supportReadyInMail') : t('supportSendToSupport'),
                 isAr,
               )}
             </Text>
-          </LinearGradient>
-        </TouchableOpacity>
+        </TurnlyButton>
       </View>
 
       {/* Email address shown */}

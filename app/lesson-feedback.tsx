@@ -3,11 +3,11 @@ import {
   Animated,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -81,7 +81,7 @@ type HelpTopic = {
 
 const DEFAULT_HELP_TOPICS: HelpTopic[] = [
   {
-    color: '#0A7AFF',
+    color: '#EFBC45',
     titleEn: 'Core Skills',
     titleAr: 'مهارات أساسية',
     wordsEn: ['Key idea', 'Worked example'],
@@ -99,7 +99,7 @@ const DEFAULT_HELP_TOPICS: HelpTopic[] = [
 const HELP_TOPICS_BY_UNIT: Record<string, HelpTopic[]> = {
   u1: [
     {
-      color: '#0A7AFF',
+      color: '#EFBC45',
       titleEn: 'Functions',
       titleAr: 'الدوال',
       wordsEn: ['Remainder theorem', 'Factor theorem'],
@@ -115,7 +115,7 @@ const HELP_TOPICS_BY_UNIT: Record<string, HelpTopic[]> = {
   ],
   u2: [
     {
-      color: '#0A7AFF',
+      color: '#EFBC45',
       titleEn: 'Trig Identities',
       titleAr: 'المتطابقات المثلثية',
       wordsEn: ['Double angle', 'Sum formulas'],
@@ -131,7 +131,7 @@ const HELP_TOPICS_BY_UNIT: Record<string, HelpTopic[]> = {
   ],
   u3: [
     {
-      color: '#0A7AFF',
+      color: '#EFBC45',
       titleEn: 'Differentiation Rules',
       titleAr: 'قواعد التفاضل',
       wordsEn: ['Product rule', 'Quotient rule'],
@@ -147,7 +147,7 @@ const HELP_TOPICS_BY_UNIT: Record<string, HelpTopic[]> = {
   ],
   u4: [
     {
-      color: '#0A7AFF',
+      color: '#EFBC45',
       titleEn: 'Complex Numbers',
       titleAr: 'الأعداد المركبة',
       wordsEn: ['Modulus', 'Conjugate'],
@@ -163,7 +163,7 @@ const HELP_TOPICS_BY_UNIT: Record<string, HelpTopic[]> = {
   ],
   u5: [
     {
-      color: '#0A7AFF',
+      color: '#EFBC45',
       titleEn: 'Integration Basics',
       titleAr: 'أساسيات التكامل',
       wordsEn: ['Substitution', 'Integration by parts'],
@@ -179,7 +179,7 @@ const HELP_TOPICS_BY_UNIT: Record<string, HelpTopic[]> = {
   ],
   u6: [
     {
-      color: '#0A7AFF',
+      color: '#EFBC45',
       titleEn: 'Vector Basics',
       titleAr: 'أساسيات المتجهات',
       wordsEn: ['Magnitude', 'Unit vector'],
@@ -195,7 +195,7 @@ const HELP_TOPICS_BY_UNIT: Record<string, HelpTopic[]> = {
   ],
   u7: [
     {
-      color: '#0A7AFF',
+      color: '#EFBC45',
       titleEn: 'Probability',
       titleAr: 'الاحتمالات',
       wordsEn: ['Binomial distribution', 'Geometric distribution'],
@@ -256,7 +256,7 @@ export default function LessonFeedbackScreen() {
     return (
       <View style={[s.center, { backgroundColor: theme.bg }]}>
         <Animated.View style={[s.checkCircle, { transform: [{ scale: checkScale }] }]}>
-          <LinearGradient colors={theme.primary} style={s.checkGrad}>
+          <LinearGradient colors={theme.primaryGradient} style={s.checkGrad}>
             <Ionicons name="checkmark" size={48} color={theme.primaryInk} />
           </LinearGradient>
         </Animated.View>
@@ -340,11 +340,13 @@ export default function LessonFeedbackScreen() {
       />
 
       {/* Submit CTA */}
-      <TouchableOpacity onPress={handleSubmit} activeOpacity={0.9} style={s.ctaWrap} disabled={rating === 0}>
-        <LinearGradient colors={theme.primary} style={[s.cta, rating === 0 && s.ctaDisabled]}>
-          <Text style={[s.ctaText, { color: theme.primaryInk }]}>{isAr ? 'إرسال التقييم' : 'Submit Rating'}</Text>
-        </LinearGradient>
-      </TouchableOpacity>
+      <TurnlyButton
+        label={isAr ? 'إرسال التقييم' : 'Submit Rating'}
+        onPress={handleSubmit}
+        style={[s.ctaWrap, s.cta]}
+        disabled={rating === 0}>
+        <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>{isAr ? 'إرسال التقييم' : 'Submit Rating'}</Text>
+      </TurnlyButton>
 
       {/* Skip */}
       <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={s.skipBtn}>

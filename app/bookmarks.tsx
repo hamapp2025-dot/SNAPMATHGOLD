@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
+import { TurnlyEmptyState } from '../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -104,7 +108,7 @@ export default function BookmarksScreen() {
         <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}>
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.text }]}>
+        <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>
           {isAr ? 'الإشارات المرجعية' : 'Bookmarks'}
         </Text>
         {selected.size > 0 ? (
@@ -153,15 +157,11 @@ export default function BookmarksScreen() {
 
       {/* Content */}
       {bookmarks.length === 0 ? (
-        <View style={s.emptyWrap}>
-          <Ionicons name="bookmark-outline" size={48} color={theme.muted} style={{ marginBottom: 12 }} />
-          <Text style={[s.emptyTitle, { color: theme.text }]}>{isAr ? 'لا توجد إشارات بعد' : 'No bookmarks yet'}</Text>
-          <Text style={[s.emptySub, { color: theme.muted }]}>
-            {isAr
-              ? 'عند تمريرك على سؤال صعب، اضغط على رمز الإشارة لحفظه هنا.'
-              : 'When you encounter a tricky question, tap the bookmark icon to save it here.'}
-          </Text>
-        </View>
+        <TurnlyEmptyState
+          icon="bookmark-outline"
+          title={isAr ? 'لا توجد إشارات بعد' : 'No bookmarks yet'}
+          detail={isAr ? 'عند تمريرك على سؤال صعب، اضغط على رمز الإشارة لحفظه هنا.' : 'When you encounter a tricky question, tap the bookmark icon to save it here.'}
+        />
       ) : (
         <ScrollView contentContainerStyle={s.list} showsVerticalScrollIndicator={false}>
           {sections.map((section) => (
@@ -228,9 +228,11 @@ export default function BookmarksScreen() {
 
       {/* Bottom CTA */}
       {bookmarks.length > 0 && (
-        <View style={s.bottomCta}>
-          <TouchableOpacity
-            activeOpacity={0.9}
+          <TurnlyButton
+            label={selected.size > 0
+              ? (isAr ? `تدرّب على ${selected.size} محدد` : `Practice ${selected.size} selected`)
+              : (isAr ? `تدرّب على ${bookmarks.length} عناصر` : `Practice all ${bookmarks.length} items`)}
+            style={[s.bottomCta, s.bottomGrad]}
             onPress={() =>
               router.push(
                 selected.size > 0
@@ -241,16 +243,13 @@ export default function BookmarksScreen() {
                   : '/bookmark-review',
               )
             }>
-            <LinearGradient colors={theme.primary} style={s.bottomGrad}>
-              <Ionicons name="play-circle" size={20} color={theme.primaryInk} />
-              <Text style={[s.bottomText, { color: theme.primaryInk }]}>
+              <Ionicons name="play-circle" size={20} color={theme.primaryButtonInk} />
+              <Text style={[s.bottomText, { color: theme.primaryButtonInk }]}>
                 {selected.size > 0
                   ? (isAr ? `تدرّب على ${selected.size} محدد` : `Practice ${selected.size} selected`)
                   : (isAr ? `تدرّب على ${bookmarks.length} عناصر` : `Practice all ${bookmarks.length} items`)}
               </Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+          </TurnlyButton>
       )}
     </View>
   );

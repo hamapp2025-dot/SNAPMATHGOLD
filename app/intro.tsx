@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Dimensions, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -282,14 +283,14 @@ export default function IntroScreen() {
           withAlpha(theme.bg, theme.id === 'light' ? 0.58 : 0.72),
         ]
       : [
-          withAlpha(theme.primary[0], theme.id === 'light' ? 0.16 : 0.06),
+          withAlpha(theme.primary, theme.id === 'light' ? 0.16 : 0.06),
           withAlpha(theme.bg, theme.id === 'light' ? 0.08 : 0.22),
           withAlpha(theme.bg, theme.id === 'light' ? 0.18 : 0.42),
         ]),
     [hasIntroVideo, theme.bg, theme.id, theme.primary],
   );
   const badgeGradient = useMemo<[string, string]>(
-    () => [withAlpha(theme.accent, 0.24), withAlpha(theme.primary[1], 0.1)],
+    () => [withAlpha(theme.accent, 0.24), withAlpha(theme.primary, 0.1)],
     [theme.accent, theme.primary],
   );
   const footerGradient = useMemo<[string, string]>(
@@ -307,15 +308,15 @@ export default function IntroScreen() {
     [theme.bg, theme.id, theme.surface],
   );
   const videoBadgeGradient = useMemo<[string, string]>(
-    () => [withAlpha(theme.accent, 0.22), withAlpha(theme.primary[0], 0.1)],
+    () => [withAlpha(theme.accent, 0.22), withAlpha(theme.primary, 0.1)],
     [theme.accent, theme.primary],
   );
   const progressTrackGradient = useMemo<[string, string]>(
-    () => [withAlpha(theme.accent, 0.08), withAlpha(theme.primary[1], 0.12)],
+    () => [withAlpha(theme.accent, 0.08), withAlpha(theme.primary, 0.12)],
     [theme.accent, theme.primary],
   );
   const progressFillGradient = useMemo<[string, string, string]>(
-    () => [theme.primary[0], theme.accent, theme.primary[1]],
+    () => [theme.primaryGradient[0], theme.accent, theme.primaryGradient[1]],
     [theme.accent, theme.primary],
   );
 
@@ -365,7 +366,7 @@ export default function IntroScreen() {
             style={[
               s.topGlow,
               {
-                backgroundColor: withAlpha(theme.primary[0], 0.12),
+                backgroundColor: withAlpha(theme.primary, 0.12),
                 shadowColor: theme.logoShadow,
                 transform: [{ scale: glowAnim }],
               },
@@ -385,7 +386,7 @@ export default function IntroScreen() {
             style={[
               s.bottomGlow,
               {
-                backgroundColor: withAlpha(theme.primary[1], 0.12),
+                backgroundColor: withAlpha(theme.primary, 0.12),
                 shadowColor: theme.logoShadow,
                 transform: [{ scale: glowAnim }],
               },
@@ -415,6 +416,8 @@ export default function IntroScreen() {
           {canSkip ? (
             <Pressable
               onPress={advance}
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'تخطي المقدمة' : 'Skip introduction'}
               style={[
                 s.skipPill,
                 {
@@ -493,14 +496,14 @@ export default function IntroScreen() {
                     },
                   ]}
                 >
-                  <View style={[s.orbitDot, s.orbitDotTop, { backgroundColor: theme.primary[0], shadowColor: theme.logoShadow }]} />
+                  <View style={[s.orbitDot, s.orbitDotTop, { backgroundColor: theme.primary, shadowColor: theme.logoShadow }]} />
                   <View style={[s.orbitDot, s.orbitDotRight, { backgroundColor: theme.accent, shadowColor: theme.logoShadow }]} />
                 </Animated.View>
                 <Animated.View
                   style={[
                     s.orbitRingInner,
                     {
-                      borderColor: withAlpha(theme.primary[1], 0.16),
+                      borderColor: withAlpha(theme.primary, 0.16),
                       transform: [{ rotate: ringRotateReverse }],
                     },
                   ]}
@@ -582,6 +585,7 @@ export default function IntroScreen() {
                   s.titleVideo,
                   {
                     color: theme.accent,
+                    fontFamily: isAr ? 'Cairo_800ExtraBold' : 'CormorantGaramond_700Bold',
                     letterSpacing: isAr ? 0 : 0.6,
                     opacity: titleAnim,
                     transform: [
@@ -604,6 +608,7 @@ export default function IntroScreen() {
                   s.subtitleVideo,
                   {
                     color: withAlpha(theme.text, 0.96),
+                    fontFamily: isAr ? 'Cairo_700Bold' : 'CormorantGaramond_600SemiBold',
                     opacity: subtitleAnim,
                     transform: [
                       {
@@ -626,6 +631,7 @@ export default function IntroScreen() {
                     s.prepTextVideo,
                     {
                       color: withAlpha(theme.text, 0.76),
+                      fontFamily: 'IBMPlexSansArabic_400Regular',
                       opacity: footerAnim,
                       transform: [
                         {
@@ -649,6 +655,7 @@ export default function IntroScreen() {
                   s.title,
                   {
                     color: theme.text,
+                    fontFamily: isAr ? 'Cairo_800ExtraBold' : 'CormorantGaramond_700Bold',
                     letterSpacing: isAr ? 0 : 0.6,
                     opacity: titleAnim,
                     transform: [
@@ -670,6 +677,7 @@ export default function IntroScreen() {
                   s.subtitle,
                   {
                     color: withAlpha(theme.text, 0.94),
+                    fontFamily: isAr ? 'Cairo_700Bold' : 'CormorantGaramond_600SemiBold',
                     opacity: subtitleAnim,
                     transform: [
                       {
@@ -691,6 +699,7 @@ export default function IntroScreen() {
                     s.prepText,
                     {
                       color: withAlpha(theme.text, 0.72),
+                      fontFamily: 'IBMPlexSansArabic_400Regular',
                       opacity: footerAnim,
                       transform: [
                         {
@@ -825,7 +834,7 @@ const s = StyleSheet.create({
   },
   skipText: {
     fontSize: 13,
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
     textAlign: 'center',
   },
   skipTextRtl: {
@@ -857,7 +866,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
     fontSize: 13,
     letterSpacing: 0.3,
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
   },
   sampleModePill: {
     flexDirection: 'row',
@@ -871,7 +880,7 @@ const s = StyleSheet.create({
   },
   sampleModeText: {
     fontSize: 12,
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
   },
   sceneWrap: {
     width: SCENE_SIZE,
@@ -972,7 +981,7 @@ const s = StyleSheet.create({
   videoBadgeText: {
     fontSize: 12,
     letterSpacing: 0.3,
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
     textAlign: 'center',
   },
   title: {
@@ -980,7 +989,7 @@ const s = StyleSheet.create({
     fontSize: 32,
     letterSpacing: 1.3,
     fontWeight: '700',
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'CormorantGaramond_700Bold',
     textAlign: 'center',
   },
   titleVideo: {
@@ -994,7 +1003,7 @@ const s = StyleSheet.create({
     color: '#FFF2DE',
     fontSize: 25,
     lineHeight: 35,
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'CormorantGaramond_600SemiBold',
     textAlign: 'center',
     marginTop: 6,
     maxWidth: 320,
@@ -1008,7 +1017,7 @@ const s = StyleSheet.create({
   prepText: {
     color: 'rgba(255,239,213,0.76)',
     fontSize: 14,
-    fontFamily: 'Amiri_400Regular',
+    fontFamily: 'IBMPlexSansArabic_400Regular',
     marginTop: 16,
     textAlign: 'center',
     maxWidth: 320,
@@ -1043,7 +1052,7 @@ const s = StyleSheet.create({
   footerLabel: {
     color: '#F7E3BE',
     fontSize: 14,
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
   },
   footerLabelRtl: {
     writingDirection: 'rtl',
@@ -1052,7 +1061,7 @@ const s = StyleSheet.create({
   footerMeta: {
     color: 'rgba(255,235,204,0.64)',
     fontSize: 12,
-    fontFamily: 'Amiri_400Regular',
+    fontFamily: 'IBMPlexSansArabic_400Regular',
   },
   footerMetaRtl: {
     writingDirection: 'rtl',

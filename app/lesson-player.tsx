@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Dimensions, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
+import { rememberLessonVisit } from '../src/utils/lessonResume';
 import { Ionicons } from '@expo/vector-icons';
 import { ResizeMode, Video } from 'expo-av';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -103,6 +107,17 @@ function LessonPlayerContent() {
 
   const unit = resolved?.unit ?? ALL_UNITS[0];
   const lesson = resolved?.lesson ?? ALL_UNITS[0].lessons[0];
+
+  useEffect(() => {
+    if (!params.lessonId && !params.unitId) return;
+    const requestedLesson = params.lessonId ? findLessonById(params.lessonId) : null;
+    const requestedUnit = params.unitId ? findUnitById(params.unitId) : null;
+    const validUnitId = requestedLesson?.unit.id ?? requestedUnit?.id;
+    const validLessonId = requestedLesson?.lesson.id ?? requestedUnit?.lessons[0]?.id;
+    if (validUnitId && validLessonId && validUnitId === unit.id && validLessonId === lesson.id) {
+      void rememberLessonVisit({ unitId: validUnitId, lessonId: validLessonId });
+    }
+  }, [lesson.id, params.lessonId, params.unitId, unit.id]);
 
   const lessonTitle = isAr ? lesson.titleAr : lesson.titleEn;
   const unitLabel = isAr ? unit.titleAr : unit.titleEn;
@@ -338,12 +353,13 @@ function LessonPlayerContent() {
                 </View>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity activeOpacity={0.9} onPress={() => setActiveStage(1)} style={s.videoPrimaryBtn}>
-              <LinearGradient colors={theme.primary} style={[s.videoPrimaryBtnGrad, isAr && s.rowRtl]}>
-                <Text style={[s.videoPrimaryBtnText, { color: theme.primaryInk }]}>{isAr ? 'الانتقال إلى الأمثلة' : 'Go to Examples'}</Text>
-                <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={theme.primaryInk} />
-              </LinearGradient>
-            </TouchableOpacity>
+            <TurnlyButton
+              label={isAr ? 'الانتقال إلى الأمثلة' : 'Go to Examples'}
+              onPress={() => setActiveStage(1)}
+              style={[s.videoPrimaryBtn, s.videoPrimaryBtnGrad, isAr && s.rowRtl]}>
+              <Text style={[s.videoPrimaryBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'الانتقال إلى الأمثلة' : 'Go to Examples'}</Text>
+              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={theme.primaryButtonInk} />
+            </TurnlyButton>
           </View>
         </View>
       )}
@@ -353,17 +369,17 @@ function LessonPlayerContent() {
   return (
     <View style={[s.root, { backgroundColor: theme.bg }]}>
       {/* ── Accent header bar ── */}
-      <LinearGradient colors={theme.primary} style={s.headerBar}>
+      <View style={[s.headerBar, { backgroundColor: theme.midnight[0], borderBottomColor: theme.border }]}>
         <View style={[s.headerRow, isAr && s.headerRowRtl]}>
           <TouchableOpacity onPress={handleBack} style={s.backBtn}>
-            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={WHITE} />
+            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={theme.onMidnight} />
           </TouchableOpacity>
           <View style={s.headerCenter}>
-            <Text style={s.headerSymbol} numberOfLines={2}>{lessonTitle}</Text>
-            <Text style={s.headerSub} numberOfLines={1}>{isAr ? unit.titleAr : unit.titleEn}</Text>
+            <Text style={[s.headerSymbol, { color: theme.onMidnight }]} numberOfLines={2}>{lessonTitle}</Text>
+            <Text style={[s.headerSub, { color: withAlpha(theme.onMidnight, 0.72) }]} numberOfLines={1}>{isAr ? unit.titleAr : unit.titleEn}</Text>
           </View>
           <TouchableOpacity style={s.backBtn} onPress={toggleBookmark}>
-            <Ionicons name={bookmarked ? "bookmark" : "bookmark-outline"} size={22} color={WHITE} />
+            <Ionicons name={bookmarked ? "bookmark" : "bookmark-outline"} size={22} color={theme.onMidnight} />
           </TouchableOpacity>
         </View>
 
@@ -373,18 +389,23 @@ function LessonPlayerContent() {
             {STAGES.map((st, i) => (
               <TouchableOpacity
                 key={st.key}
-                style={[s.stagePill, isAr && s.stagePillRtl, i === activeStage && s.stagePillActive]}
+                style={[
+                  s.stagePill,
+                  { backgroundColor: theme.secondary, borderColor: theme.glassBorder },
+                  isAr && s.stagePillRtl,
+                  i === activeStage && [s.stagePillActive, { backgroundColor: theme.accentSurface }],
+                ]}
                 onPress={() => setActiveStage(i)}
                 activeOpacity={0.8}>
-                <Ionicons name={st.icon as any} size={13} color={i === activeStage ? theme.primaryInk : 'rgba(255,255,255,0.72)'} style={[s.stagePillIcon, isAr && s.stagePillIconRtl]} />
-                <Text numberOfLines={1} style={[s.stagePillText, i === activeStage && s.stagePillTextActive, i === activeStage && { color: theme.primaryInk }]}>
+                <Ionicons name={st.icon as any} size={13} color={i === activeStage ? theme.accentForeground : theme.mutedForeground} style={[s.stagePillIcon, isAr && s.stagePillIconRtl]} />
+                <Text numberOfLines={1} style={[s.stagePillText, i === activeStage && s.stagePillTextActive, { color: i === activeStage ? theme.accentForeground : theme.mutedForeground }]}>
                   {isAr ? st.labelAr : st.labelEn}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
         </View>
-      </LinearGradient>
+      </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {activeStage === 0 ? renderVideoSection() : null}
@@ -746,9 +767,14 @@ function LessonPlayerContent() {
         )}
 
         {/* ── CTA ── */}
-        <TouchableOpacity
-          style={s.practiceBtn}
-          activeOpacity={0.9}
+        <TurnlyButton
+          label={activeStage < STAGES.length - 1
+            ? (isAr ? 'التالي' : 'Next Stage')
+            : !allPracticeAnswered
+              ? (isAr ? 'أكمل التمارين أولاً' : 'Finish Practice First')
+              : (isAr ? 'إنهاء الدرس' : 'Complete Lesson')}
+          style={[s.practiceBtn, s.practiceBtnGrad, isAr && s.rowRtl]}
+          disabled={completed}
           onPress={async () => {
             if (completed) return;
             if (activeStage < STAGES.length - 1) {
@@ -787,17 +813,15 @@ function LessonPlayerContent() {
               Animated.spring(celebrateAnim, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }).start();
             }
           }}>
-          <LinearGradient colors={theme.primary} style={[s.practiceBtnGrad, isAr && s.rowRtl]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-            <Text style={[s.practiceBtnText, { color: theme.primaryInk }]}>
+            <Text style={[s.practiceBtnText, { color: theme.primaryButtonInk }]}>
               {activeStage < STAGES.length - 1
                 ? (isAr ? 'التالي' : 'Next Stage')
                 : !allPracticeAnswered
                   ? (isAr ? 'أكمل التمارين أولاً' : 'Finish Practice First')
                   : (isAr ? 'إنهاء الدرس' : 'Complete Lesson')}
             </Text>
-            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={20} color={theme.primaryInk} />
-          </LinearGradient>
-        </TouchableOpacity>
+            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={20} color={theme.primaryButtonInk} />
+        </TurnlyButton>
 
       </ScrollView>
 
@@ -813,7 +837,9 @@ function LessonPlayerContent() {
               <TouchableOpacity style={s.exitBtn} onPress={() => setShowModal(false)}>
                 <Text style={s.exitText}>{isAr ? 'خروج' : 'Exit'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TurnlyButton
+                label={t('skip')}
+                style={{ flex: 1, ...s.skipBtn }}
                 onPress={() =>
                   router.push({
                     pathname: '/lesson-summary',
@@ -824,12 +850,9 @@ function LessonPlayerContent() {
                       lessonTitleAr: lesson.titleAr,
                     },
                   })
-                }
-                style={{ flex: 1 }}>
-                <LinearGradient colors={theme.primary} style={s.skipBtn}>
-                  <Text style={[s.skipText, { color: theme.primaryInk }]}>{t('skip')}</Text>
-                </LinearGradient>
-              </TouchableOpacity>
+                }>
+                <Text style={[s.skipText, { color: theme.primaryButtonInk }]}>{t('skip')}</Text>
+              </TurnlyButton>
             </View>
           </View>
         </View>
@@ -851,13 +874,13 @@ function LessonPlayerContent() {
             <Text style={[s.celebrateSub, { color: MUTED }]}>
               {isAr ? `حصلت على ${xpEarned} نقطة XP` : `+${xpEarned} XP earned`}
             </Text>
-            <LinearGradient colors={theme.primary} style={[s.celebrateXpBadge, isAr && s.rowRtl]}>
+            <LinearGradient colors={theme.primaryGradient} style={[s.celebrateXpBadge, isAr && s.rowRtl]}>
               <Ionicons name="star" size={16} color={theme.primaryInk} />
               <Text style={[s.celebrateXpText, { color: theme.primaryInk }]}>+{xpEarned} XP</Text>
             </LinearGradient>
-            <TouchableOpacity
-              style={s.celebrateBtn}
-              activeOpacity={0.9}
+            <TurnlyButton
+              label={isAr ? 'عرض الملخص' : 'View Summary'}
+              style={[s.celebrateBtn, s.celebrateBtnGrad, isAr && s.rowRtl]}
               onPress={() => router.push({
                 pathname: '/lesson-summary',
                 params: {
@@ -868,11 +891,9 @@ function LessonPlayerContent() {
                   xpEarned: String(xpEarned),
                 },
               })}>
-              <LinearGradient colors={theme.primary} style={[s.celebrateBtnGrad, isAr && s.rowRtl]}>
-                <Text style={[s.celebrateBtnText, { color: theme.primaryInk }]}>{isAr ? 'عرض الملخص' : 'View Summary'}</Text>
-                <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryInk} />
-              </LinearGradient>
-            </TouchableOpacity>
+                <Text style={[s.celebrateBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'عرض الملخص' : 'View Summary'}</Text>
+                <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryButtonInk} />
+            </TurnlyButton>
             <TouchableOpacity onPress={handleBack} style={{ marginTop: 10 }}>
               <Text style={[s.celebrateDismiss, { color: MUTED }]}>{isAr ? 'العودة للوحدة' : 'Back to Unit'}</Text>
             </TouchableOpacity>
@@ -888,7 +909,7 @@ const PANEL_W = (SW - 20 * 2 - 10) / 2;
 const s = StyleSheet.create({
   root: { flex: 1 },
 
-  headerBar: { paddingTop: 56, paddingBottom: 12, paddingHorizontal: 18 },
+  headerBar: { paddingTop: 56, paddingBottom: 12, paddingHorizontal: 18, borderBottomWidth: 1 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   headerRowRtl: { flexDirection: 'row-reverse' },
   backBtn: { width: 36, alignItems: 'center' },

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
@@ -50,7 +52,7 @@ export function NetworkStatus({ isReachable, errorMessage }: Props) {
   const bg = isFirebaseError
     ? withAlpha(theme.accent, theme.id === 'light' ? 0.96 : 0.92)
     : withAlpha(theme.danger, theme.id === 'light' ? 0.94 : 0.92);
-  const borderColor = isFirebaseError ? theme.primary[1] : theme.danger;
+  const borderColor = isFirebaseError ? theme.gold : theme.danger;
 
   return (
     <Animated.View style={[s.banner, isAr && s.bannerRtl, { backgroundColor: bg, borderBottomColor: borderColor, transform: [{ translateY: slideY }] }]}>

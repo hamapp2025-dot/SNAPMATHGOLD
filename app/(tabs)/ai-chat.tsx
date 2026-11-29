@@ -7,11 +7,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -683,7 +683,7 @@ function AIChatContent() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={90}>
           {/* Header */}
-          <LinearGradient colors={theme.primary} style={[ch.header, isAr && { flexDirection: 'row-reverse' }]}>
+          <LinearGradient colors={theme.primaryGradient} style={[ch.header, isAr && { flexDirection: 'row-reverse' }]}>
             <TouchableOpacity onPress={() => setActiveChat(null)} style={[ch.backBtn, { backgroundColor: ui.glass }]}>
               <Ionicons name={isAr ? 'arrow-forward' : 'arrow-back'} size={20} color={theme.primaryInk} />
             </TouchableOpacity>
@@ -784,14 +784,14 @@ function AIChatContent() {
               multiline
             />
             <Animated.View style={{ transform: [{ scale: inputAnim }] }}>
-              <TouchableOpacity
-                style={[ch.sendBtn, !inputText.trim() && { opacity: 0.35 }]}
+              <TurnlyButton
+                small
+                label={isAr ? 'إرسال الرسالة' : 'Send message'}
+                style={ch.sendBtn}
                 onPress={sendMessage}
                 disabled={!inputText.trim()}>
-                <LinearGradient colors={theme.primary} style={ch.sendGrad}>
-                  <Ionicons name={isAr ? 'arrow-back' : 'send'} size={16} color={theme.primaryInk} />
-                </LinearGradient>
-              </TouchableOpacity>
+                <Ionicons name={isAr ? 'arrow-back' : 'send'} size={16} color={theme.primaryButtonInk} />
+              </TurnlyButton>
             </Animated.View>
           </View>
         </KeyboardAvoidingView>
@@ -833,9 +833,10 @@ function AIChatContent() {
   return (
     <>
       {/* Accent header matching BoldVoice style */}
-      <LinearGradient colors={theme.primary} style={[s.pageHeader, isAr && { flexDirection: 'row-reverse' }]}>
+      <LinearGradient colors={theme.primaryGradient} style={[s.pageHeader, isAr && { flexDirection: 'row-reverse' }]}>
         <View style={{ flex: 1 }}>
           <Text
+            variant="heading"
             style={[
               s.pageHeaderTitle,
               { color: theme.primaryInk },
@@ -904,7 +905,7 @@ function AIChatContent() {
                   activeOpacity={0.9}
                   onPress={() => openChat(isAr ? c.titleAr : c.titleEn, isAr ? c.introAr : c.introEn)}>
                   <LinearGradient
-                    colors={theme.primary}
+                    colors={theme.primaryGradient}
                     style={[StyleSheet.absoluteFillObject, { borderRadius: 16 }]}
                   />
                   <Ionicons name={c.icon as any} size={24} color={theme.primaryInk} style={{ marginBottom: 8 }} />
@@ -939,7 +940,7 @@ function AIChatContent() {
           </>
         ) : (
           <>
-            <LinearGradient colors={theme.primary} style={s.heroCard}>
+            <LinearGradient colors={theme.primaryGradient} style={s.heroCard}>
               <View style={[s.heroTopRow, isAr && s.rowReverse]}>
                 <View style={[s.heroBadge, { backgroundColor: ui.glass }]}>
                   <Ionicons name="sparkles" size={13} color={theme.primaryInk} />
@@ -968,20 +969,20 @@ function AIChatContent() {
                   s.heroAction,
                   {
                     backgroundColor: ui.inverseSoft,
-                    borderColor: theme.id === 'light' ? withAlpha(theme.primary[1], 0.16) : 'transparent',
+                    borderColor: theme.id === 'light' ? withAlpha(theme.primary, 0.16) : 'transparent',
                   },
                   isAr && s.rowReverse,
                   isAr && { alignSelf: 'flex-end' },
                 ]}
                 activeOpacity={0.9}
                 onPress={() => handlePathPress(recommendedPath)}>
-                <Text style={[s.heroActionText, { color: theme.id === 'light' ? theme.primary[1] : theme.primaryInk }]}>
+                <Text style={[s.heroActionText, { color: theme.id === 'light' ? theme.primary : theme.primaryInk }]}>
                   {isAr ? 'ابدأ هذا المسار' : 'Start this path'}
                 </Text>
                 <Ionicons
                   name={isAr ? 'arrow-back' : 'arrow-forward'}
                   size={16}
-                  color={theme.id === 'light' ? theme.primary[1] : theme.primaryInk}
+                  color={theme.id === 'light' ? theme.primary : theme.primaryInk}
                 />
               </TouchableOpacity>
             </LinearGradient>
@@ -1107,7 +1108,7 @@ function AIChatContent() {
                       );
                     }}
                     activeOpacity={0.88}>
-                    <LinearGradient colors={theme.primary} style={s.sheetIcon}>
+                    <LinearGradient colors={theme.primaryGradient} style={s.sheetIcon}>
                       <Ionicons name={iconName} size={22} color={theme.primaryInk} />
                     </LinearGradient>
                     <View style={{ flex: 1 }}>
@@ -1147,7 +1148,7 @@ function AIChatContent() {
 
 const s = StyleSheet.create({
   container: { flex: 1, direction: 'ltr' },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 },
+  content: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 132 },
 
   // ── Page header (gold accent bar) ──
   pageHeader: {

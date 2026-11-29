@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -173,7 +174,7 @@ export default function SampleManimLesson({
       ]}>
       <LinearGradient
         colors={[
-          withAlpha(theme.primary[0], 0.18),
+          withAlpha(theme.primary, 0.18),
           withAlpha(theme.accent, 0.08),
           withAlpha(theme.bg, 0.02),
         ]}

@@ -19,10 +19,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -42,7 +42,7 @@ import { formatMathDisplayText } from '../src/utils/mathText';
 import { withAlpha } from '../src/theme/colorUtils';
 
 const { width: SW, height: SH } = Dimensions.get('window');
-const GOLD = '#0A7AFF';
+const GOLD = '#EFBC45';
 const GOLD_DARK = '#2590FF';
 const FRAME_SIZE = SW * 0.78;
 const OPENAI_KEY_STORAGE = '@snapmath_openai_key';

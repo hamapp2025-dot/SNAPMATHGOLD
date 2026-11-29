@@ -5,10 +5,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -204,7 +205,7 @@ function ExamContent() {
         <TouchableOpacity onPress={() => router.back()} style={[s.iconBtn, { backgroundColor: theme.surface }]}>
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.text }]}>{isAr ? 'الاختبار' : 'Exam'}</Text>
+        <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>{isAr ? 'الاختبار' : 'Exam'}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -223,15 +224,10 @@ function ExamContent() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={s.startBtn}
-          activeOpacity={0.9}
-          onPress={() => router.back()}>
-          <LinearGradient colors={theme.primary} style={s.startBtnGrad}>
-            <Text style={[s.startBtnText, { color: theme.primaryInk }]}>{isAr ? 'العودة' : 'Back'}</Text>
-            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={20} color={theme.primaryInk} />
-          </LinearGradient>
-        </TouchableOpacity>
+        <TurnlyButton label={isAr ? 'العودة' : 'Back'} style={[s.startBtn, s.startBtnGrad]} onPress={() => router.back()}>
+          <Text style={[s.startBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'العودة' : 'Back'}</Text>
+          <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={20} color={theme.primaryButtonInk} />
+        </TurnlyButton>
       </ScrollView>
     </View>
   );
@@ -248,12 +244,12 @@ function ExamContent() {
           <TouchableOpacity onPress={() => router.back()} style={[s.iconBtn, { backgroundColor: theme.surface }]}>
             <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.text} />
           </TouchableOpacity>
-          <Text style={[s.headerTitle, { color: theme.text }]}>{isAr ? 'الاختبار' : 'Exam'}</Text>
+          <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>{isAr ? 'الاختبار' : 'Exam'}</Text>
           <View style={{ width: 40 }} />
         </View>
 
         <ScrollView contentContainerStyle={s.introContent} showsVerticalScrollIndicator={false}>
-          <LinearGradient colors={theme.primary} style={s.introBanner}>
+          <LinearGradient colors={theme.primaryGradient} style={s.introBanner}>
             <Ionicons name="school-outline" size={48} color={theme.primaryInk} />
             <Text style={[s.introBannerTitle, { color: theme.primaryInk }]}>{isAr ? exam.titleAr : exam.titleEn}</Text>
             <Text
@@ -311,15 +307,13 @@ function ExamContent() {
             </Text>
           </View>
 
-          <TouchableOpacity
-            style={s.startBtn}
-            activeOpacity={0.9}
+          <TurnlyButton
+            label={isAr ? 'ابدأ الاختبار' : 'Start Exam'}
+            style={[s.startBtn, s.startBtnGrad]}
             onPress={() => { setPhase('quiz'); slideIn(); }}>
-            <LinearGradient colors={theme.primary} style={s.startBtnGrad}>
-              <Text style={[s.startBtnText, { color: theme.primaryInk }]}>{isAr ? 'ابدأ الاختبار' : 'Start Exam'}</Text>
-              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={20} color={theme.primaryInk} />
-            </LinearGradient>
-          </TouchableOpacity>
+            <Text style={[s.startBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'ابدأ الاختبار' : 'Start Exam'}</Text>
+            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={20} color={theme.primaryButtonInk} />
+          </TurnlyButton>
         </ScrollView>
       </View>
     );
@@ -330,7 +324,7 @@ function ExamContent() {
     return (
       <View style={[s.root, { backgroundColor: theme.bg }]}>
         {/* Header with timer */}
-        <LinearGradient colors={theme.primary} style={s.quizHeader}>
+        <LinearGradient colors={theme.primaryGradient} style={s.quizHeader}>
           <View style={[s.quizHeaderRow, isAr && s.headerRtl]}>
             <TouchableOpacity onPress={async () => { await finishExam(); }}>
               <Ionicons name="close" size={24} color={theme.primaryInk} />
@@ -432,14 +426,15 @@ function ExamContent() {
           </Animated.View>
 
           {selectedNow !== null && (
-            <TouchableOpacity style={s.nextBtn} activeOpacity={0.9} onPress={next}>
-              <LinearGradient colors={theme.primary} style={s.nextBtnGrad}>
-                <Text style={[s.nextBtnText, { color: theme.primaryInk }]}>
+            <TurnlyButton
+              label={current < questions.length - 1 ? (isAr ? 'التالي' : 'Next') : (isAr ? 'إنهاء' : 'Finish')}
+              style={[s.nextBtn, s.nextBtnGrad]}
+              onPress={next}>
+                <Text style={[s.nextBtnText, { color: theme.primaryButtonInk }]}>
                   {current < questions.length - 1 ? (isAr ? 'التالي' : 'Next') : (isAr ? 'إنهاء' : 'Finish')}
                 </Text>
-                <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryInk} />
-              </LinearGradient>
-            </TouchableOpacity>
+                <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryButtonInk} />
+            </TurnlyButton>
           )}
         </ScrollView>
       </View>
@@ -456,7 +451,7 @@ function ExamContent() {
   return (
     <ScrollView style={[s.root, { backgroundColor: theme.bg }]} contentContainerStyle={s.resultContent} showsVerticalScrollIndicator={false}>
       {/* Score banner */}
-      <LinearGradient colors={theme.primary} style={s.resultBanner}>
+      <LinearGradient colors={theme.primaryGradient} style={s.resultBanner}>
         <Text style={s.resultEmoji}>{score.pct >= 75 ? '🏆' : score.pct >= 50 ? '📈' : '📚'}</Text>
         <Text style={[s.resultGrade, { color: theme.primaryInk }]}>{grade}</Text>
         <Text style={[s.resultPct, { color: theme.primaryInk }]}>{score.pct}%</Text>
@@ -570,7 +565,7 @@ function ExamContent() {
       )}
 
       {/* Actions */}
-      <TouchableOpacity style={s.startBtn} activeOpacity={0.9}
+      <TurnlyButton label={isAr ? 'إعادة المحاولة' : 'Try Again'} style={[s.startBtn, s.startBtnGrad]}
         onPress={() => {
           setSessionSeed(Date.now());
           setAnswers({});
@@ -581,11 +576,9 @@ function ExamContent() {
           setPhase('quiz');
           slideIn();
         }}>
-        <LinearGradient colors={theme.primary} style={s.startBtnGrad}>
-          <Ionicons name="refresh" size={18} color={theme.primaryInk} />
-          <Text style={[s.startBtnText, { color: theme.primaryInk }]}>{isAr ? 'إعادة المحاولة' : 'Try Again'}</Text>
-        </LinearGradient>
-      </TouchableOpacity>
+        <Ionicons name="refresh" size={18} color={theme.primaryButtonInk} />
+        <Text style={[s.startBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'إعادة المحاولة' : 'Try Again'}</Text>
+      </TurnlyButton>
       <TouchableOpacity
         style={[s.outlineBtn, { borderColor: theme.border }]}
         activeOpacity={0.8}

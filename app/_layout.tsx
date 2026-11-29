@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { ActivityIndicator, Animated, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import 'react-native-reanimated';
 import { useFonts } from 'expo-font';
-import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
-import { Cairo_700Bold } from '@expo-google-fonts/cairo';
+import { Ionicons } from '@expo/vector-icons';
+import { Cairo_700Bold, Cairo_800ExtraBold } from '@expo-google-fonts/cairo';
+import {
+  CormorantGaramond_500Medium,
+  CormorantGaramond_600SemiBold,
+  CormorantGaramond_700Bold,
+} from '@expo-google-fonts/cormorant-garamond';
+import {
+  IBMPlexSansArabic_400Regular,
+  IBMPlexSansArabic_500Medium,
+  IBMPlexSansArabic_600SemiBold,
+  IBMPlexSansArabic_700Bold,
+} from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -89,30 +100,6 @@ function RootLayoutInner() {
     };
   }, []);
 
-  useEffect(() => {
-    const TextWithDefaults = Text as typeof Text & { defaultProps?: { style?: any } };
-    TextWithDefaults.defaultProps = TextWithDefaults.defaultProps || {};
-    TextWithDefaults.defaultProps.style = [
-      {
-        fontFamily: 'Amiri_400Regular',
-        writingDirection: isAr ? 'rtl' : 'ltr',
-        textAlign: isAr ? 'right' : 'left',
-      },
-      TextWithDefaults.defaultProps.style,
-    ];
-
-    const TextInputWithDefaults = TextInput as typeof TextInput & { defaultProps?: { style?: any } };
-    TextInputWithDefaults.defaultProps = TextInputWithDefaults.defaultProps || {};
-    TextInputWithDefaults.defaultProps.style = [
-      {
-        fontFamily: 'Amiri_400Regular',
-        writingDirection: isAr ? 'rtl' : 'ltr',
-        textAlign: isAr ? 'right' : 'left',
-      },
-      TextInputWithDefaults.defaultProps.style,
-    ];
-  }, [isAr]);
-
   const navTheme = {
     ...DarkTheme,
     colors: {
@@ -174,7 +161,7 @@ function RootLayoutInner() {
 
 function LaunchOverlay({ onDone }: { onDone: () => void }) {
   const { theme } = useAppTheme();
-  const { t } = useT();
+  const { t, isAr } = useT();
   const backdropOpacity = useRef(new Animated.Value(1)).current;
   const contentOpacity = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.88)).current;
@@ -269,7 +256,7 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
         style={[
           styles.launchGlowSecondary,
           {
-            backgroundColor: withAlpha(theme.primary[1], 0.12),
+            backgroundColor: withAlpha(theme.primary, 0.12),
             shadowColor: theme.logoShadow,
             opacity: contentOpacity,
             transform: [{ scale: glow }],
@@ -287,7 +274,7 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
           },
         ]}>
         <LinearGradient
-          colors={[withAlpha(theme.primary[0], 0.18), withAlpha(theme.accent, 0.08), 'transparent']}
+          colors={[withAlpha(theme.primary, 0.18), withAlpha(theme.accent, 0.08), 'transparent']}
           style={StyleSheet.absoluteFillObject}
         />
         <SnapMathLogo size={92} showLabel={false} />
@@ -297,6 +284,7 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
           styles.launchTitle,
           {
             color: theme.text,
+        fontFamily: isAr ? 'Cairo_700Bold' : 'CormorantGaramond_600SemiBold',
             opacity: contentOpacity,
             transform: [{ translateY }],
           },
@@ -308,6 +296,7 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
           styles.launchSubtitle,
           {
             color: withAlpha(theme.text, 0.72),
+        fontFamily: 'IBMPlexSansArabic_400Regular',
             opacity: contentOpacity,
             transform: [{ translateY }],
           },
@@ -346,9 +335,16 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Amiri_400Regular,
-    Amiri_700Bold,
+    ...Ionicons.font,
     Cairo_700Bold,
+    Cairo_800ExtraBold,
+    CormorantGaramond_500Medium,
+    CormorantGaramond_600SemiBold,
+    CormorantGaramond_700Bold,
+    IBMPlexSansArabic_400Regular,
+    IBMPlexSansArabic_500Medium,
+    IBMPlexSansArabic_600SemiBold,
+    IBMPlexSansArabic_700Bold,
   });
 
   return (
@@ -420,12 +416,12 @@ const styles = StyleSheet.create({
   },
   launchTitle: {
     fontSize: 22,
-    fontFamily: 'Amiri_700Bold',
+    fontFamily: 'CormorantGaramond_600SemiBold',
     letterSpacing: 0.4,
   },
   launchSubtitle: {
     fontSize: 13,
-    fontFamily: 'Amiri_400Regular',
+    fontFamily: 'IBMPlexSansArabic_400Regular',
     letterSpacing: 0.2,
   },
 });

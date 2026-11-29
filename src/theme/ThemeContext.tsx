@@ -15,8 +15,14 @@ const STORAGE_KEY = '@snapmath_theme_id';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function isThemeId(value: string | null): value is ThemeId {
-  return !!value && value in THEMES;
+function migrateSavedTheme(value: string | null): ThemeId | null {
+  if (!value) return null;
+  if (value === 'light') return 'light';
+  // Legacy theme choices all migrate to the owner's Midnight visual system.
+  if (value in THEMES || ['espresso', 'sunrise', 'forest', 'royal', 'gold', 'silver', 'bronze', 'pink'].includes(value)) {
+    return 'midnight';
+  }
+  return null;
 }
 
 export function AppThemeProvider({ children }: { children: ReactNode }) {
@@ -36,8 +42,10 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const saved = await AsyncStorage.getItem(STORAGE_KEY);
-        if (!cancelled && isThemeId(saved) && canUseThemeId(saved)) {
-          setThemeIdState(saved);
+        const migrated = migrateSavedTheme(saved);
+        if (!cancelled && migrated) {
+          setThemeIdState(migrated);
+          if (saved !== migrated) await AsyncStorage.setItem(STORAGE_KEY, migrated);
         }
       } catch {
         // Keep default theme if storage read fails.

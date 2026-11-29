@@ -1,14 +1,10 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from './TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from './TurnlyTouchable';
 import { useT } from '../config/LanguageContext';
 import { useAppTheme } from '../theme/ThemeContext';
 import { withAlpha } from '../theme/colorUtils';
-
-const ENGLISH_FONT_FAMILY = Platform.select({
-  ios: 'AvenirNext-DemiBold',
-  android: 'sans-serif-medium',
-  default: undefined,
-});
 
 export default function LanguageToggle() {
   const { lang, setLang, t, isAr } = useT();
@@ -31,8 +27,8 @@ export default function LanguageToggle() {
       style={[
         s.wrap,
         {
-          backgroundColor: withAlpha(theme.surface, theme.id === 'light' ? 0.92 : 0.9),
-          borderColor: withAlpha(theme.accent, theme.id === 'light' ? 0.18 : 0.28),
+          backgroundColor: theme.surfaceSoft,
+          borderColor: theme.border,
           shadowColor: theme.logoShadow,
         },
       ]}>
@@ -48,7 +44,16 @@ export default function LanguageToggle() {
             accessibilityState={{ selected }}
             style={[
               s.btn,
-              selected && { backgroundColor: theme.accent },
+              selected && {
+                backgroundColor: theme.surface,
+                borderWidth: 1,
+                borderColor: withAlpha(theme.accent, 0.24),
+                shadowColor: theme.logoShadow,
+                shadowOpacity: 0.14,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 3 },
+                elevation: 2,
+              },
             ]}
             onPress={() => setLang(option.key)}>
             <Text
@@ -56,7 +61,7 @@ export default function LanguageToggle() {
               style={[
                 s.label,
                 option.key === 'en' ? s.labelEn : s.labelAr,
-                { color: selected ? theme.primaryInk : theme.text },
+                { color: theme.text },
                 selected && s.labelActive,
               ]}>
               {option.label}
@@ -73,7 +78,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     direction: 'ltr',
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 3,
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -82,7 +87,7 @@ const s = StyleSheet.create({
   },
   btn: {
     height: 40,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
@@ -90,15 +95,15 @@ const s = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontFamily: ENGLISH_FONT_FAMILY,
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
     letterSpacing: 0.2,
   },
   labelEn: {
-    fontFamily: ENGLISH_FONT_FAMILY,
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
     letterSpacing: 0.2,
   },
   labelAr: {
-    fontFamily: ENGLISH_FONT_FAMILY,
+    fontFamily: 'IBMPlexSansArabic_600SemiBold',
     letterSpacing: 0.2,
   },
   labelActive: {

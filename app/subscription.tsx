@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
@@ -312,7 +315,9 @@ export default function SubscriptionScreen() {
 
   const selectedPlan = plansWithPricing.find((p) => p.key === selectedKey) ?? plansWithPricing[0];
   const selectedPackage = packagesByDuration[selectedKey];
-  const currentPlanLabel = getSubscriptionTierLabel(currentTier, isAr);
+  const currentPlanLabel = currentTier === 'free'
+    ? (isAr ? 'المجانية' : 'Free')
+    : (isAr ? 'المميزة' : 'Premium');
   const isPreviewAccessIncluded = billingMode === 'preview' && currentTier !== 'free';
   const focusFeatureLabel = focusFeature ? getFeatureShortLabel(focusFeature, isAr) : null;
   const focusFeatureHighlights = focusFeature ? getFeatureGateHighlights(focusFeature, isAr) : [];
@@ -330,8 +335,8 @@ export default function SubscriptionScreen() {
         : 'You are on the Free plan. Unit 1 is free — subscribe to Premium to unlock all units, MathScan, and the AI Coach.')
     : isPreviewAccessIncluded
       ? (isAr
-          ? `هذه النسخة التجريبية تمنحك حالياً وصول ${currentPlanLabel} حتى يكتمل ربط الشراء عبر App Store.`
-          : `This preview build currently includes ${currentPlanLabel} access while App Store billing is being finalized.`)
+          ? 'الوصول التجريبي متاح. هذا لا يؤكد وجود اشتراك مدفوع.'
+          : 'Preview access is enabled. This does not confirm a paid subscription.')
     : (isAr
         ? `أنت الآن على الخطة ${currentPlanLabel}${renewalLabel ? ` · يتجدد ${renewalLabel}` : ''}.`
         : `You are currently on ${currentPlanLabel}${renewalLabel ? ` · renews ${renewalLabel}` : ''}.`);
@@ -548,26 +553,19 @@ export default function SubscriptionScreen() {
               isAr ? s.textRtlFlow : s.textLtrFlow,
             ]}>
             {stabilizeMixedMathText(
-              billingMode === 'revenuecat'
-                ? (isAr
-                    ? 'إذا كانت منتجات App Store مرتبطة في RevenueCat فسيتم الشراء الحقيقي من هذه الشاشة، وإلا ستظهر لك أي خطة ما زالت غير مربوطة.'
-                    : 'If your App Store products are connected in RevenueCat, purchases happen from this screen. If a plan is not mapped yet, the app will tell you.')
-                : isPreviewAccessIncluded
-                  ? (isAr
-                      ? `أنت تختبر الآن وصول ${currentPlanLabel} داخل النسخة التجريبية. ستعود هذه الشاشة للشراء الحقيقي بعد إضافة App Store وRevenueCat.`
-                      : `You are currently testing ${currentPlanLabel} access in this preview build. This screen will switch to real checkout once App Store and RevenueCat are connected.`)
-                : (isAr
-                    ? 'استعرض خطط Bronze و Silver و Gold واحفظ الخطة التي تفضّلها إلى أن تكتمل ربط الفوترة.'
-                    : 'Preview Bronze, Silver, and Gold and save the plan you want until billing setup is fully connected.'),
+              isAr
+                ? 'وصول مميز واحد. اختر الاشتراك الشهري أو الفصلي أو السنوي.'
+                : 'One Premium unlock. Choose monthly, semester or annual access.',
               isAr,
             )}
           </Text>
         </View>
 
+        {currentTier !== 'free' ? (
         <View style={[s.statusCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={[s.statusTopRow, isAr && s.rowRtl]}>
             <View style={[s.statusPill, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.24) }]}>
-              <Ionicons name={currentTier === 'free' ? 'sparkles-outline' : 'shield-checkmark-outline'} size={14} color={theme.accent} />
+              <Ionicons name="shield-checkmark-outline" size={14} color={theme.accent} />
               <Text style={[s.statusPillText, { color: theme.accent }]}>
                 {isAr ? `خطتك الآن: ${currentPlanLabel}` : `Current plan: ${currentPlanLabel}`}
               </Text>
@@ -600,6 +598,7 @@ export default function SubscriptionScreen() {
             {stabilizeMixedMathText(selectedPlanSummary, isAr)}
           </Text>
         </View>
+        ) : null}
 
         {focusFeatureLabel ? (
           <View style={[s.focusCard, { backgroundColor: theme.surface, borderColor: withAlpha(selectedPlan.accent, 0.24) }]}>
@@ -757,15 +756,11 @@ export default function SubscriptionScreen() {
           {stabilizeMixedMathText(
             billingMode === 'revenuecat'
               ? (isAr
-                  ? `تتم إدارة الاشتراكات عبر App Store وRevenueCat. الخطط المربوطة حالياً: ${mappedPlanLabel}.`
-                  : `Subscriptions are managed through the App Store and RevenueCat. Plans currently mapped: ${mappedPlanLabel}.`)
-              : isPreviewAccessIncluded
-                ? (isAr
-                    ? `هذه النسخة التجريبية تشمل وصول ${currentPlanLabel} الآن، وسيحل الشراء الحقيقي عبر App Store محلّه بعد إكمال ربط RevenueCat.`
-                    : `This preview build currently includes ${currentPlanLabel} access, and real App Store billing will replace it after RevenueCat is connected.`)
+                  ? 'تتم إدارة الاشتراك عبر متجر التطبيقات. راجع السعر وشروط العرض قبل تأكيد الشراء.'
+                  : 'Your subscription is managed through the app store. Review the price and offer terms before confirming.')
               : (isAr
-                  ? 'هذه الشاشة ما زالت في وضع المعاينة حتى تتم إضافة مفاتيح RevenueCat ومنتجات App Store.'
-                  : 'This screen is still in preview mode until the RevenueCat keys and App Store products are added.'),
+                  ? 'الشراء غير متاح في هذه المعاينة. لن تُفرض عليك أي رسوم.'
+                  : 'Purchases are unavailable in this preview. You will not be charged.'),
             isAr,
           )}
         </Text>
@@ -773,19 +768,21 @@ export default function SubscriptionScreen() {
 
       {/* Bottom CTA */}
       <View style={[s.bottom, { backgroundColor: theme.bg }]}>
-        <TouchableOpacity onPress={handlePrimaryAction} disabled={loading || subscriptionLoading} activeOpacity={0.9}>
-          <LinearGradient colors={selectedPlan.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.cta, { shadowColor: selectedPlan.accent }]}>
-            <Ionicons name={billingMode === 'revenuecat' ? 'card-outline' : 'bookmark-outline'} size={18} color={selectedPlan.ink} />
+        <TurnlyButton
+          label={primaryActionLabel}
+          onPress={handlePrimaryAction}
+          disabled={loading || subscriptionLoading}
+          style={[s.cta, { shadowColor: selectedPlan.accent }]}>
+            <Ionicons name={billingMode === 'revenuecat' ? 'card-outline' : 'bookmark-outline'} size={18} color={theme.primaryButtonInk} />
             <Text
               style={[
                 s.ctaText,
-                { color: selectedPlan.ink },
+                { color: theme.primaryButtonInk },
                 isAr ? s.textRtlFlow : s.textLtrFlow,
               ]}>
               {stabilizeMixedMathText(primaryActionLabel, isAr)}
             </Text>
-          </LinearGradient>
-        </TouchableOpacity>
+        </TurnlyButton>
 
         <View style={[s.linksRow, isAr && s.rowRtl]}>
           {hasRevenueCatConfig ? (

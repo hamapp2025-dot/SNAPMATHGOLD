@@ -6,11 +6,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -45,7 +45,7 @@ const SURFACE_SOFT = 'rgba(255,255,255,0.05)';
 const BORDER = 'rgba(255,255,255,0.10)';
 const MUTED = 'rgba(255,255,255,0.68)';
 const TEXT = '#FFFFFF';
-const GOLD = '#C9A84C';
+const GOLD = '#EFBC45';
 const GOLD_LIGHT = '#E9D7A2';
 const DANGER = '#F08484';
 const INK = '#121626';
@@ -682,11 +682,11 @@ export default function AuthScreen() {
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
       <View style={[s.topOrb, { backgroundColor: withAlpha(theme.accent, isLightTheme ? 0.14 : 0.1), shadowColor: theme.accent }]} />
-      <View style={[s.bottomOrb, { backgroundColor: withAlpha(theme.primary[0], isLightTheme ? 0.14 : 0.08), shadowColor: theme.primary[0] }]} />
+      <View style={[s.bottomOrb, { backgroundColor: withAlpha(theme.primary, isLightTheme ? 0.14 : 0.08), shadowColor: theme.primary }]} />
       <LinearGradient
         colors={
           isLightTheme
-            ? [withAlpha(theme.primary[0], 0.08), withAlpha(theme.accent, 0.05), 'transparent']
+            ? [withAlpha(theme.primary, 0.08), withAlpha(theme.accent, 0.05), 'transparent']
             : ['rgba(7,10,23,0.18)', 'rgba(7,10,23,0.42)', 'rgba(7,10,23,0.9)']
         }
         style={StyleSheet.absoluteFillObject}
@@ -870,30 +870,26 @@ export default function AuthScreen() {
                 </View>
               ) : null}
 
-              <TouchableOpacity
-                style={s.ctaWrap}
+              <TurnlyButton
+                label={mode === 'login' ? t('authSignInTab') : t('authCreateAccount')}
+                style={[s.ctaWrap, s.cta]}
                 onPress={enterApp}
-                activeOpacity={0.92}
                 disabled={loading}>
-                <LinearGradient
-                  colors={theme.primary}
-                  style={s.cta}>
                   {loading ? (
-                    <ActivityIndicator color={theme.primaryInk} size="small" />
+                    <ActivityIndicator color={theme.primaryButtonInk} size="small" />
                   ) : (
                     <>
-                      <Text style={[s.ctaText, { color: theme.primaryInk }]}>
+                      <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>
                         {mode === 'login' ? t('authSignInTab') : t('authCreateAccount')}
                       </Text>
                       <Ionicons
                         name={isAr ? 'arrow-back' : 'arrow-forward'}
                         size={18}
-                        color={theme.primaryInk}
+                        color={theme.primaryButtonInk}
                       />
                     </>
                   )}
-                </LinearGradient>
-              </TouchableOpacity>
+              </TurnlyButton>
 
             </View>
 

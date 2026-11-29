@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -24,9 +25,9 @@ export default function SampleFounderAvatar({
   return (
     <LinearGradient
       colors={[
-        withAlpha(theme.primary[0], 0.3),
+        withAlpha(theme.primary, 0.3),
         withAlpha(theme.accent, 0.18),
-        withAlpha(theme.primary[1], 0.24),
+        withAlpha(theme.primary, 0.24),
       ]}
       style={[
         s.shell,

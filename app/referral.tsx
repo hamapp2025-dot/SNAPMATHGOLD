@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -116,12 +119,12 @@ export default function ReferralScreen() {
           <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}>
             <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={theme.text} />
           </TouchableOpacity>
-          <Text style={[s.headerTitle, { color: theme.text }]}>{t('referralTitle')}</Text>
+          <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>{t('referralTitle')}</Text>
           <View style={{ width: 24 }} />
         </View>
 
         {/* Hero banner */}
-        <LinearGradient colors={theme.primary} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={s.hero}>
+        <LinearGradient colors={theme.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={s.hero}>
           <View style={s.heroIconCircle}>
             <Ionicons name="gift" size={34} color={theme.primaryInk} />
           </View>
@@ -161,12 +164,13 @@ export default function ReferralScreen() {
               </Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity onPress={handleShare} activeOpacity={0.88} style={s.shareWrap}>
-            <LinearGradient colors={theme.primary} style={s.shareBtn}>
-              <Ionicons name="share-social-outline" size={19} color={theme.primaryInk} />
-              <Text style={[s.shareText, { color: theme.primaryInk }]}>{t('referralShareLink')}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          <TurnlyButton
+            label={t('referralShareLink')}
+            onPress={handleShare}
+            style={[s.shareWrap, s.shareBtn]}>
+            <Ionicons name="share-social-outline" size={19} color={theme.primaryButtonInk} />
+            <Text style={[s.shareText, { color: theme.primaryButtonInk }]}>{t('referralShareLink')}</Text>
+          </TurnlyButton>
         </View>
 
         {/* Progress bar to next milestone */}
@@ -179,7 +183,7 @@ export default function ReferralScreen() {
           </View>
           <View style={[s.progressTrack, { backgroundColor: theme.surfaceSoft }]}>
             <LinearGradient
-              colors={theme.primary}
+              colors={theme.primaryGradient}
               style={[s.progressFill, { width: `${progressPct}%` as any }]}
             />
           </View>

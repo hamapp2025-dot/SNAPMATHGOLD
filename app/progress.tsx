@@ -1,5 +1,8 @@
 import React, { useMemo } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyEmptyState } from '../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -149,14 +152,14 @@ export default function ProgressScreen() {
         <TouchableOpacity onPress={() => router.back()} style={[s.iconBtn, { backgroundColor: theme.surface }]}>
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.text }]}>{isAr ? 'تقدمي' : 'My Progress'}</Text>
+        <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>{isAr ? 'تقدمي' : 'My Progress'}</Text>
         <TouchableOpacity onPress={handleClearHistory} style={[s.iconBtn, { backgroundColor: theme.surface }]} activeOpacity={0.7}>
           <Ionicons name="trash-outline" size={18} color={theme.muted} />
         </TouchableOpacity>
       </View>
 
       {/* Top stats banner */}
-      <LinearGradient colors={theme.primary} style={s.banner}>
+        <LinearGradient colors={theme.primaryGradient} style={s.banner}>
         <View style={[s.bannerGrid, isAr && s.bannerGridRtl]}>
           {bannerStats.map((st) => (
             <View key={st.label} style={s.bannerStat}>
@@ -229,21 +232,11 @@ export default function ProgressScreen() {
       {/* Score history */}
       <Text style={[s.sectionTitle, { color: theme.muted }, isAr && s.sectionTitleRtl]}>{isAr ? 'سجل الاختبارات' : 'SCORE HISTORY'}</Text>
       {history.length === 0 ? (
-        <View style={[s.emptyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <Ionicons name="document-outline" size={36} color={theme.muted} style={{ marginBottom: 8 }} />
-          <Text
-            style={[
-              s.emptyText,
-              { color: theme.muted },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-              isAr && s.textRtl,
-            ]}>
-            {stabilizeMixedMathText(
-              isAr ? 'لا توجد نتائج بعد. أكمل درساً أو اختباراً!' : 'No results yet. Complete a lesson or exam!',
-              isAr,
-            )}
-          </Text>
-        </View>
+        <TurnlyEmptyState
+          icon="document-outline"
+          title={isAr ? 'لا توجد نتائج بعد' : 'No results yet'}
+          detail={isAr ? 'أكمل درساً أو اختباراً لعرض تقدمك هنا.' : 'Complete a lesson or exam to see your progress here.'}
+        />
       ) : (
         <>
           {history.map((entry) => (

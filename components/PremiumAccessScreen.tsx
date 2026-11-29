@@ -1,5 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -16,6 +18,7 @@ import {
   type SubscriptionFeatureKey,
 } from '../src/subscriptions/subscriptionAccess';
 import { withAlpha } from '../src/theme/colorUtils';
+import { GlassCard, TurnlyButton } from '../src/components/TurnlyUI';
 
 type PremiumAccessScreenProps = {
   feature: SubscriptionFeatureKey;
@@ -35,29 +38,29 @@ export default function PremiumAccessScreen({ feature }: PremiumAccessScreenProp
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
       <LinearGradient
-        colors={[withAlpha(theme.primary[0], 0.16), withAlpha(theme.primary[1], 0.08), 'transparent']}
+        colors={[withAlpha(theme.primary, 0.16), withAlpha(theme.primary, 0.08), 'transparent']}
         style={StyleSheet.absoluteFillObject}
       />
 
-      <View
+      <GlassCard
         style={[
           s.card,
           {
             backgroundColor: withAlpha(theme.surface, theme.id === 'light' ? 0.96 : 0.92),
-            borderColor: withAlpha(theme.accent, 0.18),
+            borderColor: withAlpha(theme.accent, 0.22),
             shadowColor: theme.logoShadow,
           },
         ]}>
         <LinearGradient
-          colors={[withAlpha(theme.accent, 0.18), withAlpha(theme.primary[1], 0.08)]}
+          colors={[withAlpha(theme.accent, 0.18), withAlpha(theme.primary, 0.08)]}
           style={s.iconShell}>
           <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={32} color={theme.accent} />
         </LinearGradient>
 
         <View style={[s.badgeRow, isAr && s.rowRtl]}>
-          <View style={[s.badge, { backgroundColor: withAlpha(theme.primary[0], 0.12), borderColor: withAlpha(theme.primary[0], 0.18) }]}>
-            <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={14} color={theme.primary[0]} />
-            <Text style={[s.badgeText, { color: theme.primary[0] }]}>{featureLabel}</Text>
+          <View style={[s.badge, { backgroundColor: withAlpha(theme.primary, 0.12), borderColor: withAlpha(theme.primary, 0.18) }]}>
+            <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={14} color={theme.primary} />
+            <Text style={[s.badgeText, { color: theme.primary }]}>{featureLabel}</Text>
           </View>
           <View style={[s.badge, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.2) }]}>
             <Ionicons name="lock-closed-outline" size={14} color={theme.accent} />
@@ -88,25 +91,18 @@ export default function PremiumAccessScreen({ feature }: PremiumAccessScreenProp
         </View>
 
         <View style={s.actionStack}>
-          <TouchableOpacity
-            activeOpacity={0.88}
-            onPress={() =>
-              router.push({
+          <TurnlyButton
+            label={isAr ? `عرض خطة ${getTierLabel(requiredTier, isAr)}` : `View ${getTierLabel(requiredTier, isAr)}`}
+            onPress={() => router.push({
                 pathname: '/subscription',
                 params: { recommendedTier: requiredTier, focusFeature: feature },
-              })
-            }>
-            <LinearGradient colors={theme.primary} style={s.primaryButton}>
-              <Text style={[s.primaryButtonText, { color: theme.primaryInk }]}>
+              })}
+            style={s.primaryButton}>
+              <Text style={[s.primaryButtonText, { color: '#0B1530' }]}>
                 {isAr ? `عرض خطة ${getTierLabel(requiredTier, isAr)}` : `View ${getTierLabel(requiredTier, isAr)}`}
               </Text>
-              <Ionicons
-                name={isAr ? 'arrow-back' : 'arrow-forward'}
-                size={16}
-                color={theme.primaryInk}
-              />
-            </LinearGradient>
-          </TouchableOpacity>
+              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color="#0B1530" />
+          </TurnlyButton>
 
           <TouchableOpacity
             activeOpacity={0.82}
@@ -117,7 +113,7 @@ export default function PremiumAccessScreen({ feature }: PremiumAccessScreenProp
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </GlassCard>
     </View>
   );
 }

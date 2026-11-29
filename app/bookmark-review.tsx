@@ -3,10 +3,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -201,7 +202,7 @@ export default function BookmarkReviewScreen() {
       : `${correct}/${questions.length} correct`;
     return (
       <View style={[s.root, { backgroundColor: theme.bg }]}>
-        <LinearGradient colors={theme.primary} style={s.resultBanner}>
+        <LinearGradient colors={theme.primaryGradient} style={s.resultBanner}>
           <Text style={s.resultEmoji}>{pct >= 75 ? '🏆' : pct >= 50 ? '📈' : '📚'}</Text>
           <Text style={[s.resultGrade, { color: theme.primaryInk }]}>{grade}</Text>
           <Text style={[s.resultPct, { color: theme.primaryInk }]}>{pct}%</Text>
@@ -247,11 +248,12 @@ export default function BookmarkReviewScreen() {
             <Ionicons name="refresh" size={18} color={theme.accent} />
             <Text style={[s.outlineBtnText, { color: theme.accent }]}>{isAr ? 'إعادة' : 'Restart'}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={s.solidBtn} onPress={() => router.back()} activeOpacity={0.9}>
-            <LinearGradient colors={theme.primary} style={s.solidBtnGrad}>
-              <Text style={[s.solidBtnText, { color: theme.primaryInk }]}>{isAr ? 'العودة' : 'Back to Bookmarks'}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          <TurnlyButton
+            label={isAr ? 'العودة' : 'Back to Bookmarks'}
+            style={[s.solidBtn, s.solidBtnGrad]}
+            onPress={() => router.back()}>
+            <Text style={[s.solidBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'العودة' : 'Back to Bookmarks'}</Text>
+          </TurnlyButton>
         </View>
       </View>
     );
@@ -261,7 +263,7 @@ export default function BookmarkReviewScreen() {
   return (
     <View style={[s.root, { backgroundColor: theme.bg }]}>
       {/* Header */}
-      <LinearGradient colors={theme.primary} style={s.header}>
+      <LinearGradient colors={theme.primaryGradient} style={s.header}>
         <View style={[s.headerRow, isAr && s.headerRowRtl]}>
           <TouchableOpacity onPress={() => router.back()} style={s.iconBtn} activeOpacity={0.8}>
             <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.primaryInk} />
@@ -369,27 +371,26 @@ export default function BookmarkReviewScreen() {
 
         {/* CTA */}
         {!confirmed ? (
-          <TouchableOpacity
-            style={[s.ctaBtn, { opacity: selected === null ? 0.4 : 1 }]}
+          <TurnlyButton
+            label={isAr ? 'تحقق' : 'Check Answer'}
+            style={[s.ctaBtn, s.ctaBtnGrad]}
             onPress={confirm}
             disabled={selected === null}
-            activeOpacity={0.9}
           >
-            <LinearGradient colors={theme.primary} style={[s.ctaBtnGrad, isAr && s.rowRtl]}>
-              <Text style={[s.ctaBtnText, { color: theme.primaryInk }]}>{isAr ? 'تحقق' : 'Check Answer'}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+            <Text style={[s.ctaBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'تحقق' : 'Check Answer'}</Text>
+          </TurnlyButton>
         ) : (
-          <TouchableOpacity style={s.ctaBtn} onPress={next} activeOpacity={0.9}>
-            <LinearGradient colors={theme.primary} style={[s.ctaBtnGrad, isAr && s.rowRtl]}>
-              <Text style={[s.ctaBtnText, { color: theme.primaryInk }]}>
+          <TurnlyButton
+            label={current + 1 >= questions.length ? (isAr ? 'عرض النتائج' : 'View Results') : (isAr ? 'التالي' : 'Next')}
+            style={[s.ctaBtn, s.ctaBtnGrad, isAr && s.rowRtl]}
+            onPress={next}>
+              <Text style={[s.ctaBtnText, { color: theme.primaryButtonInk }]}>
                 {current + 1 >= questions.length
                   ? (isAr ? 'عرض النتائج' : 'View Results')
                   : (isAr ? 'التالي' : 'Next')}
               </Text>
-              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryInk} />
-            </LinearGradient>
-          </TouchableOpacity>
+              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryButtonInk} />
+          </TurnlyButton>
         )}
 
         <View style={{ height: 40 }} />

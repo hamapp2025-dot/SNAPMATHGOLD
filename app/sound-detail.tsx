@@ -1,5 +1,7 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,7 +14,7 @@ const WHITE = '#FFFFFF';
 
 // Distinct accent color per unit (matches sound-library card colors)
 const UNIT_ACCENT: Record<string, string> = {
-  u1: '#0A7AFF',
+  u1: '#EFBC45',
   u2: '#2E8BFF',
   u3: '#4F6DFF',
   u4: '#2CC5FF',

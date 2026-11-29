@@ -1,3 +1,4 @@
 - [SnapMath design goals](design-goals.md) — exact Turnly visual system supersedes the old palette; BoldVoice guides learning flow and smoothness.
 - [SnapMath product requirements](product-requirements.md) — intended audience, providers, Premium prices/trial/products, and required store identity.
 - [Evaluation dependency safety](evaluation-dependencies.md) — keep diagnostic dependency work distinct from a release-approved upgrade.
+- [Design-token compatibility](theme-integration.md) — keep donor surface tokens distinct from legacy foreground aliases; verify icon and text font readiness together.

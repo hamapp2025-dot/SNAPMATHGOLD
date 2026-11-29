@@ -8,8 +8,9 @@ default branch.
 
 The evaluation is complete. The owner approved the finish plan for background
 implementation, using Turnly's actual design system and BoldVoice-style focused
-learning. Turnly source must be supplied before an exact visual match can be
-claimed. Keep build-61 bundle identity `com.hamzaacademy.app`, the owner's Apple
+learning. The owner supplied the exact Turnly token, typography and component
+specification in `docs/TURNLY_DESIGN_SYSTEM.md`; use it as the design reference.
+Keep build-61 bundle identity `com.hamzaacademy.app`, the owner's Apple
 account/company, the existing AI provider unless a switch is trivial and
 verified, and one Premium entitlement with monthly/semester/annual plans.
 
@@ -30,8 +31,8 @@ CI=1 EXPO_NO_TELEMETRY=1 NODE_OPTIONS="--require ./generated-artifacts/snapmath-
 This is a **diagnostic preview**, not an unchanged production app. The ignored
 evaluation adapter substitutes an explicit unavailable message for the native
 PDF viewer. Without it, the textbook route's top-level `react-native-pdf` import
-prevents the entire web bundle from compiling. All other app source is unchanged.
-Authentication and paid-access checks remain intact.
+prevents the entire web bundle from compiling. The Turnly design implementation
+changes the active UI; authentication and paid-access checks remain intact.
 
 Local dependency installation required:
 - Updated resolution within the existing Expo SDK 54 range.
@@ -42,6 +43,18 @@ Local dependency installation required:
 These are evaluation setup changes, not certified dependency upgrades. In
 particular, the selected tar version declares Node >=22, while this environment
 uses Node 20; review compatibility before accepting a release dependency update.
+
+## Turnly UI
+
+Use the owner-supplied specification in `docs/TURNLY_DESIGN_SYSTEM.md`.
+The shared palette, type, text/input and interactive components cover active
+Expo screens. Both Midnight and Light are available without a subscription.
+The Home flow uses actual lesson history and validated last-visited lesson IDs.
+
+Run `npm run check:design` for the design-token/font/resume regression checks
+and `npx tsc --noEmit` for TypeScript checking. Neither creates a release build.
+Do not claim native blur, haptics, keyboard accessories or store billing were
+verified merely because their web equivalents render.
 
 ## Evidence
 

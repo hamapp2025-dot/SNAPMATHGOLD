@@ -1,5 +1,8 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -226,21 +229,20 @@ export default function LessonSummaryScreen() {
           {isAr ? 'ثبّت الفكرة بجلسة تدريب قصيرة ثم انتقل إلى اختبار مراجعة سريع.' : 'Lock the idea in with a short practice session, then take a quick review drill.'}
         </Text>
         <View style={s.pathActions}>
-          <TouchableOpacity
-            activeOpacity={0.9}
+          <TurnlyButton
+            label={isAr ? 'ابدأ جلسة التدريب' : 'Start Focused Practice'}
+            style={s.pathPrimaryAction}
             onPress={() =>
               router.push({
                 pathname: '/practice-session',
                 params: recommendedUnitId ? { unitId: recommendedUnitId } : {},
               })
             }>
-            <LinearGradient colors={theme.primary} style={s.pathPrimaryAction}>
-              <Ionicons name="checkmark-circle-outline" size={18} color={theme.primaryInk} />
-              <Text style={[s.pathPrimaryActionText, { color: theme.primaryInk }]}>
+              <Ionicons name="checkmark-circle-outline" size={18} color={theme.primaryButtonInk} />
+              <Text style={[s.pathPrimaryActionText, { color: theme.primaryButtonInk }]}>
                 {isAr ? 'ابدأ جلسة التدريب' : 'Start Focused Practice'}
               </Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          </TurnlyButton>
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() =>
@@ -297,7 +299,9 @@ export default function LessonSummaryScreen() {
         <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={20} color={theme.muted} />
       </TouchableOpacity>
 
-      <TouchableOpacity
+      <TurnlyButton
+        label={isAr ? 'شارك ملاحظتك عن الدرس' : 'Share Lesson Feedback'}
+        style={s.cta}
         onPress={() =>
           router.push({
             pathname: '/lesson-feedback',
@@ -308,12 +312,9 @@ export default function LessonSummaryScreen() {
               unitId: found?.unit.id ?? params.unitId,
             },
           })
-        }
-        activeOpacity={0.9}>
-        <LinearGradient colors={theme.primary} style={s.cta}>
-          <Text style={[s.ctaText, { color: theme.primaryInk }]}>{isAr ? 'شارك ملاحظتك عن الدرس' : 'Share Lesson Feedback'}</Text>
-        </LinearGradient>
-      </TouchableOpacity>
+        }>
+        <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>{isAr ? 'شارك ملاحظتك عن الدرس' : 'Share Lesson Feedback'}</Text>
+      </TurnlyButton>
       <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 12, alignItems: 'center' }}>
         <Text style={{ color: theme.muted, fontSize: 14, fontFamily: 'Amiri_400Regular', textDecorationLine: 'underline' }}>
           {isAr ? 'العودة' : 'Go back'}

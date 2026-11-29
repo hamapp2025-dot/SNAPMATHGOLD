@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -23,13 +25,13 @@ const UNIT_SYMBOL: Record<string, string> = {
 
 // Card colors — vivid, distinct per unit (not all-gold)
 const CARD_COLORS = [
-  '#0A7AFF',
-  '#2E8BFF',
-  '#4F6DFF',
-  '#2CC5FF',
-  '#5B8FF9',
-  '#4BC4B5',
-  '#7A88FF',
+  '#EFBC45',
+  '#F07A5E',
+  '#40BF8D',
+  '#F8DB92',
+  '#BF7D22',
+  '#F5CE73',
+  '#40BF8D',
 ];
 
 type Cell = {
@@ -94,7 +96,7 @@ export default function SoundLibraryScreen() {
         <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}>
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={26} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[s.headerTitle, { color: theme.text }]}>{t('soundLibraryTitle')}</Text>
+        <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>{t('soundLibraryTitle')}</Text>
         <View style={{ width: 26 }} />
       </View>
 

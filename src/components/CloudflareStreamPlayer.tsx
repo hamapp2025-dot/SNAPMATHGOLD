@@ -42,7 +42,7 @@ export default function CloudflareStreamPlayer({
     <View style={styles.wrap}>
       {loading ? (
         <View style={styles.loader}>
-          <ActivityIndicator color="#C9A84C" />
+          <ActivityIndicator color="#EFBC45" />
         </View>
       ) : null}
       <WebView

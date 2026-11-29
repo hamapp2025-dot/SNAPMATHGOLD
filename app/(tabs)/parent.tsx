@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -85,7 +88,7 @@ export default function ParentScreen() {
       </View>
 
       {/* Student snapshot banner */}
-      <LinearGradient colors={theme.primary} style={s.snapshotBanner}>
+      <LinearGradient colors={theme.primaryGradient} style={s.snapshotBanner}>
         <View style={[s.snapshotRow, isAr && s.snapshotRowRtl]}>
           <View style={s.snapshotAvatar}>
             <Text style={[s.snapshotAvatarText, { color: theme.primaryInk }]}>
@@ -214,12 +217,13 @@ export default function ParentScreen() {
       </View>
 
       {/* Share CTA */}
-      <TouchableOpacity activeOpacity={0.9} onPress={handleShare}>
-        <LinearGradient colors={theme.primary} style={s.cta}>
-          <Ionicons name="share-outline" size={18} color={theme.primaryInk} />
-          <Text style={[s.ctaText, { color: theme.primaryInk }]}>{isAr ? 'مشاركة تقرير التقدم' : 'Share Progress Report'}</Text>
-        </LinearGradient>
-      </TouchableOpacity>
+      <TurnlyButton
+        label={isAr ? 'مشاركة تقرير التقدم' : 'Share Progress Report'}
+        onPress={handleShare}
+        style={s.cta}>
+        <Ionicons name="share-outline" size={18} color={theme.primaryButtonInk} />
+        <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>{isAr ? 'مشاركة تقرير التقدم' : 'Share Progress Report'}</Text>
+      </TurnlyButton>
 
       <View style={{ height: 40 }} />
     </ScrollView>
@@ -228,7 +232,7 @@ export default function ParentScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 58 : 36, paddingBottom: 40 },
+  content: { paddingHorizontal: 18, paddingTop: Platform.OS === 'ios' ? 58 : 36, paddingBottom: 132 },
 
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 },
   headerRowRtl: { flexDirection: 'row-reverse' },

@@ -4,11 +4,11 @@ import {
   Dimensions,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
   ActivityIndicator,
 } from 'react-native';
+import { TurnlyText as Text } from '../../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -49,7 +49,7 @@ function isInThisWeek(isoDate: string): boolean {
 }
 
 // Avatar palette — assigned by hash of uid so the same user always gets the same colour
-const PALETTE = ['#0A7AFF', '#2E8BFF', '#4F6DFF', '#6B8CFF', '#2CC5FF', '#4BC4B5', '#3D9CFF', '#7A88FF'];
+const PALETTE = ['#EFBC45', '#F07A5E', '#40BF8D', '#F8DB92', '#BF7D22', '#F5CE73', '#40BF8D', '#EFBC45'];
 function colorForUid(uid: string) {
   let h = 0;
   for (let i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) >>> 0;
@@ -373,7 +373,7 @@ export default function LeaderboardScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 120 },
+  content: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
 
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   headerRowRtl: { flexDirection: 'row-reverse' },

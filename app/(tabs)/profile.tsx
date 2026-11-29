@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Image, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -298,7 +300,7 @@ export default function ProfileScreen() {
         {theme.id === 'light' ? (
           <Animated.View pointerEvents="none" style={[s.lightTintOverlay, { opacity: lightTintOpacity }]}>
             <LinearGradient
-              colors={[withAlpha(theme.primary[0], 0.22), withAlpha(theme.accent, 0.14), 'transparent']}
+              colors={[withAlpha(theme.primary, 0.22), withAlpha(theme.accent, 0.14), 'transparent']}
               style={StyleSheet.absoluteFillObject}
             />
           </Animated.View>
@@ -368,7 +370,7 @@ export default function ProfileScreen() {
       {theme.id === 'light' ? (
         <Animated.View pointerEvents="none" style={[s.lightTintOverlay, { opacity: lightTintOpacity }]}>
           <LinearGradient
-            colors={[withAlpha(theme.primary[0], 0.22), withAlpha(theme.accent, 0.14), 'transparent']}
+              colors={[withAlpha(theme.primary, 0.22), withAlpha(theme.accent, 0.14), 'transparent']}
             style={StyleSheet.absoluteFillObject}
           />
         </Animated.View>
@@ -382,7 +384,7 @@ export default function ProfileScreen() {
           { useNativeDriver: false }
         )}>
         <View style={[s.header, isAr && s.headerRtl]}>
-          <Text style={[s.headerTitle, { color: theme.text }]}>{t('profile')}</Text>
+          <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>{t('profile')}</Text>
           <TouchableOpacity onPress={() => router.push('/settings')} activeOpacity={0.8}>
             <Ionicons name="settings-outline" size={23} color={theme.text} />
           </TouchableOpacity>
@@ -504,11 +506,11 @@ export default function ProfileScreen() {
       <Text style={[s.section, { color: theme.muted }, isAr && s.textRtl]}>{isAr ? 'تقدمك' : 'YOUR PROGRESS'}</Text>
 
       <Row icon="trophy-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={withAlpha(theme.accent, 0.33)} title={isAr ? 'لوحة المتصدرين' : 'Leaderboard'} subtitle={isAr ? 'شاهد ترتيبك مقارنة بالآخرين' : 'See how you rank against others'} onPress={() => router.push('/(tabs)/leaderboard')} isAr={isAr} />
-      <Row icon="stats-chart-outline" color={theme.primary[0]} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'التقدم وسجل النتائج' : 'Score History & Progress'} subtitle={isAr ? 'نتائج الاختبارات ومعدلاتك' : 'Past exam scores and unit progress'} onPress={() => router.push('/progress')} isAr={isAr} />
+      <Row icon="stats-chart-outline" color={theme.primary} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'التقدم وسجل النتائج' : 'Score History & Progress'} subtitle={isAr ? 'نتائج الاختبارات ومعدلاتك' : 'Past exam scores and unit progress'} onPress={() => router.push('/progress')} isAr={isAr} />
       <Row icon="school-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'محاكاة الاختبارات' : 'Exam Simulators'} subtitle={isAr ? 'اختبارات قصيرة وكاملة للتوجيهي' : 'Short and full-length Tawjihi mock exams'} onPress={() => router.push('/(tabs)/exams')} isAr={isAr} />
-      <Row icon="people-outline" color={theme.primary[1]} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'لوحة ولي الأمر' : 'Parent Dashboard'} subtitle={isAr ? 'مشاركة التقدم مع الأهل' : 'Share progress with a parent view'} onPress={() => router.push('/(tabs)/parent')} isAr={isAr} />
+      <Row icon="people-outline" color={theme.goldDeep} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'لوحة ولي الأمر' : 'Parent Dashboard'} subtitle={isAr ? 'مشاركة التقدم مع الأهل' : 'Share progress with a parent view'} onPress={() => router.push('/(tabs)/parent')} isAr={isAr} />
 
-      <LinearGradient colors={theme.primary} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={s.xpCard}>
+      <LinearGradient colors={theme.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={s.xpCard}>
         <View style={s.xpCardInner}>
           <View style={s.levelBadge}>
             <Text style={[s.levelNum, { color: theme.primaryInk }]}>{level}</Text>
@@ -570,7 +572,7 @@ export default function ProfileScreen() {
 
       <Text style={[s.section, { color: theme.muted }, isAr && s.textRtl]}>{isAr ? 'الدعم والملاحظات' : 'FEEDBACK & SUPPORT'}</Text>
       <Row icon="mail-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'تواصل مع الدعم' : 'Contact Support'} subtitle={isAr ? 'نرد عادة خلال يوم' : 'We usually reply within a day'} onPress={() => router.push('/support')} isAr={isAr} />
-      <Row icon="document-text-outline" color={theme.primary[1]} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'الشروط والخصوصية' : 'Terms & Privacy'} subtitle={isAr ? 'راجع سياسة الحساب والشروط' : 'Review policy and account terms'} onPress={openLegalLinks} isAr={isAr} />
+      <Row icon="document-text-outline" color={theme.goldDeep} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'الشروط والخصوصية' : 'Terms & Privacy'} subtitle={isAr ? 'راجع سياسة الحساب والشروط' : 'Review policy and account terms'} onPress={openLegalLinks} isAr={isAr} />
       </AnimatedScrollView>
     </View>
   );
@@ -579,12 +581,12 @@ export default function ProfileScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, direction: 'ltr' },
   lightTintOverlay: { position: 'absolute', top: 0, left: 0, right: 0, height: 230, zIndex: 0 },
-  content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 120 },
+  content: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
   headerRtl: { flexDirection: 'row-reverse' },
   headerTitle: { fontSize: 22, fontFamily: 'Amiri_700Bold' },
   avatarWrap: { alignItems: 'center', marginBottom: 8 },
-  avatarCircle: { width: 116, height: 116, borderRadius: 58, backgroundColor: '#C9A84C', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarCircle: { width: 116, height: 116, borderRadius: 58, backgroundColor: '#EFBC45', borderWidth: 2, borderColor: '#F8DB92', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: '100%', height: '100%' },
   avatarInitial: { fontSize: 44, fontFamily: 'Amiri_700Bold' },
   camBadge: { position: 'absolute', right: 4, bottom: 4, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
@@ -651,7 +653,7 @@ const s = StyleSheet.create({
   weekLabel: { color: '#8F95AD', fontSize: 12, width: '14%', textAlign: 'center', fontFamily: CALENDAR_DAY_FONT, letterSpacing: 0.2 },
   daysGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
   dayDot: { width: '14%', alignItems: 'center', justifyContent: 'center', height: 28 },
-  dayDotActive: { backgroundColor: '#C9A84C', borderRadius: 10 },
-  dayDotToday: { borderWidth: 1, borderColor: '#C9A84C', borderRadius: 10 },
+  dayDotActive: { backgroundColor: '#EFBC45', borderRadius: 10 },
+  dayDotToday: { borderWidth: 1, borderColor: '#EFBC45', borderRadius: 10 },
   dayNumber: { fontSize: 12, fontFamily: CALENDAR_DAY_FONT },
 });

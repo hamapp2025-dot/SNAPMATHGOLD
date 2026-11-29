@@ -1,5 +1,8 @@
 import React, { useRef } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -41,8 +44,8 @@ function ExamCard({ exam, isAr, onPress }: { exam: ExamBlueprint; isAr: boolean;
   if (exam.featured) {
     return (
       <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-        <TouchableOpacity onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} activeOpacity={1}>
-          <LinearGradient colors={theme.primary} style={fe.card}>
+        <View>
+          <LinearGradient colors={theme.primaryGradient} style={fe.card}>
             <View style={[fe.topRow, isAr && { flexDirection: 'row-reverse' }]}>
               <View style={[fe.iconWrap, { backgroundColor: featuredChipBg }]}>
                 <Ionicons name={exam.icon as any} size={22} color={theme.primaryInk} />
@@ -63,12 +66,15 @@ function ExamCard({ exam, isAr, onPress }: { exam: ExamBlueprint; isAr: boolean;
                 <Text style={[fe.metaText, { color: featuredMetaColor }]}>{exam.minutes} {isAr ? 'دقيقة' : 'min'}</Text>
               </View>
             </View>
-            <View style={[fe.startBtn, { backgroundColor: featuredChipBg }, isAr && fe.startBtnRtl]}>
-              <Text style={[fe.startText, { color: theme.primaryInk }]}>{isAr ? 'ابدأ الاختبار' : 'Start Exam'}</Text>
-              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={theme.primaryInk} />
-            </View>
+            <TurnlyButton
+              label={isAr ? 'ابدأ الاختبار' : 'Start Exam'}
+              onPress={onPress}
+              style={[fe.startBtn, isAr && fe.startBtnRtl]}>
+              <Text style={[fe.startText, { color: theme.primaryButtonInk }]}>{isAr ? 'ابدأ الاختبار' : 'Start Exam'}</Text>
+              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={theme.primaryButtonInk} />
+            </TurnlyButton>
           </LinearGradient>
-        </TouchableOpacity>
+        </View>
       </Animated.View>
     );
   }
@@ -121,7 +127,7 @@ const fe = StyleSheet.create({
   metaRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { color: 'rgba(27,29,48,0.7)', fontSize: 13, fontFamily: 'Amiri_400Regular' },
-  startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 14, paddingVertical: 12, gap: 8 },
+  startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   startBtnRtl: { flexDirection: 'row-reverse' },
   startText: { color: '#1B1D30', fontSize: 15, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 });
@@ -213,7 +219,7 @@ function ExamsContent() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 120 },
+  content: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 },
   headerTextWrapRtl: { alignItems: 'flex-end' },
   title: { fontSize: 34, fontWeight: '700', fontFamily: 'Amiri_700Bold' },

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -210,7 +211,7 @@ function LuxuryTabButton({
         ]}>
         <Animated.View style={{ transform: [{ scale: pressAnim }] }}>
           {focused ? (
-            <LinearGradient colors={[...theme.primary]} style={[styles.activeBubble, { shadowColor: theme.accent }]}>
+            <LinearGradient colors={theme.primaryGradient} style={[styles.activeBubble, { shadowColor: theme.accent }]}>
               <TabGlyph meta={meta} focused={focused} color={iconColor} size={27} />
             </LinearGradient>
           ) : (
@@ -266,16 +267,7 @@ export default function LuxuryTabBar({
   );
 
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 10 : 8);
-  const glassBg = hexToRgba(
-    theme.surface,
-    Platform.OS === 'ios'
-      ? theme.id === 'light'
-        ? 0.88
-        : 0.72
-      : theme.id === 'light'
-        ? 0.98
-        : 0.96
-  );
+  const glassBg = theme.glass;
   const outerGlow = hexToRgba(theme.accent, theme.id === 'light' ? 0.08 : 0.18);
   const topSheen = hexToRgba('#FFFFFF', theme.id === 'light' ? 0.42 : 0.08);
 
@@ -288,7 +280,7 @@ export default function LuxuryTabBar({
             styles.glassCard,
             {
               backgroundColor: glassBg,
-              borderColor: hexToRgba(theme.accent, 0.16),
+              borderColor: theme.glassBorder,
               shadowColor: outerGlow,
             },
           ]}>
@@ -417,9 +409,9 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   regularBubble: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -427,9 +419,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
   },
   activeBubble: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000000',
@@ -439,7 +431,7 @@ const styles = StyleSheet.create({
     elevation: 14,
   },
   label: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontFamily: 'Amiri_700Bold',
     textAlign: 'center',
     opacity: 0.96,

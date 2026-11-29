@@ -1,7 +1,8 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../src/components/TurnlyText';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { GlassCard, TurnlyButton, TurnlySheet } from '../src/components/TurnlyUI';
 
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { withAlpha } from '../src/theme/colorUtils';
@@ -40,10 +41,21 @@ export default function ApiKeyPromptModal({
   const { theme } = useAppTheme();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
-        <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+    <TurnlySheet
+      visible={visible}
+      onClose={onClose}
+      footer={
+        <View style={[s.actions, isAr && s.rowRtl]}>
+          <TurnlyButton variant="outline" label={cancelLabel} onPress={onClose} style={{ flex: 1 }}>
+            <Text style={{ color: theme.text }}>{cancelLabel}</Text>
+          </TurnlyButton>
+          <TurnlyButton label={saveLabel} onPress={onSave} style={{ flex: 1 }}>
+            <Text style={{ color: '#0B1530' }}>{saveLabel}</Text>
+          </TurnlyButton>
+        </View>
+      }
+    >
+        <GlassCard style={s.card}>
           <View style={[s.headerRow, isAr && s.rowRtl]}>
             <View style={[s.iconWrap, { backgroundColor: withAlpha(theme.accent, 0.14) }]}>
               <Ionicons name="key-outline" size={20} color={theme.accent} />
@@ -68,7 +80,7 @@ export default function ApiKeyPromptModal({
               s.input,
               {
                 backgroundColor: theme.surfaceSoft,
-                borderColor: error ? '#FF3B30' : theme.border,
+                borderColor: error ? theme.danger : theme.border,
                 color: theme.text,
               },
               isAr && s.textRtl,
@@ -81,41 +93,18 @@ export default function ApiKeyPromptModal({
 
           {error ? (
             <View style={[s.errorRow, isAr && s.rowRtl]}>
-              <Ionicons name="alert-circle-outline" size={16} color="#FF3B30" />
-              <Text style={[s.errorText, isAr && s.textRtl]}>{error}</Text>
+              <Ionicons name="alert-circle-outline" size={16} color={theme.danger} />
+              <Text style={[s.errorText, { color: theme.danger }, isAr && s.textRtl]}>{error}</Text>
             </View>
           ) : null}
 
-          <View style={[s.actions, isAr && s.rowRtl]}>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={onClose}
-              style={[s.secondaryBtn, { borderColor: theme.border, backgroundColor: theme.surfaceSoft }]}>
-              <Text style={[s.secondaryBtnText, { color: theme.text }]}>{cancelLabel}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity activeOpacity={0.9} onPress={onSave} style={s.primaryBtnWrap}>
-              <LinearGradient colors={theme.primary} style={s.primaryBtn}>
-                <Text style={[s.primaryBtnText, { color: theme.primaryInk }]}>{saveLabel}</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </Modal>
+        </GlassCard>
+    </TurnlySheet>
   );
 }
 
 const s = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(6,8,22,0.6)',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
   card: {
-    borderRadius: 24,
-    borderWidth: 1,
     padding: 18,
   },
   headerRow: {
@@ -148,7 +137,8 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    height: 50,
+    paddingVertical: 0,
     fontSize: 14,
     fontFamily: 'Amiri_400Regular',
   },
@@ -166,43 +156,13 @@ const s = StyleSheet.create({
   },
   errorText: {
     flex: 1,
-    color: '#FF3B30',
     fontSize: 12,
     lineHeight: 18,
     fontFamily: 'Amiri_400Regular',
   },
   actions: {
-    marginTop: 18,
     flexDirection: 'row',
     gap: 10,
-  },
-  secondaryBtn: {
-    flex: 1,
-    minHeight: 50,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-  },
-  secondaryBtnText: {
-    fontSize: 14,
-    fontFamily: 'Amiri_700Bold',
-  },
-  primaryBtnWrap: {
-    flex: 1,
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  primaryBtn: {
-    minHeight: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-  },
-  primaryBtnText: {
-    fontSize: 14,
-    fontFamily: 'Amiri_700Bold',
   },
   textRtl: {
     textAlign: 'right',

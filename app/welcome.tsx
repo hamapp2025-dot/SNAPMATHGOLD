@@ -4,10 +4,11 @@ import {
   Dimensions,
   Image,
   StyleSheet,
-  Text,
-  TouchableOpacity,
+  TouchableOpacity as NativeTouchableOpacity,
   View,
 } from 'react-native';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Audio, ResizeMode, Video } from 'expo-av';
@@ -194,7 +195,7 @@ function WelcomePoster({ isAr, theme }: { isAr: boolean; theme: AppTheme }) {
           </View>
 
           <LinearGradient
-            colors={[withAlpha(theme.accent, 0.18), withAlpha(theme.primary[1], 0.08)]}
+            colors={[withAlpha(theme.accent, 0.18), withAlpha(theme.primary, 0.08)]}
             style={[s.scanCard, { borderColor: withAlpha(theme.accent, 0.2) }]}>
             <Text style={[s.scanKicker, { color: theme.accent }, isAr && s.textRight]}>{isAr ? 'امسح السؤال' : 'Scan the problem'}</Text>
             <Text style={[s.equationText, { color: theme.text }]}>2x + 5 = 17</Text>
@@ -247,7 +248,7 @@ function WelcomePoster({ isAr, theme }: { isAr: boolean; theme: AppTheme }) {
             </View>
           </View>
 
-          <LinearGradient colors={theme.primary} style={s.dayPlanCard}>
+          <LinearGradient colors={theme.primaryGradient} style={s.dayPlanCard}>
             <Text style={[s.dayPlanKicker, { color: withAlpha(theme.primaryInk, 0.72) }]}>{isAr ? 'خطتك لليوم' : 'Today\'s plan'}</Text>
             <Text style={[s.dayPlanText, { color: theme.primaryInk }]}>{isAr ? 'مسح + شرح + تدريب' : 'Scan + Learn + Practice'}</Text>
           </LinearGradient>
@@ -302,7 +303,7 @@ export default function WelcomeScreen() {
       hasWelcomeHeroMedia
         ? [withAlpha(theme.bg, 0.02), withAlpha(theme.bg, 0.14), withAlpha(theme.bg, 0.7), withAlpha(theme.bg, 0.96)]
         : theme.id === 'light'
-          ? [withAlpha(theme.primary[0], 0.18), withAlpha(theme.bg, 0.58), withAlpha(theme.bg, 0.82), withAlpha(theme.bg, 0.96)]
+          ? [withAlpha(theme.primary, 0.18), withAlpha(theme.bg, 0.58), withAlpha(theme.bg, 0.82), withAlpha(theme.bg, 0.96)]
           : [withAlpha(theme.bg, 0.08), withAlpha(theme.bg, 0.42), withAlpha(theme.bg, 0.72), withAlpha(theme.bg, 0.9)]
     ),
     [hasWelcomeHeroMedia, theme.bg, theme.id, theme.primary],
@@ -331,11 +332,11 @@ export default function WelcomeScreen() {
     [theme.bg, theme.id, theme.surface],
   );
   const badgeGradient = useMemo<[string, string]>(
-    () => [withAlpha(theme.accent, 0.2), withAlpha(theme.primary[0], 0.08)],
+    () => [withAlpha(theme.accent, 0.2), withAlpha(theme.primary, 0.08)],
     [theme.accent, theme.primary],
   );
   const ctaGradient = useMemo<[string, string, string]>(
-    () => [theme.primary[0], theme.accent, theme.primary[1]],
+    () => [theme.primaryGradient[0], theme.accent, theme.primaryGradient[1]],
     [theme.accent, theme.primary],
   );
 
@@ -401,7 +402,7 @@ export default function WelcomeScreen() {
         style={[
           s.bottomOrb,
           {
-            backgroundColor: withAlpha(theme.primary[1], theme.id === 'light' ? 0.14 : 0.06),
+            backgroundColor: withAlpha(theme.primary, theme.id === 'light' ? 0.14 : 0.06),
             shadowColor: theme.logoShadow,
           },
         ]}
