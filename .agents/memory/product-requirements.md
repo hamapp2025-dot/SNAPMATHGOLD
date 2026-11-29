@@ -4,9 +4,11 @@ description: Owner-stated product targets, distinct from what the imported branc
 ---
 
 SnapMath Academy is an Arabic math app for Jordanian Tawjihi Grade 12 students.
-The owner specifies Expo/React Native, Supabase, Claude Haiku tutoring,
-RevenueCat, and Manim lessons in a 3Blue1Brown style. Arabic is the main language;
-English is also required.
+The owner specifies Expo/React Native, RevenueCat, and Manim lessons in a
+3Blue1Brown style. Arabic is the main language; English is also required.
+Keep the current AI provider unless switching is trivial and verified; the
+earlier request for Claude does not require a provider migration. Supabase was
+named in the product brief, but do not migrate existing auth/storage by default.
 
 Required Premium plans:
 - Monthly: $9.99, product ID `premium_monthly`.
@@ -14,10 +16,24 @@ Required Premium plans:
 - Annual: $69.99, product ID `premium_annual`.
 - Seven-day trial.
 
-Required bundle identity: `com.zamza.zamza2`.
+Keep bundle/application identity `com.hamzaacademy.app`, used by build 61.
+SnapMath belongs to the owner's same Apple Developer account and company.
+Remove confirmed foreign/obsolete active team/company/account references
+safely; do not assume an unfamiliar identifier is foreign and delete a working
+service. List owner-only sign-ins when verification or replacement needs access.
 
-**Why:** The owner explicitly supplied these product requirements. They describe
-the target, not proof that the checked-out branch already meets it.
+Only one Premium unlock is intended. Remove legacy Bronze/Silver/Gold products
+and copy without blindly revoking valid existing subscriptions.
+
+Narration will be supplied later using the owner's ElevenLabs voice. Keep audio
+slots ready and flag lessons without narration; do not fake narration or imply
+that a silent lesson is narrated.
+
+Do not push, publish, or create release builds without the owner's confirmation.
+
+**Why:** The owner explicitly supplied and then revised these product
+requirements when approving the finish plan. They describe the target, not
+proof that the checked-out branch already meets it.
 
 **How to apply:** Evaluate current implementation against these targets and
 report discrepancies honestly. Reconcile existing store records and provider

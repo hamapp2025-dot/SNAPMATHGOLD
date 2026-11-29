@@ -29,3 +29,7 @@ outputType = "webview"
 task = "shell.exec"
 args = "CI=1 EXPO_NO_TELEMETRY=1 NODE_OPTIONS=\"--require ./generated-artifacts/snapmath-evaluation/preview-adapter.cjs\" npx expo start --web --host lan --port 5000"
 waitForPort = 5000
+
+[[ports]]
+localPort = 5000
+externalPort = 80

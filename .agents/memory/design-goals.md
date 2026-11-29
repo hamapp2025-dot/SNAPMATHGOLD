@@ -3,12 +3,21 @@ name: SnapMath design goals
 description: Owner-stated references and desired visual direction for SnapMath.
 ---
 
-The owner wants SnapMath's UI as clean as Turnly, with BoldVoice as the reference
-for a clean, dark, card-based learning flow, horizontal progress bars, and rounded
-thumbnails. The requested Robinhood Gold palette is background `#0B0B0B` and gold
-`#BFA044`. Arabic and English both matter to evaluation.
+The owner wants Turnly's look exactly: its dark premium UI, palette and gold
+accents, typography, cards, spacing, buttons, sheets, tab bar and motion. The
+owner explicitly replaced the earlier independently specified charcoal/gold
+palette with Turnly's actual palette. Do not invent substitute Turnly tokens.
+
+BoldVoice is the functionality and smoothness reference: a calm daily flow,
+one clear resume-lesson card, a short daily plan, clean horizontal progress bars,
+rounded lesson thumbnails, smooth transitions, haptics and fast uncluttered
+screens. Remove extra banners, metric cards, decorative pills and student-facing
+setup text. Use readable Arabic-first RTL typography with English secondary and
+poster-first video areas.
 
 **Why:** The owner explicitly supplied these product design goals.
 
-**How to apply:** Use these as criteria for future UI evaluation and proposals,
-not as permission to redesign screens during an evaluation-only request.
+**How to apply:** Inspect real Turnly source/theme/components before claiming an
+exact match. Turnly is another owner app, not automatically available in this
+project; request a source/repository handoff when needed. Save EN/AR before/after
+evidence when implementing the approved design.

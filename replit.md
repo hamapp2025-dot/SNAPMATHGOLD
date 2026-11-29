@@ -4,11 +4,20 @@ This workspace uses the existing Expo SDK 54 application on `launch-hardening`.
 The backend remains in `services/ai-proxy`; do not replace it with the backend-only
 default branch.
 
-## Evaluation scope
+## Current approved scope
 
-The owner requested an evaluation only: no feature changes, pushes, publishing,
-or release builds. No Apple/Google checkout or authenticated account changes
-were performed during the evaluation.
+The evaluation is complete. The owner approved the finish plan for background
+implementation, using Turnly's actual design system and BoldVoice-style focused
+learning. Turnly source must be supplied before an exact visual match can be
+claimed. Keep build-61 bundle identity `com.hamzaacademy.app`, the owner's Apple
+account/company, the existing AI provider unless a switch is trivial and
+verified, and one Premium entitlement with monthly/semester/annual plans.
+
+Narration will be recorded later by the owner; prepare slots and honestly flag
+missing audio. Do not fabricate narration. No pushes, publishing, release
+builds, store submissions or live purchases without separate owner approval.
+No Apple/Google checkout or authenticated account changes were performed during
+the evaluation.
 
 ## Web preview
 
