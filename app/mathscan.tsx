@@ -469,28 +469,6 @@ function MathScanContent() {
   const [apiKeyError, setApiKeyError] = useState<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
   const scanMode = MANAGED_AI_ENABLED ? 'managed' : aiMode ? 'device' : 'guided';
-  const scanModeTint = scanMode === 'guided' ? '#D8DEEE' : GOLD;
-  const scanModeIcon =
-    scanMode === 'managed'
-      ? 'sparkles'
-      : scanMode === 'device'
-        ? 'key-outline'
-        : 'library-outline';
-  const scanModeLabel =
-    scanMode === 'managed'
-      ? (isAr ? 'الذكاء المتصل' : 'Managed AI')
-      : scanMode === 'device'
-        ? (isAr ? 'مفتاح هذا الجهاز' : 'Device key AI')
-        : (isAr ? 'أمثلة موجّهة' : 'Guided examples');
-  const scanModeDetail =
-    scanMode === 'managed'
-      ? (isAr ? 'سيحاول MathScan قراءة الصورة مباشرة وإرجاع خطوات حية بأسلوب الصف 12.' : 'MathScan will try to read the photo directly and return live Grade 12 steps.')
-      : scanMode === 'device'
-        ? (isAr ? 'يستخدم المفتاح المحفوظ على هذا الجهاز لقراءة السؤال من الصورة وحله.' : 'Uses the key saved on this device to read the photo and solve it.')
-        : (isAr ? 'إذا تعذر الحل الحي فستحصل على مثال موجّه قريب من نوع المسألة.' : 'If live solving is unavailable, you will get a guided example close to the same problem type.');
-  const scanTips = isAr
-    ? ['اجعل السؤال كاملاً داخل الإطار', 'تأكد من وضوح الضوء والأرقام', 'التقط صفحة واحدة فقط لنتيجة أدق']
-    : ['Keep the full question inside the frame', 'Use clear light and sharp numbers', 'Capture one page only for better accuracy'];
 
   useEffect(() => {
     // Check if user has stored an OpenAI key
@@ -927,47 +905,11 @@ function MathScanContent() {
           </View>
         </View>
 
-        {/* AI mode badge */}
-        <View
-          style={[
-            s.aiBadge,
-            isAr && s.rowRtl,
-            {
-              backgroundColor: withAlpha(scanModeTint, scanMode === 'guided' ? 0.12 : 0.18),
-              borderColor: withAlpha(scanModeTint, 0.28),
-            },
-          ]}>
-          <Ionicons name={scanModeIcon as any} size={12} color={scanModeTint} />
-          <Text style={[s.aiBadgeText, { color: scanModeTint }]}>{scanModeLabel}</Text>
-        </View>
-
         {/* Hint label */}
         <View style={s.hintWrap}>
           <Text style={s.hintText}>
             {isAr ? 'ضع المسألة داخل الإطار واضغط التقاط' : 'Frame your problem & tap Snap'}
           </Text>
-        </View>
-
-        <View style={[s.scanInfoCard, { borderColor: withAlpha(scanModeTint, 0.24), backgroundColor: withAlpha('#081021', 0.76) }]}>
-          <View style={[s.scanInfoTopRow, isAr && s.rowRtl]}>
-            <View style={[s.scanInfoModePill, { backgroundColor: withAlpha(scanModeTint, 0.14), borderColor: withAlpha(scanModeTint, 0.24) }]}>
-              <Ionicons name={scanModeIcon as any} size={14} color={scanModeTint} />
-              <Text style={[s.scanInfoModeText, { color: scanModeTint }]}>{scanModeLabel}</Text>
-            </View>
-            {!MANAGED_AI_ENABLED ? (
-              <TouchableOpacity onPress={() => void openApiKeyModal()} activeOpacity={0.82} style={[s.scanInfoLink, { borderColor: withAlpha('#FFFFFF', 0.18) }]}>
-                <Text style={s.scanInfoLinkText}>{aiMode ? (isAr ? 'تحديث المفتاح' : 'Update Key') : (isAr ? 'إضافة مفتاح' : 'Add Key')}</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          <Text style={[s.scanInfoBody, isAr && s.textRtl]}>{scanModeDetail}</Text>
-          <View style={[s.scanTipRow, isAr && s.rowRtl]}>
-            {scanTips.map((tip) => (
-              <View key={tip} style={[s.scanTipPill, { borderColor: withAlpha('#FFFFFF', 0.12), backgroundColor: withAlpha('#FFFFFF', 0.04) }]}>
-                <Text style={[s.scanTipText, isAr && s.textRtl]}>{tip}</Text>
-              </View>
-            ))}
-          </View>
         </View>
 
         {/* Snap button */}
@@ -1009,69 +951,6 @@ const s = StyleSheet.create({
   // Hint
   hintWrap: { position: 'absolute', top: VTOP - 50, left: 0, right: 0, alignItems: 'center' },
   hintText: { color: 'rgba(255,255,255,0.75)', fontSize: 14, fontFamily: 'Amiri_400Regular', textAlign: 'center' },
-  scanInfoCard: {
-    position: 'absolute',
-    left: 20,
-    right: 20,
-    bottom: 150,
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 14,
-  },
-  scanInfoTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 10,
-  },
-  scanInfoModePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  scanInfoModeText: {
-    fontSize: 12,
-    fontFamily: 'Amiri_700Bold',
-  },
-  scanInfoLink: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  scanInfoLinkText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontFamily: 'Amiri_700Bold',
-  },
-  scanInfoBody: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    lineHeight: 20,
-    fontFamily: 'Amiri_400Regular',
-    marginBottom: 10,
-  },
-  scanTipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  scanTipPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  scanTipText: {
-    color: 'rgba(255,255,255,0.78)',
-    fontSize: 12,
-    fontFamily: 'Amiri_400Regular',
-  },
 
   // Snap button
   snapWrap: { position: 'absolute', bottom: 60, left: 0, right: 0, alignItems: 'center' },
@@ -1082,19 +961,6 @@ const s = StyleSheet.create({
   // Processing
   processingText: { color: '#FFF', fontSize: 20, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginTop: 24, textAlign: 'center' },
   processingSubText: { color: 'rgba(255,255,255,0.6)', fontSize: 14, fontFamily: 'Amiri_400Regular', marginTop: 8 },
-
-  // AI badge
-  aiBadge: {
-    position: 'absolute',
-    top: VTOP + FRAME_SIZE + 14,
-    alignSelf: 'center',
-    left: 0, right: 0,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 5,
-  },
-  aiBadgeText: { color: GOLD, fontSize: 12, fontFamily: 'Amiri_700Bold', letterSpacing: 0.5 },
 
   // Permission
   permTitle: { fontSize: 22, fontWeight: '700', fontFamily: 'Amiri_700Bold', textAlign: 'center', marginBottom: 10 },

@@ -32,8 +32,6 @@ export default function ForYouScreen() {
     return () => { active = false; };
   }, []));
 
-  const realLastLesson = lastVisit ? findLessonById(lastVisit.lessonId) : null;
-  const lastIsCompleted = !!realLastLesson && isLessonCompleted(completed, realLastLesson.lesson);
   const firstIncomplete = useMemo(() => {
     for (const unit of ALL_UNITS) {
       const lesson = unit.lessons.find((item) => !isLessonCompleted(completed, item));
@@ -41,18 +39,21 @@ export default function ForYouScreen() {
     }
     return null;
   }, [completed]);
+  const realLastLesson = lastVisit ? findLessonById(lastVisit.lessonId) : null;
+  const lastIsCompleted = !!realLastLesson && isLessonCompleted(completed, realLastLesson.lesson);
   const target = realLastLesson && !lastIsCompleted
     ? { unit: realLastLesson.unit, lesson: realLastLesson.lesson }
     : firstIncomplete ?? (realLastLesson ? { unit: realLastLesson.unit, lesson: realLastLesson.lesson } : { unit: ALL_UNITS[0], lesson: ALL_UNITS[0].lessons[0] });
   const isReview = !!realLastLesson && lastIsCompleted && !firstIncomplete;
   const targetTitle = isAr ? target.unit.titleAr.replace(/^الوحدة\s+\d+\s*·\s*/, '') : target.unit.titleEn.replace(/^Unit\s+\d+\s*·\s*/, '');
-  const lessonTitle = isAr ? target.lesson.titleAr : target.lesson.titleEn;
   const unitQuestionCount = target.unit.lessons.reduce((sum, lesson) => sum + lesson.practiceQ.length, 0);
   const cta = isReview ? (isAr ? 'راجع الدرس' : 'Review lesson') : realLastLesson && !lastIsCompleted ? (isAr ? 'تابع الدرس' : 'Continue lesson') : (isAr ? 'ابدأ الدرس الأول' : 'Start first lesson');
 
   const openLesson = useCallback((unit: Grade12Unit, lesson: Grade12Lesson) => {
     router.push({ pathname: '/lesson-player', params: { unitId: unit.id, lessonId: lesson.id } });
   }, [router]);
+
+  const lessonTitle = isAr ? target.lesson.titleAr : target.lesson.titleEn;
 
   if (isLoading) {
     return (
@@ -102,12 +103,12 @@ export default function ForYouScreen() {
                 ? `${target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length} من ${target.unit.lessons.length} دروس مكتملة`
                 : `${target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length} of ${target.unit.lessons.length} lessons complete`}
             </TurnlyText>
-            <TurnlyText variant="number" style={styles.heroPercent}>
+            <TurnlyText variant="number" style={[styles.heroPercent, { color: theme.goldText }]}>
               {Math.round((target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length / Math.max(target.unit.lessons.length, 1)) * 100)}%
             </TurnlyText>
           </View>
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${Math.round((target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length / Math.max(target.unit.lessons.length, 1)) * 100)}%` }]} />
+            <View style={[styles.progressFill, { width: `${Math.round((target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length / Math.max(target.unit.lessons.length, 1)) * 100)}%`, backgroundColor: theme.gold }]} />
           </View>
           <TurnlyButton
             testID="home-continue"

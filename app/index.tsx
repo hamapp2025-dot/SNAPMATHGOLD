@@ -7,6 +7,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebaseConfig';
 import SnapMathLogo from '../components/SnapMathLogo';
 import { useAppTheme } from '../src/theme/ThemeContext';
+import { switchLocalDataOwner } from '../src/utils/accountLocalData';
 
 type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
 
@@ -37,6 +38,7 @@ export default function Index() {
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       try {
+        await switchLocalDataOwner(user?.uid ?? null);
         const values = await AsyncStorage.multiGet([
           '@snapmath_onboarding_done',
           '@snapmath_name',

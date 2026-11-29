@@ -2,6 +2,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
+const ffmpegPath = require('ffmpeg-static');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const LESSONS_DIR = path.join(PROJECT_ROOT, 'assets/media/lessons');
@@ -9,8 +11,8 @@ const OUTPUT = path.join(PROJECT_ROOT, 'src/media/lessonMediaOverrides.generated
 
 function pickHeroAsset(lessonId) {
   const candidates = [
-    `${lessonId}-hero-subtitled-voiced.mp4`,
     `${lessonId}-hero-subtitled.mp4`,
+    `${lessonId}-hero-subtitled-voiced.mp4`,
     `${lessonId}-hero-voiced.mp4`,
     `${lessonId}-hero.mp4`,
     `${lessonId}-hero-visual.mp4`,
@@ -27,12 +29,39 @@ function pickHeroAsset(lessonId) {
 
 function pickPosterAsset(lessonId) {
   const filename = `${lessonId}-poster.jpg`;
-  return fs.existsSync(path.join(LESSONS_DIR, filename)) ? filename : null;
+  const outputPath = path.join(LESSONS_DIR, filename);
+  if (fs.existsSync(outputPath)) return filename;
+
+  const hero = pickHeroAsset(lessonId);
+  if (!hero) return null;
+  if (!ffmpegPath) throw new Error('ffmpeg-static is not available; cannot generate lesson posters.');
+
+  execFileSync(ffmpegPath, [
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-ss',
+    '4',
+    '-i',
+    path.join(LESSONS_DIR, hero),
+    '-frames:v',
+    '1',
+    '-vf',
+    'scale=480:-2',
+    '-q:v',
+    '3',
+    '-y',
+    outputPath,
+  ]);
+  return fs.existsSync(outputPath) ? filename : null;
 }
 
 function main() {
   const catalog = JSON.parse(
     fs.readFileSync(path.join(PROJECT_ROOT, 'tools/lesson_hero_catalog.json'), 'utf8'),
+  );
+  const mediaMetadata = JSON.parse(
+    fs.readFileSync(path.join(PROJECT_ROOT, 'tools/lesson_media_metadata.json'), 'utf8'),
   );
 
   const lines = [
@@ -46,14 +75,20 @@ function main() {
     const hero = pickHeroAsset(lesson.id);
     const poster = pickPosterAsset(lesson.id);
     if (!hero && !poster) continue;
+    const metadata = mediaMetadata[lesson.id];
+    if (!hero || !metadata || metadata.videoFile !== hero) {
+      throw new Error(`Missing or mismatched verified media metadata for ${lesson.id}.`);
+    }
 
     lines.push(`  '${lesson.id}': {`);
-    if (hero) {
-      lines.push(`    heroVideoSource: require('../../assets/media/lessons/${hero}'),`);
-    }
+    lines.push(`    heroVideoSource: require('../../assets/media/lessons/${hero}'),`);
     if (poster) {
       lines.push(`    posterSource: require('../../assets/media/lessons/${poster}'),`);
     }
+    lines.push(`    videoDurationSec: ${metadata.durationSec},`);
+    lines.push(`    captionAvailability: 'embedded-arabic',`);
+    lines.push('    narrationAvailable: false,');
+    lines.push('    narrationSlotReady: true,');
     lines.push('  },');
     count += 1;
   }

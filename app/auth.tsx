@@ -37,7 +37,8 @@ import { useAppTheme } from '../src/theme/ThemeContext';
 import type { AppTheme } from '../src/theme/themes';
 import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
-import { clearUserSessionStorage } from '../src/utils/sessionStorage';
+
+import { switchLocalDataOwner } from '../src/utils/accountLocalData';
 
 const BG = '#070A17';
 const SURFACE = 'rgba(20,26,54,0.84)';
@@ -436,7 +437,6 @@ export default function AuthScreen() {
   const copy = useMemo(() => {
     if (mode === 'login') {
       return {
-        eyebrow: isAr ? 'حسابك الشخصي' : 'Your personal account',
         title: isAr ? 'مرحباً بعودتك' : 'Welcome back',
         subtitle: isAr
           ? 'سجّل الدخول لمتابعة الخطة اليومية، التقدم، والمدرب الذكي عبر أجهزتك.'
@@ -447,7 +447,6 @@ export default function AuthScreen() {
     }
 
     return {
-      eyebrow: isAr ? 'ابدأ رحلتك' : 'Start your journey',
       title: isAr ? 'أنشئ حسابك' : 'Create your account',
       subtitle: isAr
         ? 'أنشئ حساباً للاحتفاظ بالإنجازات، التوصيات، والتقدم الدراسي.'
@@ -456,14 +455,6 @@ export default function AuthScreen() {
       cardSub: isAr ? 'نبدأ بالاسم، البريد، وكلمة المرور فقط.' : 'We only need your name, email, and password.',
     };
   }, [isAr, mode]);
-  const valuePills = useMemo(
-    () => [
-      isAr ? 'الصف 12 الأردن' : 'Jordan Grade 12',
-      isAr ? 'ثنائي اللغة' : 'Bilingual',
-      isAr ? 'مدرب ذكي' : 'AI Coach',
-    ],
-    [isAr],
-  );
 
   const persistProviderUser = async (uid: string, displayName: string) => {
     const [existingName, onboardingDone] = await Promise.all([
@@ -664,8 +655,8 @@ export default function AuthScreen() {
       }
 
       if (auth.currentUser) {
+        await switchLocalDataOwner(null, auth.currentUser.uid);
         await signOut(auth);
-        await clearUserSessionStorage();
       }
 
       await AsyncStorage.multiSet([
@@ -720,19 +711,8 @@ export default function AuthScreen() {
                 </View>
               </View>
 
-              <View style={[s.heroPill, { borderColor: ui.accentBorder, backgroundColor: ui.accentSoft }]}>
-                <Text style={[s.heroPillText, { color: theme.accent }]}>{copy.eyebrow}</Text>
-              </View>
-
               <Text style={[s.heroTitle, { color: theme.text }]}>{copy.title}</Text>
               <Text style={[s.heroSub, { color: theme.muted }]}>{copy.subtitle}</Text>
-              <View style={[s.valueRow, isAr && s.rowReverse]}>
-                {valuePills.map((pill) => (
-                  <View key={pill} style={[s.valuePill, { backgroundColor: ui.accentSoft, borderColor: ui.accentBorder }]}>
-                    <Text style={[s.valuePillText, { color: theme.text }]}>{pill}</Text>
-                  </View>
-                ))}
-              </View>
             </View>
 
             <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border, shadowColor: theme.logoShadow, shadowOpacity: isLightTheme ? 0.08 : 0.24 }]}>
@@ -919,7 +899,6 @@ const s = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG,
-    direction: 'ltr',
   },
   safe: {
     flex: 1,
@@ -1000,20 +979,6 @@ const s = StyleSheet.create({
     marginTop: 1,
     fontFamily: 'Amiri_700Bold',
   },
-  heroPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    marginBottom: 14,
-  },
-  heroPillText: {
-    color: 'rgba(255,255,255,0.82)',
-    fontSize: 12,
-    fontFamily: 'Amiri_700Bold',
-  },
   heroTitle: {
     color: TEXT,
     fontSize: 28,
@@ -1030,23 +995,6 @@ const s = StyleSheet.create({
     maxWidth: 320,
     marginTop: 8,
     fontFamily: 'Amiri_400Regular',
-  },
-  valueRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 14,
-  },
-  valuePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  valuePillText: {
-    fontSize: 11,
-    fontFamily: 'Amiri_700Bold',
   },
   card: {
     borderRadius: 28,

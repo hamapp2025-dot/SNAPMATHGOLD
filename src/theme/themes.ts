@@ -1,6 +1,5 @@
 import { TURNLY_PRIMARY_BUTTON_GRADIENT, TURNLY_TOKENS, type TurnlyPalette } from './turnlyTokens';
 export { TURNLY_PRIMARY_BUTTON_GRADIENT, TURNLY_TOKENS } from './turnlyTokens';
-
 export type ThemeId = 'midnight' | 'light';
 export type ThemeTier = 'free';
 

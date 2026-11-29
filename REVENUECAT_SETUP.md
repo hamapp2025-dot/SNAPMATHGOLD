@@ -1,59 +1,54 @@
-# RevenueCat Setup
+# RevenueCat and Store Billing
 
-The app is wired for RevenueCat in:
+The connected RevenueCat project is named **SnapMath Academy**. Its App Store
+app uses bundle ID `com.hamzaacademy.app`. The project currently has one active
+entitlement, `premium`, and a `default` offering with these three subscriptions:
 
-- `src/subscriptions/SubscriptionContext.tsx`
-- `app/subscription.tsx`
-- `app.config.js`
+| Term | Product ID | Connected offering package |
+| --- | --- | --- |
+| Monthly | `premium_monthly` | `$rc_monthly` |
+| Six months | `premium_semester` | `$rc_six_month` |
+| Annual | `premium_annual` | `$rc_annual` |
 
-## 1. App Store Connect products
+All three products are attached to the same `premium` entitlement. The app maps
+products by their exact store IDs and displays the localized price returned by
+RevenueCat. It does not grant access or save a pretend plan when billing is
+unavailable.
 
-Create three auto-renewable subscriptions:
+## Store and native verification still required
 
-| Tier | Product ID |
-|------|------------|
-| Bronze | `snapmath_bronze_monthly` |
-| Silver | `snapmath_silver_monthly` |
-| Gold | `snapmath_gold_monthly` |
+- Sign in to App Store Connect and confirm all three subscription products,
+  their localized metadata, and the seven-day introductory offer configuration.
+  The RevenueCat project data inspected here did not confirm trial duration or
+  individual customer eligibility.
+- The connected project showed an App Store app and a Test Store, but no Google
+  Play app. Android store purchases and Play introductory offers are therefore
+  not verified or enabled by this setup.
+- Test purchase, restore, renewal, cancellation, expiration, refund, logout,
+  and account switching on a supported native test device. A web preview and
+  RevenueCat Test Store do not certify a real App Store trial.
+- The app's current AI service does not yet verify the `premium` entitlement
+  server-side. Before enabling paid AI access in a release, configure a
+  RevenueCat **secret API key** as a server-only environment variable on the
+  hosted AI service and implement/verify the access check there. Never put that
+  secret in app config or chat.
+- Verify Firebase/Apple/Google sign-in and the Expo/EAS project owner in their
+  owner consoles before a native release.
 
-Each ID must contain `bronze`, `silver`, or `gold` so the app can map tiers.
+The existing public RevenueCat SDK key is client configuration, not a server
+secret. Keep private RevenueCat credentials and service credentials in the
+workspace or service's secret manager. No native build, live purchase, or
+production service change was performed as part of this work.
 
-## 2. RevenueCat dashboard
+## Client configuration
 
-1. Connect iOS app `com.hamzaacademy.app` to App Store Connect.
-2. Import the three products above.
-3. Create entitlement `premium` and attach all three products.
-4. Create offering `default`, add one package per tier, mark it **Current**.
-5. Copy the **iOS public SDK key** (`appl_...`).
+The app reads the iOS public SDK key, entitlement ID, and offering ID from Expo
+config. For an owner-managed build environment, set:
 
-## 3. EAS secret (one command)
+- `REVENUECAT_IOS_API_KEY`
+- `REVENUECAT_ENTITLEMENT_ID` (defaults to `premium`)
+- `REVENUECAT_OFFERING_ID` (defaults to `default`)
 
-```bash
-npm run billing:setup -- appl_your_key_here
-```
-
-This stores `REVENUECAT_IOS_API_KEY` in the EAS production environment. When the key is present, preview Gold access is disabled automatically in `app.config.js`.
-
-## 4. Rebuild and test
-
-```bash
-npm run release:ios -- --no-wait
-```
-
-On TestFlight:
-
-1. Open Subscription.
-2. Confirm preview messaging is gone.
-3. Buy Bronze/Silver/Gold in sandbox.
-4. Tap Restore Purchases.
-5. Verify Profile reflects the purchased tier.
-
-## Mapping rule
-
-The app resolves tiers from package/product/offering identifiers or metadata:
-
-```json
-{ "tier": "bronze" }
-```
-
-If no tier is found but entitlement `premium` is active, the app falls back to Gold.
+The RevenueCat user ID is associated with the signed-in Firebase UID. On sign
+out or account switch, the client clears the previous user's access state and
+reassociates purchases before showing the new account's entitlement.

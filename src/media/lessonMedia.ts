@@ -37,8 +37,12 @@ export type LessonMediaBlueprint = {
   coachCueAr: string;
   heroVideoSource?: LessonVideoSource;
   heroVideoUrl?: string;
+  videoDurationSec?: number;
   posterSource?: LessonVideoSource;
   posterUrl?: string;
+  captionAvailability?: 'embedded-arabic' | 'none';
+  narrationAvailable?: boolean;
+  narrationSlotReady?: boolean;
   visualStyleEn: string;
   visualStyleAr: string;
   transcriptPreview: LessonTranscriptLine[];
@@ -59,7 +63,14 @@ const DEFAULT_DURATIONS = {
 
 type LessonMediaAssetOverride = Pick<
   LessonMediaBlueprint,
-  'heroVideoSource' | 'heroVideoUrl' | 'posterSource' | 'posterUrl'
+  | 'heroVideoSource'
+  | 'heroVideoUrl'
+  | 'videoDurationSec'
+  | 'posterSource'
+  | 'posterUrl'
+  | 'captionAvailability'
+  | 'narrationAvailable'
+  | 'narrationSlotReady'
 >;
 
 const LESSON_MEDIA_ASSET_OVERRIDES_MAP: Record<string, LessonMediaAssetOverride> =
@@ -375,21 +386,26 @@ export function getLessonMediaBlueprint(
 }
 
 export function getLessonMediaStatusLabel(
-  status: LessonMediaStatus,
+  media: Pick<
+    LessonMediaBlueprint,
+    'heroVideoSource' | 'heroVideoUrl' | 'captionAvailability' | 'narrationAvailable'
+  >,
   isAr: boolean,
 ): string {
-  if (status === 'pilot-ready') {
-    return isAr ? 'الدرس التفاعلي جاهز' : 'Interactive lesson ready';
+  const hasVideo = !!(media.heroVideoSource || media.heroVideoUrl);
+  if (!hasVideo) {
+    return isAr ? 'لا يتوفر فيديو للدرس' : 'No lesson video available';
   }
-  if (status === 'scripted') {
-    return isAr ? 'المسار الموجّه جاهز' : 'Guided lesson ready';
+  if (media.captionAvailability === 'embedded-arabic' && media.narrationAvailable === false) {
+    return isAr ? 'ترجمة عربية مضمّنة · دون تعليق صوتي' : 'Arabic captions embedded · no narration';
   }
-  return isAr ? 'لوحة الدرس جاهزة' : 'Lesson board ready';
+  return isAr ? 'فيديو الدرس متاح' : 'Lesson video available';
 }
 
 export function formatMediaDuration(totalSeconds: number, isAr: boolean): string {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
+  const roundedSeconds = Math.round(totalSeconds);
+  const minutes = Math.floor(roundedSeconds / 60);
+  const seconds = roundedSeconds % 60;
 
   if (isAr) {
     return `${minutes} د ${seconds} ث`;

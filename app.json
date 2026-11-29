@@ -81,13 +81,12 @@
       "revenueCatEntitlementId": "premium",
       "revenueCatOfferingId": "default",
       "revenueCatProductIds": {
-        "bronze": "snapmath_bronze_monthly",
-        "silver": "snapmath_silver_monthly",
-        "gold": "snapmath_gold_monthly"
+        "monthly": "premium_monthly",
+        "semester": "premium_semester",
+        "annual": "premium_annual"
       },
       "supabaseUrl": "",
       "supabaseAnonKey": "",
-      "subscriptionPreviewTier": "gold",
       "managedAiEnabled": true,
       "managedAiBaseUrl": "https://snapmath-ai-proxy.onrender.com",
       "managedAiChatPath": "/ai/chat",

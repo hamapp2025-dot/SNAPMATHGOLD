@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { auth, db } from '../../firebaseConfig';
 import { emitStorageUpdate, safeParseInt, safeParseJson, safeStringArray } from '../utils/storage';
+import { switchLocalDataOwner } from '../utils/accountLocalData';
 
 const KEY_XP = '@snapmath_xp_total';
 const KEY_TODAY_XP = '@snapmath_xp_today';
@@ -215,8 +216,15 @@ async function mergeCloudIntoLocal(cloud: Partial<SyncPayload>) {
 }
 
 export async function pushToCloud(uid: string) {
+  if (auth.currentUser?.uid !== uid) return;
+
   try {
+    await switchLocalDataOwner(uid);
+    if (auth.currentUser?.uid !== uid) return;
+
     const local = await readLocalSnapshot();
+    if (auth.currentUser?.uid !== uid) return;
+
     const ref = doc(db, 'users', uid);
     await setDoc(
       ref,
@@ -235,27 +243,50 @@ export function useFirestoreSync() {
   const syncedUidRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        syncedUidRef.current = null;
-        return;
-      }
+    let latestUid: string | null | undefined;
+    let authQueue: Promise<void> = Promise.resolve();
 
-      if (syncedUidRef.current === user.uid) return;
-      syncedUidRef.current = user.uid;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const nextUid = user?.uid ?? null;
+      const previousUid = syncedUidRef.current;
+      latestUid = nextUid;
 
-      try {
-        const ref = doc(db, 'users', user.uid);
-        const snap = await getDoc(ref);
-
-        if (snap.exists()) {
-          await mergeCloudIntoLocal(snap.data() as Partial<SyncPayload>);
-        } else {
-          await pushToCloud(user.uid);
+      const task = authQueue.then(async () => {
+        try {
+          await switchLocalDataOwner(nextUid, previousUid);
+        } catch (error) {
+          if (__DEV__) console.warn('[FirestoreSync] account data switch failed:', error);
+          return;
         }
-      } catch (error) {
-        if (__DEV__) console.warn('[FirestoreSync] pull failed:', error);
-      }
+
+        if (latestUid !== nextUid) return;
+
+        if (!user) {
+          syncedUidRef.current = null;
+          return;
+        }
+
+        if (syncedUidRef.current === user.uid) return;
+        syncedUidRef.current = user.uid;
+
+        try {
+          const ref = doc(db, 'users', user.uid);
+          const snap = await getDoc(ref);
+          if (latestUid !== nextUid) return;
+
+          if (snap.exists()) {
+            await mergeCloudIntoLocal(snap.data() as Partial<SyncPayload>);
+          } else {
+            await pushToCloud(user.uid);
+          }
+        } catch (error) {
+          if (__DEV__) console.warn('[FirestoreSync] pull failed:', error);
+        }
+      });
+
+      authQueue = task.catch((error) => {
+        if (__DEV__) console.warn('[FirestoreSync] account sync failed:', error);
+      });
     });
 
     return unsubscribe;

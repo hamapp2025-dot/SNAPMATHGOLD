@@ -14,7 +14,6 @@ import {
   getFeatureGateHighlights,
   getFeatureShortLabel,
   getTierLabel,
-  getTierRequirementLabel,
   type SubscriptionFeatureKey,
 } from '../src/subscriptions/subscriptionAccess';
 import { withAlpha } from '../src/theme/colorUtils';
@@ -31,7 +30,7 @@ export default function PremiumAccessScreen({ feature }: PremiumAccessScreenProp
   const { currentTier } = useSubscription();
   const { requiredTier, icon, title, body } = getFeatureGateContent(feature, isAr);
   const currentPlanLabel = getTierLabel(currentTier, isAr);
-  const requiredPlanLabel = getTierRequirementLabel(requiredTier, isAr);
+  const requiredPlanLabel = getTierLabel(requiredTier, isAr);
   const featureLabel = getFeatureShortLabel(feature, isAr);
   const highlights = getFeatureGateHighlights(feature, isAr);
 
@@ -94,14 +93,11 @@ export default function PremiumAccessScreen({ feature }: PremiumAccessScreenProp
           <TurnlyButton
             label={isAr ? `عرض خطة ${getTierLabel(requiredTier, isAr)}` : `View ${getTierLabel(requiredTier, isAr)}`}
             onPress={() => router.push({
-                pathname: '/subscription',
-                params: { recommendedTier: requiredTier, focusFeature: feature },
-              })}
+              pathname: '/subscription',
+              params: { focusFeature: feature },
+            })}
             style={s.primaryButton}>
-              <Text style={[s.primaryButtonText, { color: '#0B1530' }]}>
-                {isAr ? `عرض خطة ${getTierLabel(requiredTier, isAr)}` : `View ${getTierLabel(requiredTier, isAr)}`}
-              </Text>
-              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color="#0B1530" />
+            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color="#0B1530" />
           </TurnlyButton>
 
           <TouchableOpacity

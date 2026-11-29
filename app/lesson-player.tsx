@@ -18,7 +18,7 @@ import { useXP, XP_LESSON_COMPLETE, XP_PERFECT_QUIZ } from '../src/hooks/useXP';
 import { useScoreHistory } from '../src/hooks/useScoreHistory';
 import { useBookmarks } from '../src/hooks/useBookmarks';
 import { getMasteryLevelForLessonCompletion, setMasteryLevel } from '../src/hooks/useMastery';
-import { formatMediaDuration, getLessonMediaBlueprint, getLessonMediaStatusLabel, type LessonMediaSegmentKind } from '../src/media/lessonMedia';
+import { formatMediaDuration, getLessonMediaBlueprint, getLessonMediaStatusLabel } from '../src/media/lessonMedia';
 import { useSubscription } from '../src/subscriptions/SubscriptionContext';
 import { canOpenUnit } from '../src/subscriptions/subscriptionAccess';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
@@ -36,32 +36,8 @@ const STAGES = [
   { key: 'master',   labelEn: 'Master',   labelAr: 'إتقان', icon: 'ribbon-outline' },
 ];
 
-function getSegmentIcon(kind: LessonMediaSegmentKind) {
-  switch (kind) {
-    case 'avatar_intro':
-      return 'person-circle-outline';
-    case 'manim_core':
-      return 'shapes-outline';
-    case 'worked_example':
-      return 'document-text-outline';
-    case 'practice_push':
-      return 'flash-outline';
-    case 'recap':
-      return 'sparkles-outline';
-    default:
-      return 'play-outline';
-  }
-}
-
-function getMediaStatusIcon(status: 'pilot-ready' | 'scripted' | 'planned') {
-  switch (status) {
-    case 'pilot-ready':
-      return 'rocket-outline';
-    case 'scripted':
-      return 'document-text-outline';
-    default:
-      return 'videocam-outline';
-  }
+function getMediaStatusIcon(hasVideo: boolean) {
+  return hasVideo ? 'play-circle-outline' : 'document-text-outline';
 }
 
 export default function LessonPlayerScreen() {
@@ -122,14 +98,12 @@ function LessonPlayerContent() {
   const lessonTitle = isAr ? lesson.titleAr : lesson.titleEn;
   const unitLabel = isAr ? unit.titleAr : unit.titleEn;
   const lessonMedia = useMemo(() => getLessonMediaBlueprint(lesson, unit), [lesson, unit]);
+  const hasLocalVideo = !!(lessonMedia.heroVideoSource || lessonMedia.heroVideoUrl);
   const lessonMediaStatus = useMemo(
-    () => getLessonMediaStatusLabel(lessonMedia.status, isAr),
-    [isAr, lessonMedia.status],
+    () => getLessonMediaStatusLabel(lessonMedia, isAr),
+    [isAr, lessonMedia],
   );
-  const totalMediaDuration = useMemo(
-    () => lessonMedia.segments.reduce((sum, segment) => sum + segment.durationSec, 0),
-    [lessonMedia],
-  );
+  const totalMediaDuration = lessonMedia.videoDurationSec;
   const activeStageLabel = isAr ? STAGES[activeStage].labelAr : STAGES[activeStage].labelEn;
   const lessonVideoSource = lessonMedia.heroVideoSource ?? (lessonMedia.heroVideoUrl ? { uri: lessonMedia.heroVideoUrl } : null);
   const lessonPosterSource = lessonMedia.posterSource ?? (lessonMedia.posterUrl ? { uri: lessonMedia.posterUrl } : undefined);
@@ -140,52 +114,6 @@ function LessonPlayerContent() {
     return Math.min(parsed, 295);
   }, [params.startAtSec]);
   const showSampleManimPreview = !lessonVideoSource && !lesson.videoId;
-  const coachIntroCopy = isAr ? lessonMedia.coachIntroAr : lessonMedia.coachIntroEn;
-  const coachCueCopy = isAr ? lessonMedia.coachCueAr : lessonMedia.coachCueEn;
-  const visualStyleCopy = isAr ? lessonMedia.visualStyleAr : lessonMedia.visualStyleEn;
-  const roadmapTitle = lesson.id === 'u1-l1'
-    ? (isAr ? 'خريطة الحل السريع' : 'Quick Solve Map')
-    : (isAr ? 'خارطة الدرس' : 'Lesson Roadmap');
-  const quickNotesTitle = lesson.id === 'u1-l1'
-    ? (isAr ? 'مفاتيح الدرس' : 'Lesson Keys')
-    : (isAr ? 'ملاحظات سريعة' : 'Quick Notes');
-  const lessonFlowTitle = lesson.id === 'u1-l1'
-    ? (isAr ? 'المسار التعليمي' : 'Learning Flow')
-    : (isAr ? 'تسلسل الدرس' : 'Lesson Flow');
-  const overviewPills = useMemo(() => {
-    if (lesson.id === 'u1-l1') {
-      return [
-        { icon: 'flash-outline', label: isAr ? 'عوّض بقيمة a' : 'Substitute a first' },
-        { icon: 'calculator-outline', label: isAr ? 'P(a) تعطي الباقي' : 'P(a) gives remainder' },
-        { icon: 'checkmark-circle-outline', label: isAr ? 'الصفر يعني عامل' : 'Zero means factor' },
-      ];
-    }
-
-    return [
-      { icon: 'person-circle-outline', label: isAr ? 'افتتاحية مدرب' : 'Coach Intro' },
-      { icon: 'shapes-outline', label: 'Manim' },
-      { icon: 'school-outline', label: isAr ? 'صياغة أردنية' : 'Jordan Style' },
-    ];
-  }, [isAr, lesson.id]);
-  const lessonHighlights = useMemo(() => {
-    if (lesson.id === 'u1-l1') {
-      return [
-        isAr
-          ? 'إذا كان المقسوم عليه على شكل (x - a)، فابدأ دائماً بالتعويض بقيمة a.'
-          : 'If the divisor looks like (x - a), always start by substituting a.',
-        isAr
-          ? 'قيمة P(a) لا تعطيك خطوة وسطى فقط، بل تعطيك الباقي مباشرة.'
-          : 'P(a) is not just an intermediate step; it gives the remainder directly.',
-        isAr
-          ? 'إذا كانت P(a)=0 فالقسمة تامة، وعندها يكون (x - a) عاملاً فوراً.'
-          : 'If P(a)=0, the division is exact, so (x - a) is immediately a factor.',
-      ];
-    }
-
-    return lessonMedia.transcriptPreview.map((line) =>
-      stabilizeMixedMathText(isAr ? line.ar : line.en, isAr),
-    );
-  }, [isAr, lesson.id, lessonMedia.transcriptPreview]);
 
   useEffect(() => {
     hasAppliedInitialSeekRef.current = false;
@@ -283,7 +211,7 @@ function LessonPlayerContent() {
             source={lessonVideoSource}
             style={s.hostedVideo}
             resizeMode={ResizeMode.CONTAIN}
-            shouldPlay
+            shouldPlay={false}
             isLooping={false}
             useNativeControls
             usePoster={!!lessonPosterSource}
@@ -425,7 +353,9 @@ function LessonPlayerContent() {
           </Text>
           <View style={[s.snapshotMetaRow, isAr && s.rowRtl]}>
             {[
-              { icon: 'time-outline', label: formatMediaDuration(totalMediaDuration, isAr) },
+              ...(totalMediaDuration
+                ? [{ icon: 'time-outline', label: formatMediaDuration(totalMediaDuration, isAr) }]
+                : []),
               { icon: 'document-text-outline', label: isAr ? `${lesson.keyFormulas.length} صيغ` : `${lesson.keyFormulas.length} formulas` },
               { icon: 'help-circle-outline', label: isAr ? `${lesson.practiceQ.length} أسئلة` : `${lesson.practiceQ.length} questions` },
             ].map((item) => (
@@ -449,113 +379,32 @@ function LessonPlayerContent() {
               />
               <View style={[s.mediaBlueprintTop, isAr && s.rowRtl]}>
                 <View style={[s.mediaStatusPill, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.22) }, isAr && s.rowRtl]}>
-                  <Ionicons name={getMediaStatusIcon(lessonMedia.status) as any} size={14} color={theme.accent} />
+                  <Ionicons name={getMediaStatusIcon(hasLocalVideo) as any} size={14} color={theme.accent} />
                   <Text style={[s.mediaStatusText, { color: theme.accent }]}>{lessonMediaStatus}</Text>
                 </View>
-                <View style={[s.mediaMetaPill, { backgroundColor: withAlpha(theme.bg, 0.45), borderColor: theme.border }, isAr && s.rowRtl]}>
-                  <Ionicons name="time-outline" size={13} color={theme.muted} />
-                  <Text style={[s.mediaMetaText, { color: theme.muted }]}>
-                    {formatMediaDuration(totalMediaDuration, isAr)}
-                  </Text>
-                </View>
+                {totalMediaDuration ? (
+                  <View style={[s.mediaMetaPill, { backgroundColor: withAlpha(theme.bg, 0.45), borderColor: theme.border }, isAr && s.rowRtl]}>
+                    <Ionicons name="time-outline" size={13} color={theme.muted} />
+                    <Text style={[s.mediaMetaText, { color: theme.muted }]}>
+                      {formatMediaDuration(totalMediaDuration, isAr)}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               <Text style={[s.mediaTitle, { color: theme.text }, isAr && { textAlign: 'right' }]}>
-                {roadmapTitle}
+                {lessonTitle}
               </Text>
               <Text style={[s.mediaIntro, { color: theme.text }, isAr && { textAlign: 'right' }]}>
-                {stabilizeMixedMathText(coachIntroCopy, isAr)}
-              </Text>
-              <Text style={[s.mediaCue, { color: theme.muted }, isAr && { textAlign: 'right' }]}>
-                {stabilizeMixedMathText(coachCueCopy, isAr)}
-              </Text>
-
-              <View style={[s.mediaPillsRow, isAr && s.rowRtl]}>
-                {overviewPills.map((pill) => (
-                  <View
-                    key={pill.label}
-                    style={[
-                      s.mediaPill,
-                      {
-                        backgroundColor: withAlpha(theme.bg, 0.4),
-                        borderColor: withAlpha(theme.border, 0.8),
-                      },
-                      isAr && s.rowRtl,
-                    ]}>
-                    <Ionicons name={pill.icon as any} size={14} color={theme.accent} />
-                    <Text style={[s.mediaPillText, { color: theme.text }]}>{pill.label}</Text>
-                  </View>
-                ))}
-              </View>
-
-              <Text style={[s.mediaDirection, { color: theme.muted }, isAr && { textAlign: 'right' }]}>
-                {stabilizeMixedMathText(visualStyleCopy, isAr)}
+                {isAr
+                  ? lessonMedia.captionAvailability === 'embedded-arabic'
+                    ? 'الترجمة العربية مضمّنة داخل الفيديو. لا يحتوي هذا المقطع على صوت؛ يمكن إضافة تسجيل المدرب لاحقاً.'
+                    : 'لا يتوفر تعليق صوتي لهذا الدرس حالياً.'
+                  : lessonMedia.captionAvailability === 'embedded-arabic'
+                    ? 'Arabic captions are embedded in the video. This clip has no audio; owner narration can be added later.'
+                    : 'Narration is not available for this lesson yet.'}
               </Text>
 
-              {!lessonVideoSource ? (
-                <View style={s.samplePreviewCard}>
-                  <SampleManimLesson
-                    theme={theme}
-                    isAr={isAr}
-                    lessonId={lesson.id}
-                    lessonTitle={lessonTitle}
-                  />
-                </View>
-              ) : null}
-
-              <View style={[s.transcriptCard, { backgroundColor: withAlpha(theme.bg, 0.38), borderColor: theme.border }]}>
-                <Text style={[s.transcriptTitle, { color: theme.accent }, isAr && { textAlign: 'right' }]}>
-                  {quickNotesTitle}
-                </Text>
-                {lessonHighlights.map((line, index) => (
-                  <View key={`${lesson.id}-highlight-${index}`} style={[s.highlightLine, isAr && s.highlightLineRtl]}>
-                    <View style={[s.highlightIconWrap, { backgroundColor: withAlpha(theme.accent, 0.14) }]}>
-                      <Ionicons name="checkmark" size={12} color={theme.accent} />
-                    </View>
-                    <Text style={[s.highlightText, { color: theme.text }, isAr && { textAlign: 'right' }]}>
-                      {line}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              <Text style={[s.mediaSectionTitle, { color: theme.text }, isAr && { textAlign: 'right' }]}>
-                {lessonFlowTitle}
-              </Text>
-              <View style={s.mediaSegmentList}>
-                {lessonMedia.segments.map((segment, index) => (
-                  <View
-                    key={segment.id}
-                    style={[
-                      s.mediaSegmentRow,
-                      {
-                        backgroundColor: withAlpha(theme.bg, 0.28),
-                        borderColor: withAlpha(theme.accent, 0.12),
-                      },
-                      isAr && s.mediaSegmentRowRtl,
-                    ]}>
-                    <View style={[s.mediaSegmentIndex, { backgroundColor: withAlpha(theme.accent, 0.14), borderColor: withAlpha(theme.accent, 0.22) }]}>
-                      <Text style={[s.mediaSegmentIndexText, { color: theme.accent }]}>{index + 1}</Text>
-                    </View>
-                    <View style={s.mediaSegmentBody}>
-                      <View style={[s.mediaSegmentHeader, isAr && s.mediaSegmentHeaderRtl]}>
-                        <View style={[s.mediaSegmentTitleWrap, isAr && s.rowRtl]}>
-                          <Ionicons name={getSegmentIcon(segment.kind) as any} size={15} color={theme.accent} />
-                          <Text style={[s.mediaSegmentTitle, { color: theme.text }, isAr && { textAlign: 'right' }]}>
-                            {isAr ? segment.titleAr : segment.titleEn}
-                          </Text>
-                        </View>
-                        <Text style={[s.mediaSegmentDuration, { color: theme.muted }]}>
-                          {formatMediaDuration(segment.durationSec, isAr)}
-                        </Text>
-                      </View>
-                      <Text style={[s.mediaSegmentObjective, { color: theme.muted }, isAr && { textAlign: 'right' }]}>
-                        {stabilizeMixedMathText(isAr ? segment.objectiveAr : segment.objectiveEn, isAr)}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
             </View>
 
             <Text style={[s.sectionLabel, { color: theme.text }]}>{isAr ? 'الصيغ الأساسية' : 'Key Formulas'}</Text>

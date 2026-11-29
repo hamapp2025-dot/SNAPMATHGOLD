@@ -27,4 +27,17 @@ size = 4806278
 mtime_ms = 1795994953641
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/ec2dd263-3563-4e3d-b007-70078b3e6b09/75d6a80c-4eec-49d1-9d3a-f36bcbe7fb85"
 storage_version_token = "1795994981820702"
+
+[[outputs]]
+id = "_GnOHCU_jBBGV3MJYiaRk"
+uri = "file://generated-artifacts/snapmath-evaluation/visual-gallery.html"
+type = "html"
+title = "SnapMath bilingual visual checkpoint"
+description = "Matched English and Arabic signup screenshots, archived baseline versus current web preview, with signed-in and native verification limits clearly labeled."
+logical_id = "502ffd68-a3a7-46f2-b3be-1f7bae90f09d"
+content_hash = "sha256:e7911f8d439bf4e50f02a0858092ea5d5eadf7a05cd665fbb7dc81795252d363"
+size = 191438
+mtime_ms = 1795990857979
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/502ffd68-a3a7-46f2-b3be-1f7bae90f09d/960b2511-e645-44fb-8b7a-2563adf2f215"
+storage_version_token = "1795991049817729"
 content_type = "text/html"

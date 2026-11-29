@@ -2,6 +2,9 @@
   "name": "snapmathgold",
   "version": "1.0.0",
   "main": "expo-router/entry",
+  "engines": {
+    "node": ">=20.19.0 <21"
+  },
   "scripts": {
     "check:design": "node scripts/check-turnly-design.cjs",
     "start": "expo start",
@@ -40,22 +43,22 @@
     "dotenv": "^17.3.1",
     "expo": "^54.0.38",
     "expo-apple-authentication": "~8.0.8",
-    "expo-asset": "~12.0.13",
+    "expo-asset": "~12.0.14",
     "expo-auth-session": "~7.0.11",
     "expo-av": "~16.0.8",
     "expo-blur": "~15.0.8",
     "expo-camera": "~17.0.10",
     "expo-clipboard": "~8.0.8",
-    "expo-constants": "~18.0.13",
+    "expo-constants": "~18.0.14",
     "expo-crypto": "~15.0.9",
-    "expo-file-system": "~19.0.22",
-    "expo-font": "~14.0.11",
+    "expo-file-system": "~19.0.24",
+    "expo-font": "~14.0.12",
     "expo-haptics": "~15.0.8",
     "expo-image-picker": "~17.0.11",
     "expo-linear-gradient": "~15.0.8",
     "expo-linking": "~8.0.12",
     "expo-notifications": "~0.32.17",
-    "expo-router": "~6.0.23",
+    "expo-router": "~6.0.24",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "expo-symbols": "~1.0.8",
@@ -97,6 +100,6 @@
     "websocket-driver": "0.8.2",
     "shell-quote": "1.12.0",
     "protobufjs": "8.8.1",
-    "tar": "8.0.2"
+    "tar": "7.5.24"
   }
 }

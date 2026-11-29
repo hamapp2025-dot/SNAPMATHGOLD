@@ -1,4 +1,9 @@
-# SnapMath Gold — Full Handoff Document
+# Archived SnapMath Gold Handoff
+
+> **Historical snapshot from July 26, 2026.** This document contains obsolete
+> subscription tiers, product IDs, and launch claims. Do not use it as current
+> product or release guidance. See `REVENUECAT_SETUP.md` and `replit.md` for
+> current constraints.
 
 **Last updated:** July 26, 2026  
 **Purpose:** Single shareable file for dev, marketing, and curriculum teams.  

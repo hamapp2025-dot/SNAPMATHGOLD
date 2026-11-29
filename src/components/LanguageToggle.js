@@ -76,7 +76,6 @@ export default function LanguageToggle() {
 const s = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
-    direction: 'ltr',
     borderWidth: 1,
     borderRadius: 16,
     padding: 3,

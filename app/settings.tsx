@@ -18,7 +18,7 @@ import { getThemeSemantics } from '../src/theme/themeSemantics';
 import { useT } from '../src/config/LanguageContext';
 import { useNotifications } from '../src/hooks/useNotifications';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
-import { clearUserSessionStorage } from '../src/utils/sessionStorage';
+import { switchLocalDataOwner } from '../src/utils/accountLocalData';
 
 const APP_VERSION = `${Constants.expoConfig?.version ?? '1.0.0'} (build ${Constants.expoConfig?.ios?.buildNumber ?? '23'})`;
 const SUPPORT_EMAIL = Constants.expoConfig?.extra?.supportEmail ?? 'support@snapmathacademy.com';
@@ -138,8 +138,8 @@ export default function SettingsScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
+            await switchLocalDataOwner(null, auth.currentUser?.uid);
             await signOut(auth);
-            await clearUserSessionStorage();
             await AsyncStorage.setItem('@snapmath_seen_welcome', '1');
             router.replace('/auth');
           } catch {
@@ -422,7 +422,7 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, direction: 'ltr' },
+  container: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)', paddingBottom: 12 },
   headerRtl: { flexDirection: 'row-reverse' },

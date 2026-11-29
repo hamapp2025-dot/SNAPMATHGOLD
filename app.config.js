@@ -23,9 +23,6 @@ module.exports = {
         readEnv('REVENUECAT_ENTITLEMENT_ID') || baseExtra.revenueCatEntitlementId || 'premium',
       revenueCatOfferingId:
         readEnv('REVENUECAT_OFFERING_ID') || baseExtra.revenueCatOfferingId || 'default',
-      subscriptionPreviewTier: revenueCatIosApiKey
-        ? readEnv('SUBSCRIPTION_PREVIEW_TIER') || ''
-        : baseExtra.subscriptionPreviewTier || 'gold',
     },
   },
 };

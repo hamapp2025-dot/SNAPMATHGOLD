@@ -52,25 +52,11 @@ const SOCIAL_ITEMS = [
   { key: 'twitter', icon: 'logo-twitter', labelEn: 'Twitter / X', labelAr: 'تويتر / X' },
 ] as const;
 
-function getSubscriptionMeta(tier: SubscriptionTier, isAr: boolean, accent: string, preferAccentForGold = false) {
-  if (tier === 'gold') {
+function getSubscriptionMeta(tier: SubscriptionTier, isAr: boolean, accent: string) {
+  if (tier === 'premium') {
     return {
-      color: preferAccentForGold ? accent : '#FFD700',
+      color: accent,
       label: isAr ? 'الخطة المميزة' : 'Premium Plan',
-    };
-  }
-
-  if (tier === 'silver') {
-    return {
-      color: '#C0C0D8',
-      label: isAr ? 'الخطة الفضية' : 'Silver Plan',
-    };
-  }
-
-  if (tier === 'bronze') {
-    return {
-      color: '#CD7F32',
-      label: isAr ? 'الخطة البرونزية' : 'Bronze Plan',
     };
   }
 
@@ -223,8 +209,7 @@ export default function ProfileScreen() {
     router.push('/support');
   };
 
-  const subscriptionMeta = getSubscriptionMeta(subscriptionTier, isAr, theme.accent, theme.id === 'light');
-  const isPreviewAccessIncluded = billingMode === 'preview' && subscriptionTier !== 'free';
+  const subscriptionMeta = getSubscriptionMeta(subscriptionTier, isAr, theme.accent);
   const subscriptionRenewalLabel = useMemo(() => {
     if (!currentPeriodEndsAt) return null;
 
@@ -243,38 +228,24 @@ export default function ProfileScreen() {
     subscriptionTier === 'free'
       ? (hasRevenueCatConfig
           ? (isAr ? 'لا يوجد اشتراك نشط حالياً' : 'No active subscription right now')
-          : (isAr ? 'الاشتراكات لم تُربط بعد، وما زالت هذه الشاشة في وضع المعاينة' : 'Subscriptions are not connected yet, so this screen is still in preview mode'))
-      : isPreviewAccessIncluded
-        ? (isAr
-            ? `${subscriptionMeta.label} · مشمولة حالياً في هذه النسخة التجريبية`
-            : `${subscriptionMeta.label} · included in this preview build`)
-      : (hasRevenueCatConfig
-          ? (isAr
-              ? `${subscriptionMeta.label} · ${subscriptionRenewalLabel ?? 'اشتراكك مرتبط مع App Store'}`
-              : `${subscriptionMeta.label} · ${subscriptionRenewalLabel ?? 'your App Store subscription is active'}`)
-          : (isAr
-              ? `${subscriptionMeta.label} · اختيار محفوظ على هذا الجهاز فقط`
-              : `${subscriptionMeta.label} · saved preview on this device`));
+          : (isAr ? 'الشراء متاح في تطبيق iOS المرتبط بمتجر App Store' : 'Purchases are available in the iOS app connected to the App Store'))
+      : (isAr
+          ? `${subscriptionMeta.label} · ${subscriptionRenewalLabel ?? 'اشتراكك النشط من المتجر'}`
+          : `${subscriptionMeta.label} · ${subscriptionRenewalLabel ?? 'active store subscription'}`);
   const trustSummary = subscriptionTier === 'free'
     ? (isAr
         ? 'ملفك جاهز، ويمكنك ترقية الخطة لفتح المسار الكامل وميزات MathScan و AI Coach.'
         : 'Your profile is ready, and upgrading unlocks the full path plus MathScan and AI Coach.')
-    : isPreviewAccessIncluded
-      ? (isAr
-          ? `هذه النسخة التجريبية تشمل ${subscriptionMeta.label} حالياً حتى يكتمل تشغيل الفوترة عبر App Store.`
-          : `This preview build currently includes ${subscriptionMeta.label} while App Store billing is being finalized.`)
     : (isAr
         ? `${subscriptionMeta.label} نشطة الآن، وكل تقدمك محفوظ داخل تجربة SnapMath Academy.`
         : `${subscriptionMeta.label} is active, and your progress is saved inside the SnapMath Academy experience.`);
   const trustPills = [
     {
       key: 'billing',
-      icon: billingMode === 'revenuecat' ? 'card-outline' : 'eye-outline',
-      label: isPreviewAccessIncluded
-        ? (isAr ? 'وصول تجريبي مشمول' : 'Preview access included')
-        : billingMode === 'revenuecat'
+      icon: billingMode === 'revenuecat' ? 'card-outline' : 'phone-portrait-outline',
+      label: billingMode === 'revenuecat'
         ? (isAr ? 'فوترة App Store جاهزة' : 'App Store billing ready')
-        : (isAr ? 'وضع معاينة للاشتراك' : 'Subscription preview mode'),
+        : (isAr ? 'الشراء عبر تطبيق iOS' : 'Purchases in iOS app'),
     },
     {
       key: 'language',
@@ -579,7 +550,7 @@ export default function ProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, direction: 'ltr' },
+  container: { flex: 1 },
   lightTintOverlay: { position: 'absolute', top: 0, left: 0, right: 0, height: 230, zIndex: 0 },
   content: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },

@@ -362,7 +362,7 @@ function CurriculumContent() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, direction: 'ltr' },
+  container: { flex: 1 },
   scroll: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
   rowRtl: { flexDirection: 'row-reverse' },

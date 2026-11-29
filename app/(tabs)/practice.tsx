@@ -89,7 +89,7 @@ function PracticeContent() {
   });
 
   return (
-    <View style={[s.container, s.layoutLtr, { backgroundColor: theme.bg }]}>
+    <View style={[s.container, { backgroundColor: theme.bg }]}>
       {theme.id === 'light' ? (
         <Animated.View pointerEvents="none" style={[s.lightTintOverlay, { opacity: lightTintOpacity }]}>
           <LinearGradient
@@ -195,7 +195,6 @@ function PracticeContent() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
-  layoutLtr: { direction: 'ltr' },
   lightTintOverlay: { position: 'absolute', top: 0, left: 0, right: 0, height: 230, zIndex: 0 },
   scroll: { paddingHorizontal: 20, paddingTop: 56 },
   title: { fontSize: 24, marginTop: 8, marginBottom: 18, fontWeight: '700', fontFamily: 'Amiri_700Bold', width: '100%' },

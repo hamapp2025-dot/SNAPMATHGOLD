@@ -1147,7 +1147,7 @@ function AIChatContent() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, direction: 'ltr' },
+  container: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 132 },
 
   // ── Page header (gold accent bar) ──
@@ -1155,7 +1155,6 @@ const s = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 58 : 36,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    direction: 'ltr',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

@@ -394,7 +394,6 @@ const styles = StyleSheet.create({
     right: 10,
     top: 0,
     bottom: 10,
-    direction: 'ltr',
     alignItems: 'flex-end',
   },
   buttonPressable: {
