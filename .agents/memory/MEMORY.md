@@ -1,0 +1,3 @@
+- [SnapMath design goals](design-goals.md) — owner wants BoldVoice-style learning flow, Turnly-level clarity, and Robinhood Gold colors.
+- [SnapMath product requirements](product-requirements.md) — intended audience, providers, Premium prices/trial/products, and required store identity.
+- [Evaluation dependency safety](evaluation-dependencies.md) — keep diagnostic dependency work distinct from a release-approved upgrade.

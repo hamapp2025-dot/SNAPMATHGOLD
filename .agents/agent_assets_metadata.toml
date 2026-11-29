@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "1YGQWSR6RMb87C9Kb0AS9"
+uri = "file://generated-artifacts/snapmath-evaluation/snapmath-evaluation-gallery.html"
+type = "html"
+title = "SnapMath evaluation — updated requirements and bilingual gallery"
+description = "29 Arabic/English screen pairs, all 24 lessons, GOLD_BTN_TEXT crash check, exact Premium prices/trial/products, Claude/Supabase gaps, bundle-ID mismatch, and prioritized finish estimates."
+logical_id = "c553c686-6939-4f37-a23b-68233aec841c"
+content_hash = "sha256:53d8ebea927a7cab6f2481d8584fda3cdfb49154f84a33ae611176ccd6317a1e"
+size = 6571383
+mtime_ms = 1795985759566
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/c553c686-6939-4f37-a23b-68233aec841c/c8f9bfe8-6c83-44f4-9414-fb92f2a0a4a3"
+storage_version_token = "1795985767679915"
+content_type = "text/html"

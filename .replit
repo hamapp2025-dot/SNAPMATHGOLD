@@ -1,0 +1,31 @@
+modules = ["nodejs-20", "python-base-3.13"]
+
+[nix]
+channel = "stable-25_05"
+
+[agent]
+expertMode = true
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "SnapMath web preview"
+
+[[workflows.workflow]]
+name = "SnapMath web preview"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "CI=1 EXPO_NO_TELEMETRY=1 NODE_OPTIONS=\"--require ./generated-artifacts/snapmath-evaluation/preview-adapter.cjs\" npx expo start --web --host lan --port 5000"
+waitForPort = 5000
