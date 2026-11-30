@@ -55,3 +55,14 @@ appearances and languages, including math readability without changing math
 fonts or typesetting.
 
 **Why:** The owner explicitly requested the same appearance controls as Turnly.
+
+The main page must also expose Turnly's Arabic/English language toggle with the
+same appearance and placement. Switching must update the whole app's language
+and RTL/LTR layout instantly, while all math equations stay unchanged.
+
+**Why:** The owner explicitly requested the language button on the main page,
+not only inside settings.
+
+**How to apply:** Compare against the actual Turnly control before claiming an
+exact visual match; verify switching during an active learning session without
+losing progress or changing math direction and typesetting.

@@ -55,6 +55,26 @@ The owner wants BoldVoice's full teaching method adapted to SnapMath:
 Keep Turnly's look, support EN/AR, preserve math rendering and provide bilingual
 screenshots as each part becomes usable. Appearance work comes first.
 
+The owner tested the first teaching pass and said they did not see the
+BoldVoice flow. The target is a connected, visible student journey, not merely
+separate placement, plan and practice features:
+- Goal and level questions → placement → a dedicated personalized-plan reveal.
+- Home shows today's lesson prominently, an upcoming lesson path grouped by
+  unit, daily streak and daily-goal ring.
+- Each lesson connects short teaching media, guided step-by-step practice,
+  per-question scores and an instant-feedback/try-again loop.
+- Each lesson ends with results showing score, what improved, earned XP and
+  the streak update.
+- A Progress tab includes topic percentages, history chart and weekly report.
+- Daily-goal reminders are part of the journey.
+
+**Why:** The owner explicitly corrected the earlier interpretation after
+testing; independent feature availability did not meet the requested flow.
+
+**How to apply:** Verify the actual first-launch and returning-learner routes,
+including ordinary lesson entry points, and provide EN/AR evidence for each
+screen. Do not call the journey complete based on isolated feature screenshots.
+
 Do not push, publish, or create release builds without the owner's confirmation.
 
 **Why:** The owner explicitly supplied and then revised these product
