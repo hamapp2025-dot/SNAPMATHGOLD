@@ -23,6 +23,10 @@ owner-confirmed Semester renewal period, not merely a suggested duration.
 
 Keep bundle/application identity `com.hamzaacademy.app`, used by build 61.
 SnapMath belongs to the owner's same Apple Developer account and company.
+The owner requires Expo/EAS ownership under `hamzeh-dev`, the same account as
+Turnly and Caaaards, not the previous `zamza` account. The owner identifies the
+Apple company/team as TAYYAR; verify its actual team identifier rather than
+treating the display name as a signing identifier.
 Remove confirmed foreign/obsolete active team/company/account references
 safely; do not assume an unfamiliar identifier is foreign and delete a working
 service. List owner-only sign-ins when verification or replacement needs access.
