@@ -343,27 +343,27 @@ function LessonPlayerContent() {
 
         {/* Stage pills */}
         <View style={s.stagesWrap}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.stagesRow, isAr && s.stagesRowRtl]}>
+          <View style={[s.stagesRow, isAr && s.stagesRowRtl]}>
             {STAGES.map((st, i) => (
               <TouchableOpacity
                 key={st.key}
                 testID={`lesson-stage-${st.key}`}
+                accessibilityRole="button"
+                accessibilityLabel={isAr ? st.labelAr : st.labelEn}
                 style={[
                   s.stagePill,
                   { backgroundColor: theme.secondary, borderColor: theme.glassBorder },
-                  isAr && s.stagePillRtl,
                   i === activeStage && [s.stagePillActive, { backgroundColor: theme.accentSurface }],
                 ]}
                 onPress={() => setActiveStage(i)}
                 accessibilityState={{ selected: i === activeStage }}
                 activeOpacity={0.8}>
-                <Ionicons name={st.icon as any} size={13} color={i === activeStage ? theme.accentForeground : theme.mutedForeground} style={[s.stagePillIcon, isAr && s.stagePillIconRtl]} />
                 <Text style={[s.stagePillText, i === activeStage && s.stagePillTextActive, { color: i === activeStage ? theme.accentForeground : theme.mutedForeground }]}>
                   {isAr ? st.labelAr : st.labelEn}
                 </Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
         </View>
       </View>
 
@@ -409,13 +409,13 @@ function LessonPlayerContent() {
                 end={{ x: 1, y: 1 }}
                 style={s.mediaBlueprintGlow}
               />
-              <View style={[s.mediaBlueprintTop, isAr && s.rowRtl]}>
-                <View style={[s.mediaStatusPill, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.22) }, isAr && s.rowRtl]}>
+              <View testID="lesson-media-chip-row" style={[s.mediaBlueprintTop, isAr && s.rowRtl]}>
+                <View testID="lesson-media-status" style={[s.mediaStatusPill, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.22) }, isAr && s.rowRtl]}>
                   <Ionicons name={getMediaStatusIcon(hasLocalVideo) as any} size={14} color={theme.accent} />
                   <Text style={[s.mediaStatusText, { color: theme.accent }]}>{lessonMediaStatus}</Text>
                 </View>
                 {totalMediaDuration ? (
-                  <View style={[s.mediaMetaPill, { backgroundColor: withAlpha(theme.bg, 0.45), borderColor: theme.border }, isAr && s.rowRtl]}>
+                  <View testID="lesson-media-chip-duration" style={[s.mediaMetaPill, { backgroundColor: withAlpha(theme.bg, 0.45), borderColor: theme.border }, isAr && s.rowRtl]}>
                     <Ionicons name="time-outline" size={13} color={theme.muted} />
                     <Text style={[s.mediaMetaText, { color: theme.muted }]}>
                       {formatMediaDuration(totalMediaDuration, isAr)}
@@ -602,7 +602,6 @@ function LessonPlayerContent() {
               <View style={[s.scorePill, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.33) }]}>
                 <Text style={[s.scoreText, { color: theme.accent }]}>
                   {isAr ? `نتيجتك: ${score.correct}/${score.total}` : `Score: ${score.correct}/${score.total}`}
-                  {score.correct === score.total ? ' 🎉' : ''}
                 </Text>
               </View>
             )}
@@ -748,7 +747,7 @@ function LessonPlayerContent() {
             transform: [{ scale: celebrateAnim.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
             opacity: celebrateAnim,
           }]}>
-            <Text style={s.celebrateEmoji}>🎉</Text>
+            <Ionicons name="checkmark-circle" size={48} color={theme.accent} style={{ marginBottom: 12 }} />
             <Text style={[s.celebrateTitle, { color: theme.text }]}>
               {isAr ? 'أحسنت! أتممت الدرس' : 'Lesson Complete!'}
             </Text>
@@ -798,15 +797,12 @@ const s = StyleSheet.create({
   headerSymbol: { color: WHITE, fontSize: 16, fontWeight: '700', fontFamily: 'Cairo_700Bold', textAlign: 'center', lineHeight: 22 },
   headerSub: { color: 'rgba(255,255,255,0.72)', fontSize: 11, marginTop: 2, fontFamily: 'Amiri_400Regular', textAlign: 'center' },
 
-  stagesWrap: { marginTop: 2 },
-  stagesRow: { flexDirection: 'row', gap: 6, paddingHorizontal: 2, paddingBottom: 4 },
+  stagesWrap: { width: '100%', marginTop: 2 },
+  stagesRow: { width: '100%', flexDirection: 'row', gap: 4, paddingBottom: 4 },
   stagesRowRtl: { flexDirection: 'row-reverse' },
-  stagePill: { minWidth: 78, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' },
-  stagePillRtl: { flexDirection: 'row-reverse' },
+  stagePill: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 1, borderRadius: 20, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.15)' },
   stagePillActive: { backgroundColor: 'rgba(255,255,255,0.92)' },
-  stagePillIcon: { marginRight: 4 },
-  stagePillIconRtl: { marginRight: 0, marginLeft: 4 },
-  stagePillText: { flexShrink: 1, color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '600', fontFamily: 'Amiri_700Bold' },
+  stagePillText: { width: '100%', flexShrink: 1, color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '600', fontFamily: 'Amiri_700Bold', textAlign: 'center' },
   stagePillTextActive: { fontFamily: 'Amiri_700Bold' },
 
   scroll: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 60 },
@@ -852,6 +848,8 @@ const s = StyleSheet.create({
   },
   snapshotMetaPill: {
     flexDirection: 'row',
+    maxWidth: '100%',
+    flexShrink: 1,
     alignItems: 'center',
     gap: 6,
     borderRadius: 999,
@@ -863,6 +861,7 @@ const s = StyleSheet.create({
     flexDirection: 'row-reverse',
   },
   snapshotMetaText: {
+    flexShrink: 1,
     fontSize: 12,
     fontFamily: 'Amiri_400Regular',
   },
@@ -874,10 +873,10 @@ const s = StyleSheet.create({
   // Video
   mediaBlueprintCard: { position: 'relative', borderRadius: 20, borderWidth: 1, padding: 16, marginBottom: 20, overflow: 'hidden' },
   mediaBlueprintGlow: { ...StyleSheet.absoluteFillObject },
-  mediaBlueprintTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 },
-  mediaStatusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
-  mediaStatusText: { fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  mediaMetaPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
+  mediaBlueprintTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 8, marginBottom: 12 },
+  mediaStatusPill: { maxWidth: '100%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
+  mediaStatusText: { flexShrink: 1, fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
+  mediaMetaPill: { maxWidth: '100%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
   mediaMetaText: { fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   mediaTitle: { fontSize: 20, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 8 },
   mediaIntro: { fontSize: 15, lineHeight: 24, fontFamily: 'Amiri_400Regular' },
@@ -1017,7 +1016,6 @@ const s = StyleSheet.create({
   // Completion overlay
   celebrateBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(2,4,15,0.75)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   celebrateCard: { width: '100%', borderRadius: 28, borderWidth: 1, padding: 28, alignItems: 'center' },
-  celebrateEmoji: { fontSize: 56, marginBottom: 12 },
   celebrateTitle: { fontSize: 24, fontWeight: '700', fontFamily: 'Amiri_700Bold', textAlign: 'center', marginBottom: 6 },
   celebrateSub: { fontSize: 15, fontFamily: 'Amiri_400Regular', textAlign: 'center', marginBottom: 20 },
   celebrateXpBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 10, marginBottom: 24 },

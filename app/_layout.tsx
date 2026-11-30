@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import 'react-native-reanimated';
@@ -165,10 +165,13 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
   const backdropOpacity = useRef(new Animated.Value(1)).current;
   const contentOpacity = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.88)).current;
-  const glow = useRef(new Animated.Value(0.86)).current;
   const translateY = useRef(new Animated.Value(14)).current;
 
   useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
+      if (enabled && mounted) onDone();
+    }).catch(() => {});
     const animation = Animated.sequence([
       Animated.parallel([
         Animated.timing(contentOpacity, {
@@ -180,11 +183,6 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
           toValue: 1,
           friction: 7,
           tension: 58,
-          useNativeDriver: true,
-        }),
-        Animated.timing(glow, {
-          toValue: 1.08,
-          duration: 420,
           useNativeDriver: true,
         }),
         Animated.timing(translateY, {
@@ -225,12 +223,14 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
     });
 
     return () => {
+      mounted = false;
       animation.stop();
     };
-  }, [backdropOpacity, contentOpacity, glow, onDone, scale, translateY]);
+  }, [backdropOpacity, contentOpacity, onDone, scale, translateY]);
 
   return (
     <Animated.View
+      testID="app-launch-overlay"
       pointerEvents="none"
       style={[
         styles.launchOverlay,
@@ -239,30 +239,6 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
           opacity: backdropOpacity,
         },
       ]}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.launchGlow,
-          {
-            backgroundColor: withAlpha(theme.accent, 0.14),
-            shadowColor: theme.logoShadow,
-            opacity: contentOpacity,
-            transform: [{ scale: glow }],
-          },
-        ]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.launchGlowSecondary,
-          {
-            backgroundColor: withAlpha(theme.primary, 0.12),
-            shadowColor: theme.logoShadow,
-            opacity: contentOpacity,
-            transform: [{ scale: glow }],
-          },
-        ]}
-      />
       <Animated.View
         style={[
           styles.launchLogoShell,
@@ -310,15 +286,24 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
 function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { theme } = useAppTheme();
   const [showLaunchOverlay, setShowLaunchOverlay] = useState(true);
+  const dismissLaunchOverlay = useCallback(() => setShowLaunchOverlay(false), []);
 
   useEffect(() => {
     if (!fontsLoaded) return;
     SplashScreen.hideAsync().catch(() => {});
   }, [fontsLoaded]);
 
+  useEffect(() => {
+    if (!fontsLoaded || !showLaunchOverlay) return;
+    // Animation completion can be interrupted; it must never strand the app
+    // behind a launch overlay, including when animation frames are suspended.
+    const deadline = setTimeout(dismissLaunchOverlay, 2400);
+    return () => clearTimeout(deadline);
+  }, [fontsLoaded, showLaunchOverlay, dismissLaunchOverlay]);
+
   if (!fontsLoaded) {
     return (
-      <View style={[styles.fontLoading, { backgroundColor: theme.bg }]}>
+      <View testID="app-font-loading" style={[styles.fontLoading, { backgroundColor: theme.bg }]}>
         <SnapMathLogo size={88} showLabel={false} />
         <ActivityIndicator color={theme.accent} />
       </View>
@@ -326,9 +311,9 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
   }
 
   return (
-    <View style={styles.bootstrapRoot}>
+    <View testID={showLaunchOverlay ? 'app-starting' : 'app-ready'} style={styles.bootstrapRoot}>
       <RootLayoutInner />
-      {showLaunchOverlay ? <LaunchOverlay onDone={() => setShowLaunchOverlay(false)} /> : null}
+      {showLaunchOverlay ? <LaunchOverlay onDone={dismissLaunchOverlay} /> : null}
     </View>
   );
 }
@@ -385,25 +370,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     zIndex: 20,
-  },
-  launchGlow: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    shadowOpacity: 0.24,
-    shadowRadius: 42,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  launchGlowSecondary: {
-    position: 'absolute',
-    width: 300,
-    height: 160,
-    borderRadius: 999,
-    top: 120,
-    shadowOpacity: 0.14,
-    shadowRadius: 36,
-    shadowOffset: { width: 0, height: 0 },
   },
   launchLogoShell: {
     width: 150,

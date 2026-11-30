@@ -140,3 +140,129 @@ mtime_ms = 1795997984865
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/4511ce8f-bf23-42c7-9b98-74806bca0f52/446d016f-6618-43ab-b54b-ca259cbe80e7"
 storage_version_token = "1795998007196435"
 content_type = "text/html"
+
+[[outputs]]
+id = "9q19-Yyx7jYZ3uV-j7dkl"
+uri = "file://generated-artifacts/snapmath-review-followup/after/en-subscription-full.jpg"
+type = "image"
+title = "Corrected 390pt · Paywall · EN"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "5504372d-4275-4c16-a242-6b938ffabca0"
+content_hash = "sha256:6029a11a7662b8f49e6c01a0dc93bd556522c1959a22a8e02e1684a935303b5b"
+size = 51760
+mtime_ms = 1796000953126
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/5504372d-4275-4c16-a242-6b938ffabca0/ee56603d-84a1-4685-b11c-4425e4865cd3"
+storage_version_token = "1796001166940568"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "Dz3EjYoSaRG6UU29QKn_p"
+uri = "file://generated-artifacts/snapmath-review-followup/after/ar-subscription-full.jpg"
+type = "image"
+title = "Corrected 390pt · Paywall · AR"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "fbb4a570-1321-473c-a1fa-6cbe5b2cef35"
+content_hash = "sha256:5493632478aa0c23d703308509e1eef13c1c5c65ff4a18124768ac3def2e6d80"
+size = 47171
+mtime_ms = 1796000967810
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/fbb4a570-1321-473c-a1fa-6cbe5b2cef35/0badcfe4-7031-42f7-a34a-233c196b43e9"
+storage_version_token = "1796001167540520"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "ZfNWz0no-izKdSCj9GXgD"
+uri = "file://generated-artifacts/snapmath-review-followup/after/en-home-units.jpg"
+type = "image"
+title = "Corrected 390pt · Units · EN"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "ad0b26db-cf13-4326-a810-d80728410b9f"
+content_hash = "sha256:23a3184f27412e06dd601a8c56a6c00c1fa821cf83dd9dbf567dea166d64b8cb"
+size = 32646
+mtime_ms = 1796000962986
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/ad0b26db-cf13-4326-a810-d80728410b9f/015611cb-f854-4d00-97e6-7aed95767786"
+storage_version_token = "1796001168134271"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "uL0En1x1ZfQ4-YCF5Ju8h"
+uri = "file://generated-artifacts/snapmath-review-followup/after/ar-home-units.jpg"
+type = "image"
+title = "Corrected 390pt · Units · AR"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "a278851d-6bba-4fcd-a2c0-ee216b946bb1"
+content_hash = "sha256:e514b5a8a6ff150037eb0e4b37354203907b222d2cf11bd03bf9240264d95956"
+size = 29556
+mtime_ms = 1796000976990
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/a278851d-6bba-4fcd-a2c0-ee216b946bb1/4f67e395-0011-41d1-8cd9-61023ecc0f1c"
+storage_version_token = "1796001168729331"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "Lylf6mgQQmJaHLZXXvVhl"
+uri = "file://generated-artifacts/snapmath-review-followup/after/en-lesson-player.jpg"
+type = "image"
+title = "Corrected 390pt · Lesson player · EN"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "b04e9f39-f648-4840-be6d-b608935dd1ec"
+content_hash = "sha256:b35556bbdf7badf78bafc6ba8fed561e8bc07aecb09a6f373d9ace6f21ff9baf"
+size = 32229
+mtime_ms = 1796001012538
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/b04e9f39-f648-4840-be6d-b608935dd1ec/2ed976f1-2eb5-4b40-a295-c091d57e9254"
+storage_version_token = "1796001169330027"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "bXMa33GJdCrfx10SCnSl-"
+uri = "file://generated-artifacts/snapmath-review-followup/after/ar-lesson-player.jpg"
+type = "image"
+title = "Corrected 390pt · Lesson player · AR"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "7c9378e2-cc0a-4d2b-ba76-94e908073eb9"
+content_hash = "sha256:966444c18c25f723c88b951944a61094c9457efcaf76c8c66209646c86908ea7"
+size = 29685
+mtime_ms = 1796001012994
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/7c9378e2-cc0a-4d2b-ba76-94e908073eb9/452adb4c-36a9-46d8-8abe-c0b18474cabe"
+storage_version_token = "1796001169878816"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "gVkngBhga7NDmZ7aoOs9O"
+uri = "file://generated-artifacts/snapmath-review-followup/after/en-lesson-chips.jpg"
+type = "image"
+title = "Corrected 390pt · Media chips · EN"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "5c350848-5873-4813-bff6-15431346bd8a"
+content_hash = "sha256:6f6dca210b3741b2b2aecb7f1087717ae473dafbbdcb75b2de097c1cd07b7613"
+size = 39022
+mtime_ms = 1796000942866
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/5c350848-5873-4813-bff6-15431346bd8a/f96aa669-c4c3-419d-baf2-0dd0355a4527"
+storage_version_token = "1796001170434251"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "FH-ep1yVuF_Al6quiZChk"
+uri = "file://generated-artifacts/snapmath-review-followup/after/ar-lesson-chips.jpg"
+type = "image"
+title = "Corrected 390pt · Media chips · AR"
+description = "Fresh 390pt capture after fonts loaded and the launch overlay fully unmounted. No screenshot-time hiding or splash bypass."
+logical_id = "dc61a62b-ec75-4708-b268-936a807e30a5"
+content_hash = "sha256:83a30f7beda6cee4876fe3f5c941382035c11b6c2b1c8e8e8d09b28b30d74f7c"
+size = 36092
+mtime_ms = 1796000948126
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/dc61a62b-ec75-4708-b268-936a807e30a5/04616ae1-3475-4db5-b336-66880793b54a"
+storage_version_token = "1796001170982552"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "InLpqMd4hvHTzwJzLj1Lb"
+uri = "file://generated-artifacts/snapmath-review-followup/snapmath-corrected-gallery.html"
+type = "html"
+title = "SnapMath · Corrected startup and 390pt gallery"
+description = "New EN/AR captures after real splash dismissal. Full tabs and wrapped chips at 390pt, plus before/after comparisons, 30 passing browser checks and 68 fresh screenshots."
+logical_id = "de095764-a3b9-46b0-9104-ff65440491cc"
+content_hash = "sha256:a8a3e0be334877affa397b075f87baa61bb372f89f070b9f1f825f6f7208a24d"
+size = 3030426
+mtime_ms = 1796001312726
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/de095764-a3b9-46b0-9104-ff65440491cc/f91f53c6-fe29-42ff-8f61-3cd3e0162c5c"
+storage_version_token = "1796001361850178"
+content_type = "text/html"

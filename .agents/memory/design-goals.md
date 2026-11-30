@@ -19,6 +19,9 @@ The owner approved the English and Arabic Home look. Preserve that styling
 except for requested fixes to bottom clearance and proper rounded subject
 illustrations. Lesson media should show a poster, play action and duration
 before playback in a 16:9 area; stage labels must remain fully readable.
+All four lesson stages must fit simultaneously at 390pt in English and Arabic,
+without horizontal scrolling. Media status and duration chips must wrap rather
+than clipping a second chip at the edge.
 
 No student-facing screen, error or unavailable state should show developer,
 setup or configuration instructions. This includes API-key prompts, billing
