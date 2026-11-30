@@ -25,18 +25,14 @@ export default function ForYouScreen() {
   const insets = useSafeAreaInsets();
   const learning = useLearning();
   const { lessonHistory } = useScoreHistory();
-  const [userName, setUserName] = useState('');
   const [dailyGoal, setDailyGoal] = useState('20');
   const completed = useMemo(() => buildCompletedLessonIdSet(lessonHistory), [lessonHistory]);
   const unitRailRef = useRef<ScrollView>(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    AsyncStorage.multiGet(['@snapmath_name', '@snapmath_goal']).then(values => {
-      if (!active) return;
-      const saved = Object.fromEntries(values.map(([key, value]) => [key, value ?? '']));
-      if (saved['@snapmath_name']) setUserName(saved['@snapmath_name'].trim());
-      if (/^(10|20|30|60)$/.test(saved['@snapmath_goal'])) setDailyGoal(saved['@snapmath_goal']);
+    AsyncStorage.getItem('@snapmath_goal').then(value => {
+      if (active && /^(10|20|30|60)$/.test(value ?? '')) setDailyGoal(value!);
     }).catch(() => {});
     return () => { active = false; };
   }, []));
@@ -68,8 +64,8 @@ export default function ForYouScreen() {
         <View style={[styles.greeting, isAr && styles.rtl]}>
           <View style={{ flex: 1 }}>
             <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.muted }]}>{isAr ? 'سناب ماث أكاديمي' : 'SNAPMATH ACADEMY'}</TurnlyText>
-            <TurnlyText variant="heading" style={[styles.greetingTitle, { color: theme.text }]}>
-              {isAr ? `مرحباً${userName ? ` ${userName}` : ''}` : `Hello${userName ? `, ${userName}` : ''}`}
+            <TurnlyText variant="heading" numberOfLines={1} style={[styles.greetingTitle, { color: theme.text }]}>
+              {isAr ? 'مرحباً' : 'Hello'}
             </TurnlyText>
           </View>
           <View style={[styles.headerActions, isAr && styles.rtl]}>
@@ -407,7 +403,7 @@ const styles = StyleSheet.create({
   pathUnit: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.6 },
   pathLessonTitle: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   kicker: { fontSize: 13, textTransform: 'uppercase' },
-  greetingTitle: { fontSize: 29, lineHeight: 38, marginTop: 2 },
+  greetingTitle: { fontSize: 23, lineHeight: 31, marginTop: 2 },
   continueHero: { gap: 8 },
   heroKicker: { color: '#F5CE73', fontSize: 13 },
   heroTitle: { color: '#F3EEE2', fontSize: 30, lineHeight: 38 },

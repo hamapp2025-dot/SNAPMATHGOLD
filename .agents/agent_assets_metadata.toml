@@ -434,3 +434,17 @@ mtime_ms = 1796052735099
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/76fcbefc-60c7-40b8-be39-a94421c018fb/d7235bf6-e046-4d6c-8f32-87b726a76b31"
 storage_version_token = "1796052906670131"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "mlJiQW0lYNcp-C51HUVje"
+uri = "file://generated-artifacts/snapmath-connected-journey/gallery.html"
+type = "html"
+title = "SnapMath bilingual learning journey gallery"
+description = "46 English and Arabic screenshots covering onboarding, placement, Home, lessons, practice, feedback, results, progress, settings, and the Premium AI-access screen."
+logical_id = "07287edb-8aa6-42c2-bf9e-69dbdfcdb2e9"
+content_hash = "sha256:04e0fa9bd7814a6de25016576f75bc1c7e14c92b08b4edf436da5ec20968352e"
+size = 1610782
+mtime_ms = 1796073053406
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/07287edb-8aa6-42c2-bf9e-69dbdfcdb2e9/58ba6574-4203-414b-b685-dc32121624da"
+storage_version_token = "1796073142602895"
+content_type = "text/html"

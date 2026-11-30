@@ -201,7 +201,7 @@ const ui = StyleSheet.create({
   card: { borderRadius: 26, borderWidth: 1, padding: 18, overflow: 'hidden', shadowColor: '#070B17', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   cardSheen: { position: 'absolute', top: 0, left: 0, right: 0, height: 86 },
   hero: { borderRadius: 30, padding: 20, overflow: 'hidden', minHeight: 205 },
-  heroGoldHalo: { position: 'absolute', top: -75, right: -52, width: 190, height: 160, borderRadius: 100, backgroundColor: 'rgba(222,159,33,0.20)' },
+  heroGoldHalo: { position: 'absolute', top: -42, right: -24, width: 112, height: 112, borderRadius: 56, backgroundColor: 'rgba(222,159,33,0.16)' },
   heroBlueHalo: { position: 'absolute', bottom: -100, left: -70, width: 220, height: 180, borderRadius: 100, backgroundColor: 'rgba(52,84,180,0.28)' },
   heroLine: { position: 'absolute', top: 0, left: 20, right: 20, height: 1, backgroundColor: 'rgba(239,188,69,0.42)' },
   button: { minHeight: 52, borderRadius: 999, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden', position: 'relative' },

@@ -102,11 +102,17 @@ async function main() {
         await shot('personalized-plan');
         await page.getByTestId('personalized-plan-start').click();
         await page.getByText(lang === 'en' ? 'Your learning path' : 'مسارك القادم', { exact: true })
-          .first().waitFor({ state: 'visible', timeout: 15000 });
+          .last().waitFor({ state: 'visible', timeout: 15000 });
         await page.waitForTimeout(900);
         await shot('home-daily-plan');
-        await page.getByText(lang === 'en' ? 'Your learning path' : 'مسارك القادم', { exact: true }).first().scrollIntoViewIfNeeded();
+        await page.mouse.wheel(0, 560);
+        await page.waitForTimeout(400);
+        await page.getByText(lang === 'en' ? 'Your learning path' : 'مسارك القادم', { exact: true }).last()
+          .evaluate(element => element.scrollIntoView({ behavior: 'instant', block: 'start' }));
+        await page.waitForTimeout(400);
         await shot('home-learning-path');
+        await go('/lesson-player?unitId=u1&lessonId=u1-l1');
+        await shot('main-lesson-player', 'Existing full lesson player, with its formula rendering left unchanged.');
 
         const state = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
         const day = Object.keys(state.plans).sort().at(-1);
@@ -177,9 +183,19 @@ async function main() {
         await page.waitForURL(/journey-results/);
         await page.getByTestId('journey-results-continue').waitFor({ state: 'visible', timeout: 15000 });
         await shot('journey-results');
+        const xpBeforeReload = await page.evaluate(() => localStorage.getItem('@snapmath_xp_total'));
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await waitForPreviewReady(page);
+        await page.getByTestId('journey-results-continue').waitFor({ state: 'visible', timeout: 15000 });
+        const xpAfterReload = await page.evaluate(() => localStorage.getItem('@snapmath_xp_total'));
+        if (xpBeforeReload !== xpAfterReload) throw new Error('Reopening results changed the saved XP total.');
         await go('/(tabs)/progress');
         await shot('progress-weekly');
         await go('/settings');
+        await shot('settings-theme-language');
+        await page.getByText(lang === 'en' ? 'DAILY GOAL' : 'هدفك اليومي', { exact: true }).last()
+          .evaluate(element => element.scrollIntoView({ behavior: 'instant', block: 'start' }));
+        await page.waitForTimeout(400);
         await shot('daily-reminder-settings');
         await go('/check-work');
         await shot('student-work-feedback-access');
@@ -211,6 +227,7 @@ async function main() {
     'personalized-plan': 'Personal plan reveal / الخطة الشخصية',
     'home-daily-plan': 'Home / الرئيسية',
     'home-learning-path': 'Upcoming lesson path / مسار الدروس',
+    'main-lesson-player': 'Full lesson player / مشغل الدرس',
     'lesson-poster': 'Lesson poster / ملصق الدرس',
     'lesson-playing': 'Lesson playing / الدرس قيد التشغيل',
     'guided-practice': 'Guided practice / التدريب الموجّه',
@@ -220,6 +237,7 @@ async function main() {
     'journey-results': 'Journey results / نتيجة المسار',
     'progress-weekly': 'Progress and weekly activity / التقدم والنشاط الأسبوعي',
     'daily-reminder-settings': 'Daily goal reminder / تذكير الهدف اليومي',
+    'settings-theme-language': 'Theme and language settings / إعدادات المظهر واللغة',
     'student-work-feedback-access': 'Student work feedback access / الوصول إلى ملاحظات الحل',
   };
   const cards = captures.map(capture => {
