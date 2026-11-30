@@ -11,10 +11,15 @@ earlier request for Claude does not require a provider migration. Supabase was
 named in the product brief, but do not migrate existing auth/storage by default.
 
 Required Premium plans:
-- Monthly: $9.99, product ID `premium_monthly`.
-- Semester: $39.99, product ID `premium_semester`.
-- Annual: $69.99, product ID `premium_annual`.
+- Monthly: $9.99 per month, product ID `premium_monthly`.
+- Semester: $39.99 per six months, product ID `premium_semester`.
+- Annual: $69.99 per year, product ID `premium_annual`.
 - Seven-day trial.
+
+The owner reports the store setup uses one subscription group named
+`SnapMath Premium`, with a one-week introductory trial on each product,
+availability in 175 countries and English/Arabic names. Six months is the
+owner-confirmed Semester renewal period, not merely a suggested duration.
 
 Keep bundle/application identity `com.hamzaacademy.app`, used by build 61.
 SnapMath belongs to the owner's same Apple Developer account and company.

@@ -364,3 +364,17 @@ mtime_ms = 1796004336102
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/0c1f0551-37ae-4f94-9ca6-ee2ef5937d63/7b2801bd-62f5-4b9c-84a4-8dadeff7bab9"
 storage_version_token = "1796004415704663"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "Fjpvo-nOlRmn2gWqCXy3O"
+uri = "file://generated-artifacts/paywall-review/snapmath-paywall-en-web-1290x2796.png"
+type = "image"
+title = "SnapMath English paywall · 1290×2796 · web capture"
+description = "Real unmodified paywall, captured after startup dismissal with all plans and legal footer visible. Preserves the web purchases-unavailable state; replace with a native iOS capture for final purchase-review evidence."
+logical_id = "39d34d8b-7d71-42cc-bf22-bfc4177529dd"
+content_hash = "sha256:8f43f9854a8ed6e7ed09158d50f37f65134eb844dd44dad942ccb789344d87eb"
+size = 295029
+mtime_ms = 1796007019438
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/39d34d8b-7d71-42cc-bf22-bfc4177529dd/f0e8dc80-97d9-431b-b5a6-a2cc722281e2"
+storage_version_token = "1796007298276462"
+content_type = "image/png"
