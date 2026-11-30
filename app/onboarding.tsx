@@ -22,7 +22,7 @@ import { getThemeSemantics } from '../src/theme/themeSemantics';
 
 const { width: SW } = Dimensions.get('window');
 const WHITE = '#FFFFFF';
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 5;
 export const ONBOARDING_KEY = '@snapmath_onboarding_done';
 
 // ─── Data ────────────────────────────────────────────────────────────────────
@@ -390,6 +390,57 @@ function Step4({
   );
 }
 
+const LEARNING_LEVELS = [
+  { id: 'new', labelEn: 'I’m new to these topics', labelAr: 'هذه المواضيع جديدة عليّ', icon: 'leaf-outline' },
+  { id: 'developing', labelEn: 'I know some of the basics', labelAr: 'أعرف بعض الأساسيات', icon: 'trending-up-outline' },
+  { id: 'confident', labelEn: 'I’m ready for a challenge', labelAr: 'أنا مستعد للتحدي', icon: 'flash-outline' },
+] as const;
+
+function Step5({ selected, onSelect, isAr, theme }: {
+  selected: string; onSelect: (value: string) => void; isAr: boolean; theme: AppTheme;
+}) {
+  return (
+    <View style={s.stepWrap}>
+      <View style={[s.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.25) }]}>
+        <Ionicons name="school-outline" size={40} color={theme.accent} />
+      </View>
+      <Text style={[s.stepTitle, { color: theme.text }]}>
+        {isAr ? 'كيف تصف مستواك الآن؟' : 'Where are you starting from?'}
+      </Text>
+      <Text style={[s.stepSub, { color: theme.muted }]}>
+        {isAr ? 'سنستخدم إجابتك مع التقييم القصير لاختيار نقطة بداية مناسبة.' : 'We’ll combine your answer with a short placement check.'}
+      </Text>
+      <View style={s.cardList}>
+        {LEARNING_LEVELS.map(level => {
+          const active = selected === level.id;
+          return (
+            <TouchableOpacity
+              key={level.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[
+                s.goalCard,
+                { backgroundColor: active ? withAlpha(theme.accent, 0.18) : theme.surface, borderColor: active ? theme.accent : theme.border },
+                isAr && s.goalCardRtl,
+              ]}
+              onPress={() => onSelect(level.id)}
+              activeOpacity={0.85}
+            >
+              <View style={[s.goalIcon, { backgroundColor: active ? theme.accent : theme.surfaceSoft }]}>
+                <Ionicons name={level.icon as any} size={20} color={active ? theme.primaryInk : theme.muted} />
+              </View>
+              <Text style={[s.goalLabel, { flex: 1, color: active ? theme.accent : theme.text }, isAr && s.textRtl]}>
+                {isAr ? level.labelAr : level.labelEn}
+              </Text>
+              {active ? <Ionicons name="checkmark-circle" size={20} color={theme.accent} /> : null}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 // ─── Main onboarding screen ───────────────────────────────────────────────────
 export default function OnboardingScreen() {
   const router = useRouter();
@@ -401,8 +452,9 @@ export default function OnboardingScreen() {
   const [grade, setGrade] = useState<string | null>('g12');
   const [name, setName] = useState('');
   const [avatarColor, setAvatarColor] = useState(AVATAR_COLORS[0]);
-  const [goal, setGoal] = useState<string | null>('20');
+  const [goal, setGoal] = useState<string | null>(null);
   const [startUnit, setStartUnit] = useState<string | null>('u1');
+  const [startingLevel, setStartingLevel] = useState<string | null>(null);
 
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -416,6 +468,7 @@ export default function OnboardingScreen() {
         '@snapmath_avatar_color',
         '@snapmath_goal',
         '@snapmath_start_unit',
+        '@snapmath_starting_level',
       ]);
 
       if (!active) return;
@@ -426,6 +479,7 @@ export default function OnboardingScreen() {
       if (saved['@snapmath_avatar_color']) setAvatarColor(saved['@snapmath_avatar_color']);
       if (saved['@snapmath_goal']) setGoal(saved['@snapmath_goal']);
       if (saved['@snapmath_start_unit']) setStartUnit(saved['@snapmath_start_unit']);
+      if (saved['@snapmath_starting_level']) setStartingLevel(saved['@snapmath_starting_level']);
     })();
 
     return () => {
@@ -438,6 +492,7 @@ export default function OnboardingScreen() {
     if (step === 2) return name.trim().length >= 2;
     if (step === 3) return !!goal;
     if (step === 4) return !!startUnit;
+    if (step === 5) return !!startingLevel;
     return false;
   };
 
@@ -466,6 +521,7 @@ export default function OnboardingScreen() {
         ['@snapmath_avatar_color', avatarColor],
         ['@snapmath_goal', goal ?? '20'],
         ['@snapmath_start_unit', startUnit ?? 'u1'],
+        ['@snapmath_starting_level', startingLevel],
       ]);
     } catch {
       // Persistence is best-effort; still enter the app.
@@ -482,14 +538,17 @@ export default function OnboardingScreen() {
     t('onboardingStepAbout'),
     t('onboardingStepGoal'),
     t('onboardingStepFirstUnit'),
+    isAr ? 'المستوى' : 'Starting level',
   ];
   const selectedGradeLabel = GRADES.find((item) => item.id === grade)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
   const selectedGoalLabel = GOALS.find((item) => item.id === goal)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
   const selectedUnitLabel = UNITS.find((item) => item.id === startUnit)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
+  const selectedLevelLabel = LEARNING_LEVELS.find(item => item.id === startingLevel)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
   const summaryPills = [
     selectedGradeLabel,
     step >= 3 ? selectedGoalLabel : null,
     step >= 4 ? selectedUnitLabel : null,
+    step >= 5 ? selectedLevelLabel : null,
   ].filter(Boolean) as string[];
 
   return (
@@ -513,12 +572,7 @@ export default function OnboardingScreen() {
           <Text style={[s.stepBadge, { color: theme.text, backgroundColor: ui.panelRaised, borderColor: theme.border }]}>
             {step} / {TOTAL_STEPS} · {stepLabels[step - 1] ?? ''}
           </Text>
-          <TouchableOpacity
-            onPress={() => completeOnboarding()}
-            activeOpacity={0.7}
-            style={[s.skipBtn, { backgroundColor: ui.panelRaised, borderColor: theme.border }]}>
-            <Text style={[s.skipText, { color: theme.muted }]}>{t('skip')}</Text>
-          </TouchableOpacity>
+          <View style={[s.topBarBtn, { opacity: 0 }]} />
         </View>
 
         <StepHeader step={step} theme={theme} />
@@ -533,6 +587,7 @@ export default function OnboardingScreen() {
             {step === 2 && <Step2 name={name} setName={setName} avatarColor={avatarColor} setAvatarColor={setAvatarColor} isAr={isAr} theme={theme} />}
             {step === 3 && <Step3 selected={goal} onSelect={setGoal} isAr={isAr} theme={theme} />}
             {step === 4 && <Step4 selected={startUnit} onSelect={setStartUnit} isAr={isAr} theme={theme} />}
+            {step === 5 && <Step5 selected={startingLevel} onSelect={setStartingLevel} isAr={isAr} theme={theme} />}
           </Animated.View>
         </ScrollView>
 

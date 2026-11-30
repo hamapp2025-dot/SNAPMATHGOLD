@@ -79,7 +79,7 @@ export default function PlacementScreen() {
                 : `${resultCount} of ${placement.questionIds.length} correct · ${placement.accuracy ?? 0}% accuracy`}
             </TurnlyText>
           </LearningCard>
-          <LearningPrimaryAction testID="placement-open-plan" label={isAr ? 'افتح خطة اليوم' : 'Open today’s plan'} icon={isAr ? 'arrow-back' : 'arrow-forward'} onPress={() => router.replace({ pathname: '/daily-plan', params: { day: learning.today } })} />
+          <LearningPrimaryAction testID="placement-open-plan" label={isAr ? 'اعرض خطتك الشخصية' : 'Reveal my personal plan'} icon={isAr ? 'arrow-back' : 'arrow-forward'} onPress={() => router.replace('/personalized-plan' as any)} />
         </>
       ) : !placement ? (
         <LearningCard>

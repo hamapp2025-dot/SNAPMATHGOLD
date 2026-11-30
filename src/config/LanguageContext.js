@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { I18nManager } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { refreshDailyReminderLanguage } from '../hooks/useNotifications';
 
 const LANG_KEY = '@snapmathacademy_language';
 
@@ -476,8 +477,10 @@ export function LanguageProvider({ children }) {
   }, []);
 
   const setLang = async (newLang) => {
+    if (newLang !== 'ar' && newLang !== 'en') return;
     setLangState(newLang);
     await AsyncStorage.setItem(LANG_KEY, newLang);
+    await refreshDailyReminderLanguage(newLang === 'ar').catch(() => {});
   };
 
   const t = (key, values = {}) => {

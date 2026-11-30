@@ -13,24 +13,6 @@ const IS_EXPO_GO =
   Constants.executionEnvironment === 'storeClient' || Constants.appOwnership === 'expo';
 const NOTIFICATIONS_SUPPORTED = Platform.OS !== 'web' && !IS_EXPO_GO;
 
-const MATH_TIPS_EN = [
-  'Quick tip: The derivative of sin(x) is cos(x).',
-  'Integration time: integral of x^2 is x^3/3 + C.',
-  'Keep your streak going with one short practice set today.',
-];
-
-const MATH_TIPS_AR = [
-  'نصيحة سريعة: مشتقة sin(x) هي cos(x).',
-  'وقت التكامل: تكامل x^2 هو x^3/3 + C.',
-  'حافظ على السلسلة بتمرين قصير اليوم.',
-];
-
-function getTip(isAr: boolean) {
-  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
-  const tips = isAr ? MATH_TIPS_AR : MATH_TIPS_EN;
-  return tips[dayOfYear % tips.length];
-}
-
 export async function requestNotificationPermission(): Promise<boolean> {
   if (!NOTIFICATIONS_SUPPORTED) return false;
   const { status: existing } = await Notifications.getPermissionsAsync();
@@ -46,8 +28,9 @@ async function scheduleDaily(hour: number, minute: number, isAr: boolean) {
 
   const id = await Notifications.scheduleNotificationAsync({
     content: {
-      title: isAr ? 'وقت الرياضيات' : 'Math Time',
-      body: getTip(isAr),
+      title: isAr ? 'حان وقت هدفك اليومي' : 'Your daily goal is ready',
+      body: isAr ? 'أنجز جلسة رياضيات قصيرة اليوم وحافظ على تقدّمك.' : 'Complete a short math session today and keep your progress moving.',
+      data: { pathname: '/daily-plan' },
       sound: true,
     },
     trigger: {
@@ -59,6 +42,18 @@ async function scheduleDaily(hour: number, minute: number, isAr: boolean) {
 
   await AsyncStorage.setItem(SCHEDULED_ID_KEY, id);
   return id;
+}
+
+export async function refreshDailyReminderLanguage(isAr: boolean): Promise<void> {
+  if (!NOTIFICATIONS_SUPPORTED) return;
+  const [enabled, hour, minute, previousId] = await AsyncStorage.multiGet([
+    KEY_REMINDER_ENABLED,
+    KEY_REMINDER_HOUR,
+    KEY_REMINDER_MINUTE,
+    SCHEDULED_ID_KEY,
+  ]).then(values => values.map(([, value]) => value ?? ''));
+  if (enabled !== 'true' || !previousId) return;
+  await scheduleDaily(safeParseInt(hour, 19), safeParseInt(minute, 0), isAr);
 }
 
 export type NotifState = {

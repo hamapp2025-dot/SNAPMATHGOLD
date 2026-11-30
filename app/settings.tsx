@@ -293,10 +293,10 @@ export default function SettingsScreen() {
         />
       </View>
 
-      <SectionTitle text={isAr ? 'التذكير اليومي' : 'DAILY REMINDER'} color={theme.muted} isAr={isAr} />
+      <SectionTitle text={isAr ? 'هدفك اليومي' : 'DAILY GOAL'} color={theme.muted} isAr={isAr} />
       <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Row
-          label={isAr ? 'تذكير يومي بالتدريب' : 'Daily Practice Reminder'}
+          label={isAr ? 'تذكير بهدفك اليومي' : 'Daily Goal Reminder'}
           textColor={theme.text}
           borderColor={theme.border}
           dangerColor={theme.danger}

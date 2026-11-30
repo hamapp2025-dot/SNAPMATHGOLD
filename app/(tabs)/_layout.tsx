@@ -33,6 +33,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="progress"
+        options={{
+          title: isAr ? 'التقدم' : 'Progress',
+          tabBarAccessibilityLabel: isAr ? 'فتح التقدم' : 'Open progress',
+        }}
+      />
+      <Tabs.Screen
         name="leaderboard"
         options={{
           title: isAr ? 'الترتيب' : 'League',

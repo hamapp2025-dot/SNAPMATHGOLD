@@ -21,6 +21,8 @@ import {
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Notifications from 'expo-notifications';
+import { useRouter } from 'expo-router';
 
 import { NetworkStatus } from '../components/NetworkStatus';
 import { AppThemeProvider, useAppTheme } from '../src/theme/ThemeContext';
@@ -48,6 +50,7 @@ function LocalizedErrorBoundary({ children }: { children: ReactNode }) {
 }
 
 function RootLayoutInner() {
+  const router = useRouter();
   const { theme } = useAppTheme();
   const { isAr } = useT();
   const [connecting, setConnecting] = useState(true);
@@ -56,6 +59,14 @@ function RootLayoutInner() {
 
   // Sync user progress to/from Firestore when auth state changes
   useFirestoreSync();
+
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+      const pathname = response.notification.request.content.data?.pathname;
+      if (pathname === '/daily-plan') router.push({ pathname: '/daily-plan' });
+    });
+    return () => subscription.remove();
+  }, [router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,14 +126,14 @@ function RootLayoutInner() {
 
   return (
     <ThemeProvider value={navTheme}>
-      <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <View testID="language-direction-root" style={[styles.root, { backgroundColor: theme.bg, direction: isAr ? 'rtl' : 'ltr' }]}>
           {!connecting && (
             <NetworkStatus
               isReachable={serverReachable}
               errorMessage={connectionError ?? undefined}
             />
           )}
-          <View style={styles.stackWrap}>
+          <View style={[styles.stackWrap, { direction: isAr ? 'rtl' : 'ltr' }]}>
             <Stack
               screenOptions={{
                 animation: isAr ? 'slide_from_left' : 'slide_from_right',
@@ -133,7 +144,9 @@ function RootLayoutInner() {
               <Stack.Screen name="intro" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="placement" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="personalized-plan" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="daily-plan" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="journey-results" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="check-work" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="auth" options={{ headerShown: false, animation: 'slide_from_bottom' }} />

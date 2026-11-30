@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 
 import type { AppTheme } from '../src/theme/themes';
 
-type VisibleRouteName = 'index' | 'practice' | 'ai-chat' | 'profile';
+type VisibleRouteName = 'index' | 'practice' | 'ai-chat' | 'progress' | 'profile';
 
 type TabMeta = {
   iosActive: SFSymbol;
@@ -67,6 +67,12 @@ const TAB_META: Record<VisibleRouteName, TabMeta> = {
     fallbackActive: 'sparkles',
     fallbackInactive: 'sparkles-outline',
     featured: true,
+  },
+  progress: {
+    iosActive: 'chart.bar.fill',
+    iosInactive: 'chart.bar',
+    fallbackActive: 'stats-chart',
+    fallbackInactive: 'stats-chart-outline',
   },
   profile: {
     iosActive: 'person.crop.circle.fill',

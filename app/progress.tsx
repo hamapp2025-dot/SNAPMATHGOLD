@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
@@ -31,6 +31,8 @@ function ScoreRow({ entry, isAr, theme }: { entry: ScoreEntry; isAr: boolean; th
 
 export default function ProgressScreen() {
   const router = useRouter();
+  const segments = useSegments();
+  const isTabScreen = segments.some(segment => segment === '(tabs)');
   const { theme } = useAppTheme();
   const { isAr } = useT();
   const learning = useLearning();
@@ -61,7 +63,7 @@ export default function ProgressScreen() {
 
   return (
     <LearningScreen>
-      <LearningHeader title={isAr ? 'تقدمي' : 'My progress'} onBack={() => router.back()} />
+      <LearningHeader title={isAr ? 'تقدمي' : 'My progress'} onBack={isTabScreen ? undefined : () => router.back()} />
       {learning.loading ? (
         <>
           <View style={[styles.skeleton, { backgroundColor: theme.surface }]} />
@@ -120,6 +122,17 @@ export default function ProgressScreen() {
               <Text style={[styles.metricLabel, { color: theme.muted }]}>{isAr ? 'سؤال هذا الأسبوع' : 'questions this week'}</Text>
             </LearningCard>
           </View>
+
+          <View style={[styles.sectionHeading, isAr && styles.rowRtl]}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'سجل التدريب' : 'Practice history'}</Text>
+            <Text style={[styles.sectionMeta, { color: theme.muted }]}>{isAr ? 'آخر ٧ أيام' : 'Last 7 days'}</Text>
+          </View>
+          <LearningCard style={styles.historyCard}>
+            <HistoryChart attempts={learning.state.attempts} isAr={isAr} theme={theme} />
+            <Text style={[styles.chartCaption, { color: theme.muted }, isAr && styles.rtl]}>
+              {isAr ? 'الأعمدة تعرض دقة إجاباتك الأولى في كل يوم؛ لا تظهر الأيام بلا إجابات كإنجاز.' : 'Bars show first-attempt accuracy each day; days without answers stay empty.'}
+            </Text>
+          </LearningCard>
 
           <LearningCard style={styles.weekCard}>
             <View style={[styles.weekHeading, isAr && styles.rowRtl]}>
@@ -201,6 +214,50 @@ export default function ProgressScreen() {
   );
 }
 
+function HistoryChart({ attempts, isAr, theme }: {
+  attempts: ReturnType<typeof useLearning>['state']['attempts'];
+  isAr: boolean;
+  theme: ReturnType<typeof useAppTheme>['theme'];
+}) {
+  const days = useMemo(() => {
+    const today = new Date();
+    const result = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + index, 12);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const items = attempts.filter(item => item.day === key && item.kind !== 'retry');
+      const correct = items.filter(item => item.correct).length;
+      return {
+        key,
+        label: date.toLocaleDateString(isAr ? 'ar-JO' : 'en-US', { weekday: 'narrow' }),
+        count: items.length,
+        score: items.length ? Math.round(correct / items.length * 100) : 0,
+      };
+    });
+    return isAr ? result.reverse() : result;
+  }, [attempts, isAr]);
+
+  return (
+    <View
+      accessibilityRole="image"
+      accessibilityLabel={isAr ? 'مخطط دقة التدريب لآخر سبعة أيام' : 'Practice accuracy chart for the last seven days'}
+      style={[styles.chartRow, isAr && styles.rowRtl]}
+    >
+      {days.map(day => (
+        <View key={day.key} style={styles.chartColumn}>
+          <Text style={[styles.chartValue, { color: day.count ? theme.accent : theme.muted }]}>
+            {day.count ? `${day.score}%` : '—'}
+          </Text>
+          <View style={[styles.chartTrack, { backgroundColor: theme.surfaceSoft }]}>
+            {day.count ? <View style={[styles.chartFill, { height: `${day.score}%`, backgroundColor: theme.gold }]} /> : null}
+          </View>
+          <Text style={[styles.chartCount, { color: theme.muted }]}>{day.count || ''}</Text>
+          <Text style={[styles.chartDay, { color: theme.text }]}>{day.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   skeleton: { height: 220, borderRadius: 22, opacity: 0.55 },
   summaryCard: { gap: 14 },
@@ -218,6 +275,15 @@ const styles = StyleSheet.create({
   metricValue: { fontSize: 24, fontFamily: 'Amiri_700Bold' },
   metricLabel: { fontSize: 12 },
   weekCard: { gap: 12 },
+  historyCard: { gap: 12 },
+  chartRow: { height: 134, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, paddingTop: 5 },
+  chartColumn: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
+  chartValue: { fontSize: 10, minHeight: 14, fontVariant: ['tabular-nums'] },
+  chartTrack: { flex: 1, width: 18, maxHeight: 84, borderRadius: 99, overflow: 'hidden', justifyContent: 'flex-end' },
+  chartFill: { width: '100%', borderRadius: 99, minHeight: 3 },
+  chartCount: { fontSize: 10, height: 12, fontVariant: ['tabular-nums'] },
+  chartDay: { fontSize: 11, textAlign: 'center' },
+  chartCaption: { fontSize: 12, lineHeight: 18 },
   weekHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 16, fontFamily: 'Amiri_700Bold' },
   weekMeta: { fontSize: 12 },

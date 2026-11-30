@@ -44,6 +44,8 @@ const KEY_TODAY_DATE = '@snapmath_xp_today_date';
 const KEY_STREAK     = '@snapmath_streak';
 const KEY_LAST_DATE  = '@snapmath_last_active_date';
 const KEY_ACTIVE_DAYS = '@snapmath_active_days';
+const KEY_REWARD_EVENTS = '@snapmath_xp_reward_events';
+let xpWriteQueue: Promise<unknown> = Promise.resolve();
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10); // "2026-03-15"
@@ -127,7 +129,7 @@ export type XPState = {
   lastActiveDate: string;
   todayXP: number;
   activeDays: string[];
-  addXP: (amount: number) => Promise<{ newLevel: number; leveledUp: boolean; newStreak: boolean }>;
+  addXP: (amount: number, eventId?: string) => Promise<{ newLevel: number; leveledUp: boolean; newStreak: boolean; alreadyApplied?: boolean }>;
   reset: () => Promise<void>;
 };
 
@@ -173,8 +175,14 @@ export function useXP(): XPState {
   const xpRange = nextLevelXP - currentLevelXP;
   const xpProgress = Math.min((totalXP - currentLevelXP) / xpRange, 1);
 
-  const addXP = useCallback(async (amount: number) => {
+  const addXP = useCallback((amount: number, eventId?: string) => {
+    const operation = xpWriteQueue.catch(() => {}).then(async () => {
+    if (!Number.isFinite(amount) || amount < 0) throw new Error('Invalid XP reward');
+    const events = eventId ? safeStringArray(await AsyncStorage.getItem(KEY_REWARD_EVENTS)) : [];
     const current = await readXPStorage();
+    if (eventId && events.includes(eventId)) {
+      return { newLevel: levelFromXP(current.totalXP), leveledUp: false, newStreak: false, alreadyApplied: true };
+    }
     const today = todayISO();
     const prevLevel = levelFromXP(current.totalXP);
 
@@ -205,6 +213,7 @@ export function useXP(): XPState {
       [KEY_STREAK, String(newStreak)],
       [KEY_LAST_DATE, today],
       [KEY_ACTIVE_DAYS, JSON.stringify(newActiveDays)],
+      ...(eventId ? [[KEY_REWARD_EVENTS, JSON.stringify([...events, eventId].slice(-500))] as [string, string]] : []),
     ]);
 
     setTotalXP(newTotal);
@@ -216,11 +225,14 @@ export function useXP(): XPState {
 
     syncNow().catch(() => {});
 
-    return { newLevel, leveledUp, newStreak: newStreakFlag };
+    return { newLevel, leveledUp, newStreak: newStreakFlag, alreadyApplied: false };
+    });
+    xpWriteQueue = operation;
+    return operation;
   }, []);
 
   const reset = useCallback(async () => {
-    await AsyncStorage.multiRemove([KEY_XP, KEY_TODAY_XP, KEY_TODAY_DATE, KEY_STREAK, KEY_LAST_DATE, KEY_ACTIVE_DAYS]);
+    await AsyncStorage.multiRemove([KEY_XP, KEY_TODAY_XP, KEY_TODAY_DATE, KEY_STREAK, KEY_LAST_DATE, KEY_ACTIVE_DAYS, KEY_REWARD_EVENTS]);
     setTotalXP(0); setStreak(0); setLastActiveDate(''); setTodayXP(0); setActiveDays([]);
     emitStorageUpdate();
   }, []);

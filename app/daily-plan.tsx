@@ -189,7 +189,12 @@ export default function DailyPlanScreen() {
               <TurnlyText style={{ color: theme.muted, fontSize: 12 }}>{isAr ? `إجابات صحيحة · دقة ${sessionAccuracy}%` : `correct · ${sessionAccuracy}% accuracy`}</TurnlyText>
             </View>
           ) : null}
-          <LearningPrimaryAction label={isAr ? 'عرض التقدم' : 'View progress'} icon="arrow-forward" onPress={() => router.push('/progress')} />
+          <LearningPrimaryAction
+            testID="daily-plan-results"
+            label={isAr ? 'عرض نتيجة الدرس' : 'View lesson results'}
+            icon="arrow-forward"
+            onPress={() => router.push({ pathname: '/journey-results' as any, params: { day: activeDay } })}
+          />
         </LearningCard>
       ) : feedback && question ? (
         <LearningCard>
