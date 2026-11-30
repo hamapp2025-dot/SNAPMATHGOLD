@@ -6,6 +6,7 @@
     "node": ">=20.19.0 <21"
   },
   "scripts": {
+    "eas-build-pre-install": "node scripts/prepare-eas-lockfile.cjs",
     "check:design": "node scripts/check-turnly-design.cjs && node scripts/check-owner-review.cjs",
     "start": "expo start",
     "android": "expo run:android",

@@ -1,6 +1,6 @@
 - [SnapMath design goals](design-goals.md) — exact Turnly visual system supersedes the old palette; BoldVoice guides learning flow and smoothness.
 - [SnapMath product requirements](product-requirements.md) — intended audience, providers, Premium prices/trial/products, and required store identity.
-- [Evaluation dependency safety](evaluation-dependencies.md) — keep diagnostic dependency work distinct from a release-approved upgrade.
+- [Dependency safety](evaluation-dependencies.md) — distinguish diagnostic upgrades from releases; external EAS workers cannot reach Replit-internal lockfile URLs.
 - [Design-token compatibility](theme-integration.md) — keep donor surface tokens distinct from legacy foreground aliases; verify icon and text font readiness together.
 - [Lesson playback verification](media-playback.md) — initial paused status must not cancel an explicit play request; verify loaded posters and advancing playback.
 - [Browser evaluation](browser-evaluation.md) — scope language setup to the top frame; PDF subframes can turn test initialization into false app errors.

@@ -16,3 +16,20 @@ runtime-engine warning. No firewall bypass was used.
 **How to apply:** Preserve the original installation failure as a finding, label
 diagnostic setup changes, and require compatibility checks before treating those
 changes as release-ready. Do not bypass the package firewall.
+
+## External build registry portability
+
+External EAS workers cannot use Replit-internal tarball URLs from a lockfile.
+Preserve the approved dependency versions and integrity hashes; normalize only
+the external worker's disposable lockfile to the corresponding public npm
+distribution URLs. Leave local Replit firewall behavior unchanged.
+
+**Why:** A cloud dependency installation failed with npm's "Exit handler never
+called" error, but the worker marked installation successful and only then
+reported missing Expo and expo-router. The missing modules were a consequence
+of unreachable internal registry URLs, not missing dependency declarations.
+
+**How to apply:** Inspect lockfile registry hosts and the installation phase
+before changing package versions to address a cloud "plugin not found" error.
+Test URL-only normalization, unchanged integrity metadata and local no-op
+behavior before retrying a native build.
