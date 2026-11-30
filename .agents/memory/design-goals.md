@@ -28,8 +28,17 @@ setup or configuration instructions. This includes API-key prompts, billing
 connection diagnostics and preview-access explanations. Use neutral temporary
 unavailability messages instead.
 
+English headings must use Cormorant Garamond and English body text must match
+Turnly's actual `lib/fonts.ts` sans definition, not an assumed substitute.
+Arabic keeps Cairo headings and IBM Plex Sans Arabic body text.
+Math equations and formulas in both languages must remain exactly as they are:
+preserve lesson-poster typography, formula cards, practice questions and
+KaTeX/math rendering when changing prose fonts.
+
 **Why:** The owner explicitly supplied these design goals and repeated the
 student-copy rule after reviewing screenshots that still exposed setup text.
+The owner separately specified that the English typography change must not
+change Arabic typography or any math fonts or rendering.
 
 **How to apply:** The owner supplied Turnly's detailed color, typography,
 component and motion specification directly, clearing the reference blocker.
