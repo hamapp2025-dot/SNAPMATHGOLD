@@ -9,15 +9,15 @@ owner explicitly replaced the earlier independently specified charcoal/gold
 palette with Turnly's actual palette. Do not invent substitute Turnly tokens.
 
 BoldVoice is the functionality and smoothness reference: a calm daily flow,
-one clear resume-lesson card, a short daily plan, clean horizontal progress bars,
+one leading Today's plan card with a clear Start/Continue action, clean horizontal progress bars,
 rounded lesson thumbnails, smooth transitions, haptics and fast uncluttered
 screens. Remove extra banners, metric cards, decorative pills and student-facing
 setup text. Use readable Arabic-first RTL typography with English secondary and
 poster-first video areas.
 
-The owner approved the English and Arabic Home look. Preserve that styling
-except for requested fixes to bottom clearance and proper rounded subject
-illustrations. Lesson media should show a poster, play action and duration
+Preserve the approved English and Arabic Home visual styling while adapting its
+hierarchy to the owner's requested daily-plan-led flow. Use one dominant action
+per screen, not competing resume and daily-plan heroes. Lesson media should show a poster, play action and duration
 before playback in a 16:9 area; stage labels must remain fully readable.
 All four lesson stages must fit simultaneously at 390pt in English and Arabic,
 without horizontal scrolling. Media status and duration chips must wrap rather
@@ -47,3 +47,11 @@ component and motion specification directly, clearing the reference blocker.
 Apply that supplied specification instead of asking again for another project's
 source. Keep dark mode as default and preserve light mode. Save EN/AR
 before/after evidence when implementing the approved design.
+
+The owner wants Turnly-style Settings → Appearance with Light / Dark / System
+(follow the phone), saved per device and applied instantly app-wide. Use Turnly's
+light palette with gold accents and navy text. Verify every screen in both
+appearances and languages, including math readability without changing math
+fonts or typesetting.
+
+**Why:** The owner explicitly requested the same appearance controls as Turnly.

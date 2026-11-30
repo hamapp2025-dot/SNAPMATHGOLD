@@ -43,6 +43,18 @@ Narration will be supplied later using the owner's ElevenLabs voice. Keep audio
 slots ready and flag lessons without narration; do not fake narration or imply
 that a silent lesson is narrated.
 
+The owner wants BoldVoice's full teaching method adapted to SnapMath:
+- An 8–12-question onboarding diagnostic across units and a personalized starting level.
+- A leading Today's plan card for 10–15 minutes: one short lesson, practice and review.
+- Meaningful 1–3-minute concept clips with chapter markers, immediately followed by 2–3 questions.
+- Typed or photographed student working checked step by step, with the first wrong step, explanation and hint/retry rather than just a final answer.
+- Scheduled review of missed questions and weak skills.
+- Skill mastery bars, an overall score, streaks, a weekly summary and an improvement moment.
+- A clean flow with one dominant action per screen, minimal clutter and smooth transitions.
+
+Keep Turnly's look, support EN/AR, preserve math rendering and provide bilingual
+screenshots as each part becomes usable. Appearance work comes first.
+
 Do not push, publish, or create release builds without the owner's confirmation.
 
 **Why:** The owner explicitly supplied and then revised these product
