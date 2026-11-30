@@ -8,6 +8,7 @@
   "scripts": {
     "eas-build-pre-install": "node scripts/prepare-eas-lockfile.cjs",
     "check:design": "node scripts/check-turnly-design.cjs && node scripts/check-owner-review.cjs",
+    "test:lesson-playback": "node --test scripts/test-lesson-playback.cjs",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
@@ -63,6 +64,7 @@
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "expo-symbols": "~1.0.8",
+    "expo-video": "~3.0.16",
     "expo-web-browser": "~15.0.11",
     "ffmpeg-static": "^5.3.0",
     "firebase": "^10.7.0",

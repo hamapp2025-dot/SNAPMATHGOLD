@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { TurnlyButton } from '../src/components/TurnlyUI';
 import { rememberLessonVisit } from '../src/utils/lessonResume';
 import { Ionicons } from '@expo/vector-icons';
-import { ResizeMode, Video } from 'expo-av';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, useRouter, useLocalSearchParams } from 'expo-router';
 import YoutubePlayer from 'react-native-youtube-iframe';
@@ -24,6 +23,7 @@ import { canOpenUnit } from '../src/subscriptions/subscriptionAccess';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { getLocalizedQuestionOption } from '../src/utils/questionOptions';
 import { withAlpha } from '../src/theme/colorUtils';
+import LessonVideoPlayer from '../src/media/LessonVideoPlayer';
 
 const { width: SW } = Dimensions.get('window');
 const WHITE = '#FFFFFF';
@@ -68,9 +68,6 @@ function LessonPlayerContent() {
   const [completed, setCompleted] = useState(false);
   const [xpEarned, setXpEarned] = useState(0);
   const celebrateAnim = useRef(new Animated.Value(0)).current;
-  const hostedVideoRef = useRef<Video | null>(null);
-  const hasAppliedInitialSeekRef = useRef(false);
-  const playbackHasStartedRef = useRef(false);
   const { addXP } = useXP();
   const { addEntry } = useScoreHistory();
   const { addBookmark, removeBookmark, isBookmarked } = useBookmarks();
@@ -117,28 +114,9 @@ function LessonPlayerContent() {
   }, [params.startAtSec]);
   const showSampleManimPreview = !lessonVideoSource && !lesson.videoId;
 
-  useEffect(() => {
-    hasAppliedInitialSeekRef.current = false;
-  }, [lesson.id, requestedStartSec]);
-
-  const seekHostedVideoToRequestedStart = useCallback(async () => {
-    if (!requestedStartSec || hasAppliedInitialSeekRef.current || !hostedVideoRef.current) return;
-    hasAppliedInitialSeekRef.current = true;
-    try {
-      await hostedVideoRef.current.setPositionAsync(requestedStartSec * 1000);
-    } catch {
-      hasAppliedInitialSeekRef.current = false;
-    }
-  }, [requestedStartSec]);
-
-  const handleHostedVideoLoad = useCallback(() => {
-    void seekHostedVideoToRequestedStart();
-  }, [seekHostedVideoToRequestedStart]);
-
   const bookmarked = isBookmarked(lesson.id);
 
   useEffect(() => {
-    playbackHasStartedRef.current = false;
     setVideoPlaying(false);
     setVideoStarted(false);
     setVideoError(null);
@@ -205,32 +183,19 @@ function LessonPlayerContent() {
       </View>
       <View style={s.videoPlayer}>
         {(lessonVideoSource && videoStarted && !videoError) ? (
-          <Video
+          <LessonVideoPlayer
+            key={`${lesson.id}-${requestedStartSec}`}
             testID="lesson-video"
-            ref={hostedVideoRef}
             source={lessonVideoSource}
             style={s.hostedVideo}
-            resizeMode={ResizeMode.CONTAIN}
             shouldPlay={videoPlaying}
-            isLooping={false}
-            useNativeControls
-            onLoad={handleHostedVideoLoad}
-            onPlaybackStatusUpdate={(status) => {
-              if ('isLoaded' in status && status.isLoaded) {
-                if (status.isPlaying) {
-                  playbackHasStartedRef.current = true;
-                  setVideoPlaying(true);
-                } else if (playbackHasStartedRef.current && !status.isBuffering) {
-                  setVideoPlaying(false);
-                }
-                if (status.didJustFinish) {
-                  playbackHasStartedRef.current = false;
-                  setVideoPlaying(false);
-                  setVideoStarted(false);
-                }
-              }
+            initialPositionSec={requestedStartSec}
+            onPlayingChange={setVideoPlaying}
+            onPlaybackEnd={() => {
+              setVideoPlaying(false);
+              setVideoStarted(false);
             }}
-            onError={() => {
+            onPlaybackError={() => {
               setVideoPlaying(false);
               setVideoError('media');
             }}
