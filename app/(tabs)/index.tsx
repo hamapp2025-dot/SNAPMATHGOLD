@@ -8,60 +8,43 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../src/theme/ThemeContext';
 import { useT } from '../../src/config/LanguageContext';
 import { TurnlyText } from '../../src/components/TurnlyText';
-import { GlassCard, MidnightHero, TurnlyButton, TurnlySkeleton } from '../../src/components/TurnlyUI';
+import { MidnightHero, TurnlyButton, TurnlySkeleton } from '../../src/components/TurnlyUI';
+import { ALL_UNITS } from '../../src/data/grade12';
 import { useScoreHistory } from '../../src/hooks/useScoreHistory';
-import { ALL_UNITS, findLessonById, type Grade12Lesson, type Grade12Unit } from '../../src/data/grade12';
 import { buildCompletedLessonIdSet, isLessonCompleted } from '../../src/utils/lessonProgress';
-import { readLastLessonVisit, type LessonResumePoint } from '../../src/utils/lessonResume';
+import { useLearning } from '../../src/learning/useLearning';
+import { CLIP_BY_ID } from '../../src/learning/catalog';
+import { LearningCard, LearningNotice, LearningProgress, LearningPrimaryAction } from '../../src/learning/LearningUI';
 
 export default function ForYouScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
   const { isAr } = useT();
   const insets = useSafeAreaInsets();
-  const { lessonHistory, isLoading } = useScoreHistory();
-  const [lastVisit, setLastVisit] = useState<LessonResumePoint | null>(null);
+  const learning = useLearning();
+  const { lessonHistory } = useScoreHistory();
   const [userName, setUserName] = useState('');
   const completed = useMemo(() => buildCompletedLessonIdSet(lessonHistory), [lessonHistory]);
   const unitRailRef = useRef<ScrollView>(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    readLastLessonVisit().then((point) => { if (active) setLastVisit(point); });
     AsyncStorage.getItem('@snapmath_name').then((name) => { if (active && name) setUserName(name.trim()); }).catch(() => {});
     return () => { active = false; };
   }, []));
 
-  const firstIncomplete = useMemo(() => {
-    for (const unit of ALL_UNITS) {
-      const lesson = unit.lessons.find((item) => !isLessonCompleted(completed, item));
-      if (lesson) return { unit, lesson };
-    }
-    return null;
-  }, [completed]);
-  const realLastLesson = lastVisit ? findLessonById(lastVisit.lessonId) : null;
-  const lastIsCompleted = !!realLastLesson && isLessonCompleted(completed, realLastLesson.lesson);
-  const target = realLastLesson && !lastIsCompleted
-    ? { unit: realLastLesson.unit, lesson: realLastLesson.lesson }
-    : firstIncomplete ?? (realLastLesson ? { unit: realLastLesson.unit, lesson: realLastLesson.lesson } : { unit: ALL_UNITS[0], lesson: ALL_UNITS[0].lessons[0] });
-  const isReview = !!realLastLesson && lastIsCompleted && !firstIncomplete;
-  const targetTitle = isAr ? target.unit.titleAr.replace(/^الوحدة\s+\d+\s*·\s*/, '') : target.unit.titleEn.replace(/^Unit\s+\d+\s*·\s*/, '');
-  const unitQuestionCount = target.unit.lessons.reduce((sum, lesson) => sum + lesson.practiceQ.length, 0);
-  const cta = isReview ? (isAr ? 'راجع الدرس' : 'Review lesson') : realLastLesson && !lastIsCompleted ? (isAr ? 'تابع الدرس' : 'Continue lesson') : (isAr ? 'ابدأ الدرس الأول' : 'Start first lesson');
+  const placementComplete = !!learning.state.placement?.completedAt;
+  const clip = learning.plan ? CLIP_BY_ID.get(learning.plan.clipId) : null;
+  const clipTitle = clip ? (isAr ? clip.titleAr : clip.titleEn) : '';
+  const planStarted = (learning.progress?.completedSteps ?? 0) > 0
+    || (learning.plan?.clipPositionSec ?? clip?.startSec ?? 0) > (clip?.startSec ?? 0) + 1;
 
-  const openLesson = useCallback((unit: Grade12Unit, lesson: Grade12Lesson) => {
-    router.push({ pathname: '/lesson-player', params: { unitId: unit.id, lessonId: lesson.id } });
-  }, [router]);
-
-  const lessonTitle = isAr ? target.lesson.titleAr : target.lesson.titleEn;
-
-  if (isLoading) {
+  if (learning.loading) {
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 14) + 14, paddingBottom: insets.bottom + 126 }]}>
           <TurnlySkeleton style={{ height: 64, width: '82%', borderRadius: 20 }} />
-          <TurnlySkeleton style={{ height: 232, borderRadius: 30 }} />
-          <TurnlySkeleton style={{ height: 170, borderRadius: 26 }} />
+          <TurnlySkeleton style={{ height: 270, borderRadius: 30 }} />
           <TurnlySkeleton style={{ height: 225, borderRadius: 24 }} />
         </ScrollView>
       </View>
@@ -93,62 +76,61 @@ export default function ForYouScreen() {
           </TurnlyButton>
         </View>
 
-        <MidnightHero style={styles.continueHero}>
-          <TurnlyText variant="kicker" style={styles.heroKicker}>{isAr ? 'تابع التعلّم' : 'PICK UP WHERE YOU LEFT OFF'}</TurnlyText>
-          <TurnlyText variant="heading" style={styles.heroTitle}>{targetTitle}</TurnlyText>
-          <TurnlyText style={styles.heroLesson} numberOfLines={2}>{lessonTitle}</TurnlyText>
-          <View style={[styles.heroMeta, isAr && styles.rtl]}>
-            <TurnlyText style={styles.heroMetaText}>
-              {isAr
-                ? `${target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length} من ${target.unit.lessons.length} دروس مكتملة`
-                : `${target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length} of ${target.unit.lessons.length} lessons complete`}
+        {learning.error ? (
+          <LearningCard>
+            <LearningNotice tone="danger">{isAr ? 'تعذر تحميل تقدمك المحفوظ. أعد المحاولة.' : 'Your saved learning progress could not be loaded. Try again.'}</LearningNotice>
+            <TurnlyButton variant="outline" label={isAr ? 'إعادة المحاولة' : 'Retry'} onPress={learning.retryLoad}>
+              <TurnlyText style={{ color: theme.text }}>{isAr ? 'إعادة المحاولة' : 'Retry'}</TurnlyText>
+            </TurnlyButton>
+          </LearningCard>
+        ) : (
+          <MidnightHero style={styles.continueHero}>
+            <TurnlyText variant="kicker" style={styles.heroKicker}>
+              {placementComplete ? (isAr ? 'خطة اليوم' : 'TODAY’S PLAN') : (isAr ? 'خطوتك الأولى' : 'YOUR FIRST STEP')}
             </TurnlyText>
-            <TurnlyText variant="number" style={[styles.heroPercent, { color: theme.goldText }]}>
-              {Math.round((target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length / Math.max(target.unit.lessons.length, 1)) * 100)}%
+            <TurnlyText variant="heading" style={styles.heroTitle}>
+              {placementComplete ? (isAr ? 'جلسة قصيرة، تقدّم ثابت' : 'A small session. Real progress.') : (isAr ? 'اكتشف مستواك' : 'Find your starting point')}
             </TurnlyText>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${Math.round((target.unit.lessons.filter((lesson) => isLessonCompleted(completed, lesson)).length / Math.max(target.unit.lessons.length, 1)) * 100)}%`, backgroundColor: theme.gold }]} />
-          </View>
-          <TurnlyButton
-            testID="home-continue"
-            label={cta}
-            onPress={() => openLesson(target.unit, target.lesson)}
-            style={styles.heroButton}
-          >
-            <TurnlyText style={styles.buttonText}>{cta}</TurnlyText>
-            <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={17} color="#0B1530" />
-          </TurnlyButton>
-        </MidnightHero>
-
-        <View style={[styles.sectionHeading, isAr && styles.rtl]}>
-          <View style={{ flex: 1 }}>
-            <TurnlyText variant="heading" style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'خطة اليوم' : "Today's short plan"}</TurnlyText>
-            <TurnlyText style={[styles.sectionSub, { color: theme.muted }]}>{isAr ? 'جلسة واحدة، ثم تدريب لتثبيت الفكرة.' : 'One lesson, then practice to make it stick.'}</TurnlyText>
-          </View>
-        </View>
-
-        <GlassCard style={styles.planCard}>
-          <PlanRow
-            number="01"
-            title={isAr ? 'أكمل الدرس التالي' : 'Continue the next lesson'}
-            detail={lessonTitle}
-            icon="book-outline"
-            color={theme}
-            isAr={isAr}
-            onPress={() => openLesson(target.unit, target.lesson)}
-          />
-          <View style={[styles.planDivider, { backgroundColor: theme.border }]} />
-          <PlanRow
-            number="02"
-            title={isAr ? 'تدرّب على الوحدة' : 'Practice this unit'}
-            detail={isAr ? `${unitQuestionCount} سؤالاً في الوحدة` : `${unitQuestionCount} questions in this unit`}
-            icon="create-outline"
-            color={theme}
-            isAr={isAr}
-            onPress={() => router.push({ pathname: '/practice-session', params: { unitId: target.unit.id } })}
-          />
-        </GlassCard>
+            <TurnlyText style={styles.heroLesson}>
+              {placementComplete
+                ? clipTitle || (isAr ? 'يجري إعداد خطة اليوم المحفوظة.' : 'Your saved daily plan is getting ready.')
+                : (isAr ? 'تقييم من 10 أسئلة يختار نقطة البداية المناسبة.' : 'A 10-question check finds the right place to begin.')}
+            </TurnlyText>
+            {placementComplete ? (
+              <>
+                <View style={[styles.heroMeta, isAr && styles.rtl]}>
+                  <TurnlyText style={styles.heroMetaText}>{isAr ? 'الدرس · تدريب · مراجعة' : 'Lesson · practice · review'}</TurnlyText>
+                  <TurnlyText variant="number" style={[styles.heroPercent, { color: theme.goldLight }]}>{isAr ? '10–15 دقيقة' : '10–15 min'}</TurnlyText>
+                </View>
+                <LearningProgress inverse value={((learning.progress?.completedSteps ?? 0) / 3) * 100} label={isAr
+                  ? `${learning.progress?.completedSteps ?? 0} من 3 خطوات`
+                  : `${learning.progress?.completedSteps ?? 0} of 3 steps`} />
+                <LearningPrimaryAction
+                  label={learning.progress?.complete
+                    ? (isAr ? 'راجع خطة اليوم' : 'Review today’s plan')
+                    : planStarted
+                      ? (isAr ? 'تابع خطة اليوم' : 'Continue today’s plan')
+                      : (isAr ? 'ابدأ خطة اليوم' : 'Start today’s plan')}
+                  icon={isAr ? 'arrow-back' : 'arrow-forward'}
+                  onPress={() => router.push({ pathname: '/daily-plan', params: { day: learning.today } })}
+                  disabled={!learning.plan}
+                />
+              </>
+            ) : (
+              <>
+                <View style={[styles.heroMeta, isAr && styles.rtl]}>
+                  <TurnlyText style={styles.heroMetaText}>{isAr ? 'تقييم قصير' : 'A quick level check'}</TurnlyText>
+                  <TurnlyText variant="number" style={[styles.heroPercent, { color: theme.goldLight }]}>{isAr ? '10 أسئلة' : '10 questions'}</TurnlyText>
+                </View>
+                <LearningPrimaryAction
+                  label={learning.state.placement ? (isAr ? 'أكمل التقييم' : 'Continue assessment') : (isAr ? 'ابدأ التقييم' : 'Start assessment')}
+                  icon={isAr ? 'arrow-back' : 'arrow-forward'}
+                  onPress={() => router.push('/placement')}
+                />
+              </>
+            )}
+          </MidnightHero>
+        )}
 
         <View style={[styles.sectionHeading, styles.unitsHeading, isAr && styles.rtl]}>
           <View style={{ flex: 1 }}>
@@ -206,23 +188,6 @@ export default function ForYouScreen() {
         </View>
       </ScrollView>
     </View>
-  );
-}
-
-function PlanRow({ number, title, detail, icon, color, isAr, onPress }: {
-  number: string; title: string; detail: string; icon: keyof typeof Ionicons.glyphMap; color: ReturnType<typeof useAppTheme>['theme']; isAr: boolean; onPress: () => void;
-}) {
-  return (
-    <TurnlyButton variant="ghost" label={title} onPress={onPress} style={styles.planRow} accessibilityHint={detail}>
-      <View style={[styles.planIcon, { backgroundColor: color.surfaceSoft, borderColor: color.border }]}>
-        <Ionicons name={icon} size={19} color={color.accent} />
-      </View>
-      <View style={{ flex: 1, alignItems: isAr ? 'flex-end' : 'flex-start' }}>
-        <TurnlyText style={[styles.planTitle, { color: color.text }, isAr && { textAlign: 'right' }]}>{title}</TurnlyText>
-        <TurnlyText style={[styles.planDetail, { color: color.muted }, isAr && { textAlign: 'right' }]} numberOfLines={1}>{detail}</TurnlyText>
-      </View>
-      <TurnlyText variant="number" style={[styles.planNumber, { color: color.accent }]}>{number}</TurnlyText>
-    </TurnlyButton>
   );
 }
 

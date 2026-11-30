@@ -555,6 +555,7 @@ const s = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#070A17',
+    overflow: 'hidden',
   },
   safe: {
     flex: 1,

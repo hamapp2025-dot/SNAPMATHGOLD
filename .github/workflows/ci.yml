@@ -46,5 +46,8 @@ jobs:
       - name: Run release preflight
         run: npm run release:preflight
 
+      - name: Verify lesson playback and learning progress
+        run: npm run test:learning
+
       - name: Validate landing page
         run: npm run check:landing

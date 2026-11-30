@@ -28,3 +28,22 @@ fonts or an interrupted launch animation.
 and record readiness with each capture. Do not hide DOM elements or disable the
 app's splash to obtain clean screenshots. Verify stalled animation completion
 cannot strand the actual app behind startup UI.
+
+Startup readiness does not prove that the intended destination screen loaded.
+
+**Why:** A fresh guest's root URL legitimately opened the intro flow after
+startup finished. A capture labelled as Home therefore showed intro content,
+not a stuck launch overlay.
+
+**How to apply:** Assert a destination-specific heading or control before
+labelling a screenshot. Use the intended public route; do not bypass sign-in,
+entitlements or startup UI to obtain the desired image.
+
+React Native video test IDs may not reach Expo Video's web DOM.
+
+**Why:** The actual HTML video played and resumed correctly, while a test waiting
+for the native-style test ID failed. That was a harness selector problem, not
+evidence of failed playback.
+
+**How to apply:** Inspect the rendered DOM and verify the real media element's
+advancing playhead. Keep native and web selector assumptions separate.

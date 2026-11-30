@@ -899,6 +899,7 @@ const s = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG,
+    overflow: 'hidden',
   },
   safe: {
     flex: 1,
@@ -1074,6 +1075,8 @@ const s = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
+    borderWidth: 0,
     height: '100%',
     color: TEXT,
     fontSize: 16,

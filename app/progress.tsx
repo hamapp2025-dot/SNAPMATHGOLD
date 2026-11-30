@@ -1,290 +1,246 @@
-import React, { useMemo } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { TurnlyText as Text } from '../src/components/TurnlyText';
-import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
-import { TurnlyEmptyState } from '../src/components/TurnlyUI';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
-import { useScoreHistory, ScoreEntry } from '../src/hooks/useScoreHistory';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
+import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
+import { TurnlyButton } from '../src/components/TurnlyUI';
+import { useLearning } from '../src/learning/useLearning';
+import { withAlpha } from '../src/theme/colorUtils';
+import { useScoreHistory, type ScoreEntry } from '../src/hooks/useScoreHistory';
 import { useXP } from '../src/hooks/useXP';
 import { ALL_UNITS } from '../src/data/grade12';
-import { stabilizeMixedMathText } from '../src/utils/bidi';
-import { withAlpha } from '../src/theme/colorUtils';
 import { buildCompletedLessonIdSet, countCompletedLessonsInUnit } from '../src/utils/lessonProgress';
+import { LearningCard, LearningHeader, LearningNotice, LearningPrimaryAction, LearningProgress, LearningScreen } from '../src/learning/LearningUI';
 
-const MUTED = '#B8BED6';
-const GREEN = '#2ED573';
-const RED = '#FF3B30';
-
-function scoreColor(n: number, accent: string) {
-  if (n >= 80) return GREEN;
-  if (n >= 60) return accent;
-  return RED;
-}
-
-function gradeLabel(n: number) {
-  if (n >= 90) return 'A';
-  if (n >= 75) return 'B';
-  if (n >= 60) return 'C';
-  if (n >= 50) return 'D';
-  return 'F';
-}
-
-function formatDate(iso: string, isAr: boolean) {
-  const d = new Date(iso);
-  return d.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', { month: 'short', day: 'numeric' });
-}
-
-function formatEntryMeta(entry: ScoreEntry, isAr: boolean) {
-  const date = formatDate(entry.date, isAr);
-  return isAr
-    ? `${entry.correct}/${entry.total} صحيحة · ${date} · +${entry.xpEarned} XP`
-    : `${entry.correct}/${entry.total} correct · ${date} · +${entry.xpEarned} XP`;
-}
-
-function ScoreRow({ entry, isAr, theme }: { entry: ScoreEntry; isAr: boolean; theme: any }) {
-  const pct = entry.score;
+function ScoreRow({ entry, isAr, theme }: { entry: ScoreEntry; isAr: boolean; theme: ReturnType<typeof useAppTheme>['theme'] }) {
   return (
-    <View style={[r.row, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && r.rowRtl]}>
-      <View style={[r.typeIcon, { backgroundColor: pct >= 75 ? 'rgba(46,213,115,0.15)' : withAlpha(theme.accent, 0.12) }]}>
-        <Ionicons
-          name={entry.type === 'exam' ? 'school-outline' : entry.type === 'lesson' ? 'book-outline' : 'checkmark-circle-outline'}
-          size={18}
-          color={pct >= 75 ? GREEN : theme.accent}
-        />
-      </View>
+    <View style={[styles.legacyRow, { borderColor: theme.border, backgroundColor: theme.surface }, isAr && styles.rowRtl]}>
       <View style={{ flex: 1 }}>
-        <Text
-          style={[
-            r.title,
-            { color: theme.text },
-            isAr ? r.textRtlFlow : r.textLtrFlow,
-            isAr && r.textRtl,
-          ]}
-          numberOfLines={1}>
-          {stabilizeMixedMathText(isAr ? entry.titleAr : entry.titleEn, isAr)}
-        </Text>
-        <Text
-          style={[
-            r.sub,
-            { color: theme.muted },
-            isAr ? r.textRtlFlow : r.textLtrFlow,
-            isAr && r.textRtl,
-          ]}>
-          {stabilizeMixedMathText(formatEntryMeta(entry, isAr), isAr)}
+        <Text style={[styles.legacyTitle, { color: theme.text }, isAr && styles.rtl]} numberOfLines={1}>{isAr ? entry.titleAr : entry.titleEn}</Text>
+        <Text style={[styles.legacyMeta, { color: theme.muted }, isAr && styles.rtl]}>
+          {isAr ? `${entry.correct}/${entry.total} صحيحة · +${entry.xpEarned} XP` : `${entry.correct}/${entry.total} correct · +${entry.xpEarned} XP`}
         </Text>
       </View>
-      <View style={[r.grade, { backgroundColor: withAlpha(scoreColor(pct, theme.accent), 0.13), borderColor: withAlpha(scoreColor(pct, theme.accent), 0.33) }]}>
-        <Text style={[r.gradeText, { color: scoreColor(pct, theme.accent) }]}>{gradeLabel(pct)}</Text>
-      </View>
+      <Text style={[styles.legacyScore, { color: theme.accent }]}>{entry.score}%</Text>
     </View>
   );
 }
-
-const r = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1, padding: 12, marginBottom: 8 },
-  rowRtl: { flexDirection: 'row-reverse' },
-  typeIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 2 },
-  sub: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
-  grade: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  gradeText: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  textRtl: { textAlign: 'right' },
-  textRtlFlow: { writingDirection: 'rtl' },
-  textLtrFlow: { writingDirection: 'ltr' },
-});
 
 export default function ProgressScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
   const { isAr } = useT();
-  const { history, bestScore, avgScore, examHistory, lessonHistory, clearHistory } = useScoreHistory();
+  const learning = useLearning();
+  const { history, clearHistory } = useScoreHistory();
   const { totalXP, level, xpProgress } = useXP();
+  const [showEarlier, setShowEarlier] = useState(false);
 
-  const handleClearHistory = () => {
+  const unitProgress = useMemo(() => {
+    const completed = buildCompletedLessonIdSet(history);
+    return ALL_UNITS.map(unit => ({
+      id: unit.id,
+      title: isAr ? unit.titleAr.replace(/^الوحدة \d+ · /, '') : unit.titleEn.replace(/^Unit \d+ · /, ''),
+      done: countCompletedLessonsInUnit(completed, unit),
+      total: unit.lessons.length,
+    }));
+  }, [history, isAr]);
+
+  const clearLegacyHistory = () => {
     Alert.alert(
-      isAr ? 'مسح سجل التقدم؟' : 'Clear progress history?',
-      isAr
-        ? 'سيتم حذف نتائج الاختبارات وإكمال الدروس المحفوظة على هذا الجهاز. لا يمكن التراجع عن هذا الإجراء.'
-        : 'This removes saved exam results and lesson completions on this device. This action cannot be undone.',
+      isAr ? 'مسح النشاط السابق؟' : 'Clear earlier activity?',
+      isAr ? 'سيُحذف سجل النتائج القديم. لا يمكن التراجع.' : 'This removes the earlier score history. This cannot be undone.',
       [
         { text: isAr ? 'إلغاء' : 'Cancel', style: 'cancel' },
-        {
-          text: isAr ? 'مسح' : 'Clear',
-          style: 'destructive',
-          onPress: () => void clearHistory(),
-        },
+        { text: isAr ? 'مسح' : 'Clear', style: 'destructive', onPress: () => void clearHistory() },
       ],
     );
   };
 
-  // Unit completion data — based on lessons that appear in history
-  const unitProgress = useMemo(() => {
-    const completedLessonIds = buildCompletedLessonIdSet(history);
-    return ALL_UNITS.map((u) => {
-      const done = countCompletedLessonsInUnit(completedLessonIds, u);
-      return {
-        id: u.id,
-        titleEn: u.titleEn.replace(/^Unit \d+ · /, ''),
-        titleAr: u.titleAr.replace(/^الوحدة \d+ · /, ''),
-        done,
-        total: u.lessons.length,
-        pct: u.lessons.length ? Math.round((done / u.lessons.length) * 100) : 0,
-      };
-    });
-  }, [history]);
-  const xpProgressPct = Math.round(xpProgress * 100);
-  const bannerStats = [
-    { icon: 'star', val: `${totalXP} XP`, label: isAr ? 'مجموع النقاط' : 'Total XP' },
-    { icon: 'ribbon', val: isAr ? String(level) : `Lv ${level}`, label: isAr ? 'المستوى' : 'Level' },
-    { icon: 'trophy', val: `${bestScore}%`, label: isAr ? 'أفضل نتيجة' : 'Best Score' },
-    { icon: 'analytics', val: `${avgScore}%`, label: isAr ? 'المتوسط' : 'Avg Score' },
-  ];
-  const xpProgressLabel = isAr ? `${xpProgressPct}% نحو المستوى التالي` : `${xpProgressPct}% to next level`;
-
   return (
-    <ScrollView style={[s.root, { backgroundColor: theme.bg }]} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={[s.header, isAr && s.headerRtl]}>
-        <TouchableOpacity onPress={() => router.back()} style={[s.iconBtn, { backgroundColor: theme.surface }]}>
-          <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.text} />
-        </TouchableOpacity>
-        <Text variant="heading" style={[s.headerTitle, { color: theme.text }]}>{isAr ? 'تقدمي' : 'My Progress'}</Text>
-        <TouchableOpacity onPress={handleClearHistory} style={[s.iconBtn, { backgroundColor: theme.surface }]} activeOpacity={0.7}>
-          <Ionicons name="trash-outline" size={18} color={theme.muted} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Top stats banner */}
-        <LinearGradient colors={theme.primaryGradient} style={s.banner}>
-        <View style={[s.bannerGrid, isAr && s.bannerGridRtl]}>
-          {bannerStats.map((st) => (
-            <View key={st.label} style={s.bannerStat}>
-              <Ionicons name={st.icon as any} size={18} color={theme.primaryInk} />
-              <Text
-                style={[
-                  s.bannerVal,
-                  { color: theme.primaryInk },
-                  isAr ? s.textRtlFlow : s.textLtrFlow,
-                ]}>
-                {stabilizeMixedMathText(st.val, isAr)}
-              </Text>
-              <Text
-                style={[
-                  s.bannerLabel,
-                  { color: withAlpha(theme.primaryInk, 0.7) },
-                  isAr ? s.textRtlFlow : s.textLtrFlow,
-                ]}>
-                {stabilizeMixedMathText(st.label, isAr)}
-              </Text>
-            </View>
-          ))}
-        </View>
-        {/* XP progress bar */}
-        <View style={[s.xpTrack, { backgroundColor: withAlpha(theme.primaryInk, 0.18) }]}>
-          <View style={[s.xpFill, { width: `${xpProgressPct}%`, backgroundColor: withAlpha(theme.primaryInk, 0.88) }]} />
-        </View>
-        <Text
-          style={[
-            s.xpLabel,
-            { color: withAlpha(theme.primaryInk, 0.74) },
-            isAr ? s.textRtlFlow : s.textLtrFlow,
-          ]}>
-          {stabilizeMixedMathText(xpProgressLabel, isAr)}
-        </Text>
-      </LinearGradient>
-
-      {/* Unit completion */}
-      <Text style={[s.sectionTitle, { color: theme.muted }, isAr && s.sectionTitleRtl]}>{isAr ? 'إتمام الوحدات' : 'UNIT COMPLETION'}</Text>
-      <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        {unitProgress.map((u, i) => (
-          <View key={u.id} style={[s.unitRow, isAr && s.unitRowRtl, i > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
-            <Text
-              style={[
-                s.unitName,
-                { color: theme.text, flex: 1 },
-                isAr ? s.textRtlFlow : s.textLtrFlow,
-                isAr && s.textRtl,
-              ]}
-              numberOfLines={1}>
-              {stabilizeMixedMathText(isAr ? u.titleAr : u.titleEn, isAr)}
-            </Text>
-            <View style={s.unitBarWrap}>
-              <View style={[s.unitBarTrack, { backgroundColor: theme.surfaceSoft }]}>
-                <View style={[s.unitBarFill, { width: `${u.pct}%`, backgroundColor: theme.accent }]} />
-              </View>
-              <Text
-                style={[
-                  s.unitPct,
-                  { color: u.pct > 0 ? theme.accent : theme.muted },
-                  isAr ? s.textRtlFlow : s.textLtrFlow,
-                ]}>
-                {stabilizeMixedMathText(`${u.pct}%`, isAr)}
-              </Text>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      {/* Score history */}
-      <Text style={[s.sectionTitle, { color: theme.muted }, isAr && s.sectionTitleRtl]}>{isAr ? 'سجل الاختبارات' : 'SCORE HISTORY'}</Text>
-      {history.length === 0 ? (
-        <TurnlyEmptyState
-          icon="document-outline"
-          title={isAr ? 'لا توجد نتائج بعد' : 'No results yet'}
-          detail={isAr ? 'أكمل درساً أو اختباراً لعرض تقدمك هنا.' : 'Complete a lesson or exam to see your progress here.'}
-        />
+    <LearningScreen>
+      <LearningHeader title={isAr ? 'تقدمي' : 'My progress'} onBack={() => router.back()} />
+      {learning.loading ? (
+        <>
+          <View style={[styles.skeleton, { backgroundColor: theme.surface }]} />
+          <View style={[styles.skeleton, { backgroundColor: theme.surface }]} />
+        </>
+      ) : learning.error ? (
+        <LearningCard>
+          <LearningNotice tone="danger">{isAr ? 'تعذر تحميل تقدم التعلم المحفوظ.' : 'Saved learning progress could not be loaded.'}</LearningNotice>
+          <LearningPrimaryAction label={isAr ? 'إعادة المحاولة' : 'Retry'} onPress={learning.retryLoad} icon="refresh-outline" />
+        </LearningCard>
       ) : (
         <>
-          {history.map((entry) => (
-            <ScoreRow key={entry.id} entry={entry} isAr={isAr} theme={theme} />
-          ))}
+          <LearningCard style={styles.summaryCard}>
+            <View style={[styles.summaryTop, isAr && styles.rowRtl]}>
+              <View style={[styles.scoreMark, { backgroundColor: theme.accentSurface }]}>
+                <Ionicons name="trending-up-outline" size={20} color={theme.accent} />
+              </View>
+              <View style={styles.scoreBlock}>
+                <Text style={[styles.eyebrow, { color: theme.muted }]}>{isAr ? 'إتقان المهارات المقاسة' : 'ASSESSED SKILL MASTERY'}</Text>
+                <View style={[styles.scoreLine, isAr && styles.rowRtl]}>
+                  <Text style={[styles.bigScore, { color: theme.text }]}>
+                    {learning.summary.score === null ? '—' : `${learning.summary.score}%`}
+                  </Text>
+                  <Text style={[styles.coverage, { color: theme.muted }]}>
+                    {isAr
+                      ? `${learning.summary.assessedSkills} من ${learning.summary.totalSkills} مهارة`
+                      : `${learning.summary.assessedSkills} of ${learning.summary.totalSkills} skills`}
+                  </Text>
+                </View>
+              </View>
+            </View>
+            {learning.summary.score === null ? (
+              <Text style={[styles.explainer, { color: theme.muted }, isAr && styles.rtl]}>
+                {isAr ? 'أكمل تقييماً أو تدريباً لتظهر المهارات التي جرى قياسها.' : 'Complete an assessment or practice to see measured skills here.'}
+              </Text>
+            ) : null}
+            {learning.summary.improvement !== null && learning.summary.improvement > 0 ? (
+              <View style={[styles.improvement, { backgroundColor: withAlpha(theme.success, 0.12) }]}>
+                <Ionicons name="arrow-up" size={15} color={theme.success} />
+                <Text style={{ color: theme.success, fontSize: 13 }}>
+                  {isAr ? `تحسن ${learning.summary.improvement} نقطة مئوية` : `Up ${learning.summary.improvement} percentage points`}
+                </Text>
+              </View>
+            ) : null}
+          </LearningCard>
+
+          <View style={[styles.metricRow, isAr && styles.rowRtl]}>
+            <LearningCard style={styles.metricCard}>
+              <Ionicons name="flame-outline" size={19} color={theme.accent} />
+              <Text style={[styles.metricValue, { color: theme.text }]}>{learning.summary.streak}</Text>
+              <Text style={[styles.metricLabel, { color: theme.muted }]}>{isAr ? 'أيام متتالية' : 'day streak'}</Text>
+            </LearningCard>
+            <LearningCard style={styles.metricCard}>
+              <Ionicons name="checkmark-done-outline" size={19} color={theme.accent} />
+              <Text style={[styles.metricValue, { color: theme.text }]}>{learning.summary.weeklyQuestions}</Text>
+              <Text style={[styles.metricLabel, { color: theme.muted }]}>{isAr ? 'سؤال هذا الأسبوع' : 'questions this week'}</Text>
+            </LearningCard>
+          </View>
+
+          <LearningCard style={styles.weekCard}>
+            <View style={[styles.weekHeading, isAr && styles.rowRtl]}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'هذا الأسبوع' : 'This week'}</Text>
+              <Text style={[styles.weekMeta, { color: theme.muted }]}>{isAr ? `${learning.summary.weeklyActiveDays} أيام نشطة` : `${learning.summary.weeklyActiveDays} active days`}</Text>
+            </View>
+            <LearningProgress
+              value={learning.summary.weeklyQuestions ? learning.summary.weeklyCorrect / learning.summary.weeklyQuestions * 100 : 0}
+              label={learning.summary.weeklyQuestions
+                ? (isAr ? `${learning.summary.weeklyCorrect} من ${learning.summary.weeklyQuestions} صحيحة` : `${learning.summary.weeklyCorrect} of ${learning.summary.weeklyQuestions} correct`)
+                : (isAr ? 'لا توجد إجابات مسجلة هذا الأسبوع' : 'No answers recorded this week')}
+            />
+          </LearningCard>
+
+          <View style={[styles.sectionHeading, isAr && styles.rowRtl]}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'إتقان المهارات' : 'Skill mastery'}</Text>
+            <Text style={[styles.sectionMeta, { color: theme.muted }]}>{isAr ? 'يتغير مع التدريب' : 'Grows with practice'}</Text>
+          </View>
+          <LearningCard style={styles.masteryCard}>
+            {learning.summary.mastery.map((skill, index) => (
+              <View key={skill.id} style={[styles.masteryRow, index > 0 && { borderTopColor: theme.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
+                <View style={[styles.masteryHeading, isAr && styles.rowRtl]}>
+                  <Text style={[styles.skillName, { color: theme.text }, isAr && styles.rtl]} numberOfLines={2}>{isAr ? skill.titleAr : skill.titleEn}</Text>
+                  <Text style={[styles.skillScore, { color: skill.score === null ? theme.muted : theme.accent }]}>
+                    {skill.score === null ? (isAr ? 'لم تُقَس بعد' : 'Not assessed') : `${skill.score}%`}
+                  </Text>
+                </View>
+                <View style={[styles.bar, { backgroundColor: theme.surfaceSoft }]}>
+                  {skill.score !== null ? <View style={[styles.barFill, { width: `${skill.score}%`, backgroundColor: theme.gold }]} /> : null}
+                </View>
+              </View>
+            ))}
+          </LearningCard>
         </>
       )}
 
-      <View style={{ height: 40 }} />
-    </ScrollView>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showEarlier }}
+        onPress={() => setShowEarlier(value => !value)}
+        style={[styles.earlierToggle, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+        <Text style={[styles.earlierTitle, { color: theme.text }]}>{isAr ? 'النشاط السابق' : 'Earlier activity'}</Text>
+        <Ionicons name={showEarlier ? 'chevron-up' : 'chevron-down'} size={18} color={theme.muted} />
+      </TouchableOpacity>
+      {showEarlier ? (
+        <View style={styles.earlierContent}>
+          <LearningCard style={styles.legacySummary}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'النقاط القديمة' : 'Legacy XP'}</Text>
+            <View style={[styles.legacyXpRow, isAr && styles.rowRtl]}>
+              <Text style={[styles.metricValue, { color: theme.text }]}>{totalXP} XP</Text>
+              <Text style={[styles.legacyMeta, { color: theme.muted }]}>{isAr ? `المستوى ${level}` : `Level ${level}`}</Text>
+            </View>
+            <View style={[styles.bar, { backgroundColor: theme.surfaceSoft }]}>
+              <View style={[styles.barFill, { width: `${Math.round(xpProgress * 100)}%`, backgroundColor: theme.gold }]} />
+            </View>
+          </LearningCard>
+          <Text style={[styles.sectionTitle, { color: theme.muted }]}>{isAr ? 'إكمال الوحدات' : 'UNIT COMPLETION'}</Text>
+          <LearningCard style={styles.legacySummary}>
+            {unitProgress.map(unit => (
+              <View key={unit.id} style={styles.unitRow}>
+                <Text style={[styles.skillName, { color: theme.text }, isAr && styles.rtl]}>{unit.title}</Text>
+                <Text style={[styles.legacyMeta, { color: theme.muted }]}>{unit.done}/{unit.total}</Text>
+              </View>
+            ))}
+          </LearningCard>
+          <Text style={[styles.sectionTitle, { color: theme.muted }]}>{isAr ? 'سجل النتائج القديم' : 'EARLIER SCORES'}</Text>
+          {history.length ? history.slice(0, 8).map(entry => <ScoreRow key={entry.id} entry={entry} isAr={isAr} theme={theme} />) : (
+            <Text style={[styles.legacyMeta, { color: theme.muted }]}>{isAr ? 'لا توجد نتائج قديمة.' : 'No earlier results.'}</Text>
+          )}
+          {history.length ? (
+            <TurnlyButton variant="outline" label={isAr ? 'مسح سجل النتائج القديم' : 'Clear earlier score history'} onPress={clearLegacyHistory} style={styles.clearButton}>
+              <Text style={{ color: theme.text }}>{isAr ? 'مسح سجل النتائج القديم' : 'Clear earlier score history'}</Text>
+            </TurnlyButton>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={{ height: 20 }} />
+    </LearningScreen>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 40 },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'ios' ? 58 : 36, paddingBottom: 14,
-  },
-  headerRtl: { flexDirection: 'row-reverse' },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 20, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-
-  banner: { borderRadius: 22, padding: 18, marginBottom: 20 },
-  bannerGrid: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 14 },
-  bannerGridRtl: { flexDirection: 'row-reverse' },
-  bannerStat: { alignItems: 'center', gap: 3 },
-  bannerVal: { fontSize: 16, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  bannerLabel: { fontSize: 11, fontFamily: 'Amiri_400Regular' },
-  xpTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.15)', overflow: 'hidden', marginBottom: 6 },
-  xpFill: { height: 6, borderRadius: 3, backgroundColor: 'rgba(27,29,48,0.5)' },
-  xpLabel: { color: 'rgba(27,29,48,0.65)', fontSize: 12, fontFamily: 'Amiri_400Regular', textAlign: 'center' },
-
-  sectionTitle: { fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold', letterSpacing: 0.6, marginBottom: 10, marginTop: 4 },
-  sectionTitleRtl: { textAlign: 'right', letterSpacing: 0 },
-  card: { borderRadius: 16, borderWidth: 1, overflow: 'hidden', marginBottom: 20 },
-  unitRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14 },
-  unitRowRtl: { flexDirection: 'row-reverse' },
-  unitName: { fontSize: 13, fontFamily: 'Amiri_400Regular' },
-  unitBarWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, width: 120 },
-  unitBarTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
-  unitBarFill: { height: 6, borderRadius: 3 },
-  unitPct: { fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold', width: 32, textAlign: 'right' },
-
-  emptyCard: { borderRadius: 16, borderWidth: 1, padding: 28, alignItems: 'center', marginBottom: 20 },
-  emptyText: { fontSize: 14, fontFamily: 'Amiri_400Regular', textAlign: 'center', lineHeight: 22 },
-  textRtl: { textAlign: 'right' },
-  textRtlFlow: { writingDirection: 'rtl' },
-  textLtrFlow: { writingDirection: 'ltr' },
+const styles = StyleSheet.create({
+  skeleton: { height: 220, borderRadius: 22, opacity: 0.55 },
+  summaryCard: { gap: 14 },
+  summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  scoreMark: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  scoreBlock: { flex: 1, gap: 3 },
+  eyebrow: { fontSize: 11, letterSpacing: 0.5 },
+  scoreLine: { flexDirection: 'row', alignItems: 'baseline', gap: 9, flexWrap: 'wrap' },
+  bigScore: { fontSize: 31, fontFamily: 'Amiri_700Bold' },
+  coverage: { fontSize: 13 },
+  explainer: { fontSize: 13, lineHeight: 21 },
+  improvement: { alignSelf: 'flex-start', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', gap: 5, alignItems: 'center' },
+  metricRow: { flexDirection: 'row', gap: 10 },
+  metricCard: { flex: 1, minHeight: 114, justifyContent: 'center', alignItems: 'flex-start', gap: 4, padding: 14 },
+  metricValue: { fontSize: 24, fontFamily: 'Amiri_700Bold' },
+  metricLabel: { fontSize: 12 },
+  weekCard: { gap: 12 },
+  weekHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { fontSize: 16, fontFamily: 'Amiri_700Bold' },
+  weekMeta: { fontSize: 12 },
+  sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
+  sectionMeta: { fontSize: 12 },
+  masteryCard: { paddingVertical: 4, gap: 0 },
+  masteryRow: { paddingVertical: 13, gap: 8 },
+  masteryHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  skillName: { flex: 1, fontSize: 14, fontFamily: 'Amiri_700Bold' },
+  skillScore: { fontSize: 13, fontFamily: 'Amiri_700Bold' },
+  bar: { height: 6, borderRadius: 99, overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 99 },
+  earlierToggle: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, minHeight: 52, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  earlierTitle: { fontSize: 15, fontFamily: 'Amiri_700Bold' },
+  earlierContent: { gap: 10 },
+  legacySummary: { gap: 10 },
+  legacyXpRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  unitRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7 },
+  legacyRow: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowRtl: { flexDirection: 'row-reverse' },
+  legacyTitle: { fontSize: 14, fontFamily: 'Amiri_700Bold' },
+  legacyMeta: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
+  legacyScore: { fontSize: 14, fontFamily: 'Amiri_700Bold' },
+  clearButton: { marginTop: 2 },
+  rtl: { textAlign: 'right', writingDirection: 'rtl' },
 });

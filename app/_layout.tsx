@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -100,10 +100,11 @@ function RootLayoutInner() {
     };
   }, []);
 
+  const baseNavigationTheme = theme.id === 'light' ? DefaultTheme : DarkTheme;
   const navTheme = {
-    ...DarkTheme,
+    ...baseNavigationTheme,
     colors: {
-      ...DarkTheme.colors,
+      ...baseNavigationTheme.colors,
       background: theme.bg,
       card: theme.surface,
       text: theme.text,
@@ -131,6 +132,9 @@ function RootLayoutInner() {
               <Stack.Screen name="index" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="intro" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="placement" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="daily-plan" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="check-work" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="auth" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
@@ -284,24 +288,25 @@ function LaunchOverlay({ onDone }: { onDone: () => void }) {
 }
 
 function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const { theme } = useAppTheme();
+  const { theme, appearanceReady } = useAppTheme();
+  const ready = fontsLoaded && appearanceReady;
   const [showLaunchOverlay, setShowLaunchOverlay] = useState(true);
   const dismissLaunchOverlay = useCallback(() => setShowLaunchOverlay(false), []);
 
   useEffect(() => {
-    if (!fontsLoaded) return;
+    if (!ready) return;
     SplashScreen.hideAsync().catch(() => {});
-  }, [fontsLoaded]);
+  }, [ready]);
 
   useEffect(() => {
-    if (!fontsLoaded || !showLaunchOverlay) return;
+    if (!ready || !showLaunchOverlay) return;
     // Animation completion can be interrupted; it must never strand the app
     // behind a launch overlay, including when animation frames are suspended.
     const deadline = setTimeout(dismissLaunchOverlay, 2400);
     return () => clearTimeout(deadline);
-  }, [fontsLoaded, showLaunchOverlay, dismissLaunchOverlay]);
+  }, [ready, showLaunchOverlay, dismissLaunchOverlay]);
 
-  if (!fontsLoaded) {
+  if (!ready) {
     return (
       <View testID="app-font-loading" style={[styles.fontLoading, { backgroundColor: theme.bg }]}>
         <SnapMathLogo size={88} showLabel={false} />

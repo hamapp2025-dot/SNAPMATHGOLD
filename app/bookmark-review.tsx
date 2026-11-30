@@ -265,11 +265,14 @@ export default function BookmarkReviewScreen() {
       {/* Header */}
       <LinearGradient colors={theme.primaryGradient} style={s.header}>
         <View style={[s.headerRow, isAr && s.headerRowRtl]}>
-          <TouchableOpacity onPress={() => router.back()} style={s.iconBtn} activeOpacity={0.8}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={[s.iconBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+            activeOpacity={0.8}>
             <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.primaryInk} />
           </TouchableOpacity>
           <View style={s.progressWrap}>
-            <View style={s.progressTrack}>
+            <View style={[s.progressTrack, { backgroundColor: theme.surfaceSoft }]}>
               <View style={[s.progressFill, { backgroundColor: theme.primaryInk, width: `${(current / questions.length) * 100}%` }]} />
             </View>
             <Text
@@ -281,7 +284,7 @@ export default function BookmarkReviewScreen() {
               {stabilizeMixedMathText(questionProgressText, isAr)}
             </Text>
           </View>
-          <View style={s.iconBtn} />
+          <View style={[s.iconBtn, { backgroundColor: theme.surface, borderColor: theme.border }]} />
         </View>
       </LinearGradient>
 
@@ -409,9 +412,9 @@ const s = StyleSheet.create({
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerRowRtl: { flexDirection: 'row-reverse' },
-  iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.12)', alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   progressWrap: { flex: 1, alignItems: 'center', gap: 5 },
-  progressTrack: { width: '100%', height: 6, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 3, overflow: 'hidden' },
+  progressTrack: { width: '100%', height: 6, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
   progressLabel: { color: 'rgba(27,29,48,0.7)', fontSize: 12, fontFamily: 'Amiri_700Bold', fontWeight: '700' },
 

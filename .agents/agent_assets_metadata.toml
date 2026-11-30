@@ -378,3 +378,59 @@ mtime_ms = 1796007019438
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/39d34d8b-7d71-42cc-bf22-bfc4177529dd/f0e8dc80-97d9-431b-b5a6-a2cc722281e2"
 storage_version_token = "1796007298276462"
 content_type = "image/png"
+
+[[outputs]]
+id = "Udr4Kky8WkQ8VYI2_gCDS"
+uri = "file://generated-artifacts/snapmath-appearance/gallery.html"
+type = "html"
+title = "SnapMath appearance gallery — EN/AR, Light/Dark"
+description = "128 captures across 32 routed views, with lower-page screenshots. Includes actual Premium gates; native-only behavior remains unverified."
+logical_id = "c42b9cab-5a5d-4278-82e8-b697b40e9c8e"
+content_hash = "sha256:f3a34ac5d8a1dde12621ad96ef05f841c5f5e174d05477ea757561eee904b060"
+size = 14789013
+mtime_ms = 1796049204575
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/c42b9cab-5a5d-4278-82e8-b697b40e9c8e/bd934053-3d1a-46f7-a9cd-6ead76765906"
+storage_version_token = "1796049290727507"
+content_type = "text/html"
+
+[[outputs]]
+id = "jqAoJUMEzmcRIbT7axZz8"
+uri = "file://generated-artifacts/snapmath-learning/gallery.html"
+type = "html"
+title = "SnapMath learning gallery — EN/AR, Light/Dark"
+description = "76 screenshots with connected-flow checks. Synthetic guest QA; native features and live Premium AI were not verified."
+logical_id = "2ee9287b-fe42-45a6-b1cf-0e96ac93131d"
+content_hash = "sha256:80bbc1ef871ac77c20117665d32daddbefe8f115fa23166ec1e530c56dfeae26"
+size = 2494374
+mtime_ms = 1796052735835
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/2ee9287b-fe42-45a6-b1cf-0e96ac93131d/26753f5d-8b00-42fb-bfa0-8782380e203f"
+storage_version_token = "1796052905591217"
+content_type = "text/html"
+
+[[outputs]]
+id = "Bk2Rse6rWtGaidP_kMCo6"
+uri = "file://generated-artifacts/snapmath-learning/en-dark-home-todays-plan.jpg"
+type = "image"
+title = "Today’s plan — English, Dark"
+description = "Updated Home with one primary action, daily-plan progress and rounded unit thumbnails."
+logical_id = "5b626d31-dc92-44ae-9f08-b5068e50c855"
+content_hash = "sha256:eb96e709d93a56d67fca5800534504e44fb8d20e56d45e18beed7b980562c31b"
+size = 37201
+mtime_ms = 1796052735647
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/5b626d31-dc92-44ae-9f08-b5068e50c855/75775fd1-55e8-4f8a-a32f-a1a152782b69"
+storage_version_token = "1796052906127332"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "f5JA52YBm2rqkrzi9TTrs"
+uri = "file://generated-artifacts/snapmath-learning/ar-dark-home-todays-plan.jpg"
+type = "image"
+title = "خطة اليوم — العربية، الوضع الداكن"
+description = "Arabic Home with the same Turnly styling and RTL layout."
+logical_id = "76fcbefc-60c7-40b8-be39-a94421c018fb"
+content_hash = "sha256:28eea6576421acb01ac4d2b9b90cfcdb97405612fc868d79697a5c32feadffed"
+size = 33910
+mtime_ms = 1796052735099
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/76fcbefc-60c7-40b8-be39-a94421c018fb/d7235bf6-e046-4d6c-8f32-87b726a76b31"
+storage_version_token = "1796052906670131"
+content_type = "image/jpeg"

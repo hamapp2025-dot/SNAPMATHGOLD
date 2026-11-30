@@ -92,7 +92,7 @@ export function TurnlyButton({ variant = 'primary', small, label, children, onPr
       <AnimatedPressable
         {...props}
         disabled={disabled}
-        accessibilityRole="button"
+        accessibilityRole={props.accessibilityRole ?? 'button'}
         accessibilityLabel={label}
         onHoverIn={(event) => { setHovered(true); onHoverIn?.(event); }}
         onHoverOut={(event) => { setHovered(false); onHoverOut?.(event); }}

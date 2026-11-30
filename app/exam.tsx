@@ -25,6 +25,8 @@ import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { getLocalizedQuestionOption } from '../src/utils/questionOptions';
 import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
+import { useLearning } from '../src/learning/useLearning';
+import { findLearningQuestion } from '../src/learning/catalog';
 
 const { width: SW } = Dimensions.get('window');
 const WHITE = '#FFFFFF';
@@ -55,6 +57,10 @@ export default function ExamScreen() {
 }
 
 function ExamContent() {
+  const learning = useLearning();
+  const savingAnswer = useRef(false);
+  const [savingLearning, setSavingLearning] = useState(false);
+  const [learningSaveFailed, setLearningSaveFailed] = useState(false);
   const { examId } = useLocalSearchParams<{ examId?: string }>();
   const router = useRouter();
   const { theme } = useAppTheme();
@@ -169,8 +175,17 @@ function ExamContent() {
 
   const timeWarning = secondsLeft <= 120;
 
-  const selectAnswer = (ai: number) => {
-    if (selectedNow !== null) return;
+  const selectAnswer = async (ai: number) => {
+    if (selectedNow !== null || savingAnswer.current) return;
+    const target = findLearningQuestion(questions[current]);
+    if (!target) { setLearningSaveFailed(true); return; }
+    savingAnswer.current = true;
+    setSavingLearning(true);
+    const saved = await learning.recordPractice(target.id, ai, `exam:${examId}:${sessionSeed}:${current}:${target.id}`);
+    savingAnswer.current = false;
+    setSavingLearning(false);
+    setLearningSaveFailed(!saved);
+    if (!saved) return;
     setSelectedNow(ai);
     setAnswers((prev) => ({ ...prev, [current]: ai }));
   };
@@ -386,6 +401,8 @@ function ExamContent() {
             </Text>
 
             {/* Options */}
+            {learningSaveFailed || learning.error === 'load' ? <Text style={{ color: theme.danger, fontSize: 13 }}>{isAr ? 'تعذر حفظ تقدمك. حاول مجدداً.' : 'Your progress is unavailable. Please retry.'}</Text> : null}
+            {learning.error === 'load' ? <TurnlyButton variant="ghost" label={isAr ? 'إعادة المحاولة' : 'Retry'} onPress={learning.retryLoad}>{isAr ? 'إعادة المحاولة' : 'Retry'}</TurnlyButton> : null}
             <View style={s.optionsWrap}>
               {q.options.map((opt, ai) => {
                 const localizedOption = getLocalizedQuestionOption(opt, isAr);
@@ -404,7 +421,7 @@ function ExamContent() {
                     key={ai}
                     style={[s.optionBtn, isAr && s.optionBtnRtl, { backgroundColor: bg, borderColor: border }]}
                     onPress={() => selectAnswer(ai)}
-                    disabled={revealed}
+                    disabled={revealed || savingLearning || learning.loading || learning.error === 'load'}
                     activeOpacity={0.8}>
                     <View style={[s.optionLetter, { borderColor: border }]}>
                       <Text style={[s.optionLetterText, { color: textCol }]}>{String.fromCharCode(65 + ai)}</Text>

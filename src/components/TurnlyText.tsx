@@ -108,8 +108,10 @@ export function TurnlyTextInput({ style, ...props }: TextInputProps) {
             lineHeight: Math.max(typeof flat.lineHeight === 'number' ? flat.lineHeight : 22, 19),
             writingDirection: isAr ? 'rtl' : 'ltr',
             textAlign: typeof flat.textAlign === 'string' ? flat.textAlign : isAr ? 'right' : 'left',
-            height: typeof flat.height === 'number' ? Math.max(flat.height, 50) : 50,
-            minHeight: 50,
+            height: typeof flat.height === 'number' ? Math.max(flat.height, 50) : props.multiline ? undefined : 50,
+            minHeight: Math.max(50, typeof flat.minHeight === 'number' ? flat.minHeight : 50),
+            minWidth: 0,
+            outlineWidth: 0,
             borderRadius: 16,
             borderWidth: typeof flat.borderWidth === 'number' ? flat.borderWidth : 1,
             borderColor: isErrorBorder

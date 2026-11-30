@@ -470,7 +470,7 @@ export default function OnboardingScreen() {
     } catch {
       // Persistence is best-effort; still enter the app.
     }
-    router.replace('/(tabs)');
+    router.replace('/placement');
   };
 
   const goBack = () => {

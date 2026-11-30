@@ -4,7 +4,6 @@ import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -13,7 +12,6 @@ import PlaceholderLogo from '../components/PlaceholderLogo';
 import LanguageToggle from '../src/components/LanguageToggle';
 import { auth } from '../firebaseConfig';
 import { useAppTheme } from '../src/theme/ThemeContext';
-import { THEMES } from '../src/theme/themes';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
 import { useT } from '../src/config/LanguageContext';
 import { useNotifications } from '../src/hooks/useNotifications';
@@ -77,7 +75,7 @@ function Row({
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { theme, themeId, setThemeId } = useAppTheme();
+  const { theme, appearance, setAppearance, appearanceSaveError } = useAppTheme();
   const { t, isAr } = useT();
   const ui = getThemeSemantics(theme);
   const {
@@ -169,53 +167,65 @@ export default function SettingsScreen() {
         </TouchableOpacity>
       </View>
 
-      <SectionTitle text={isAr ? 'الثيم واللغة' : `THEME & ${t('appLanguage')}`} color={theme.muted} isAr={isAr} />
-      <View style={[s.themeGrid, { borderColor: theme.border, backgroundColor: theme.surface }]}>
-        {Object.values(THEMES).map((opt) => {
-          const active = opt.id === themeId;
+      <SectionTitle text={isAr ? 'المظهر واللغة' : 'APPEARANCE & LANGUAGE'} color={theme.muted} isAr={isAr} />
+      <View accessibilityRole="radiogroup" accessibilityLabel={isAr ? 'المظهر' : 'Appearance'} style={[s.themeGrid, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+        {([
+          { id: 'light' as const, en: 'Light', ar: 'فاتح', noteEn: 'Navy & gold', noteAr: 'كحلي وذهبي', preview: ['#F2F4F8', '#FDFCFA', '#DE9F21'], icon: 'sunny-outline' as const },
+          { id: 'dark' as const, en: 'Dark', ar: 'داكن', noteEn: 'Midnight', noteAr: 'ليلي', preview: ['#070B17', '#0D1424', '#EFBC45'], icon: 'moon-outline' as const },
+          { id: 'system' as const, en: 'System', ar: 'النظام', noteEn: 'Follow device', noteAr: 'حسب الجهاز', preview: ['#F2F4F8', '#0D1424', '#DE9F21'], icon: 'phone-portrait-outline' as const },
+        ]).map((opt) => {
+          const active = opt.id === appearance;
           return (
             <TouchableOpacity
               key={opt.id}
-              testID={opt.id === 'light' ? 'theme-light' : 'theme-midnight'}
-              accessibilityRole="button"
-              accessibilityLabel={isAr ? `اختيار المظهر ${opt.nameAr}` : `Choose ${opt.nameEn} theme`}
-              accessibilityState={{ selected: active }}
+              testID={`appearance-${opt.id}`}
+              accessibilityRole="radio"
+              accessibilityLabel={isAr ? `اختيار المظهر ${opt.ar}` : `Choose ${opt.en} appearance`}
+              accessibilityState={{ checked: active }}
+              aria-checked={active}
+              accessibilityHint={isAr ? 'يُحفظ هذا الاختيار على هذا الجهاز' : 'This choice is saved on this device'}
               activeOpacity={0.85}
               style={[
                 s.themeCard,
                 {
-                  borderColor: active ? opt.accent : theme.border,
-                  backgroundColor: opt.bg,
+                  borderColor: active ? theme.accent : theme.border,
+                  backgroundColor: theme.bg,
                   opacity: 1,
                 },
               ]}
-              onPress={() => { void setThemeId(opt.id); }}>
-              {/* Gradient preview strip */}
-              <LinearGradient colors={opt.logoGradient} style={s.themeStrip} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
+              onPress={() => { void setAppearance(opt.id); }}>
+              <View style={s.appearanceIconWrap}>
+                <Ionicons name={opt.icon} size={18} color={active ? theme.accent : theme.muted} />
+              </View>
               <View style={s.themeCardBody}>
                 <View style={[s.themeMetaRow, isAr && s.rowRtl]}>
-                  <Text style={[s.themeName, { color: opt.text }, isAr ? s.textRtlFlow : s.textLtrFlow, isAr && s.textRtl]}>
-                    {stabilizeMixedMathText(isAr ? opt.nameAr : opt.nameEn, isAr)}
+                  <Text style={[s.themeName, { color: theme.text }, isAr ? s.textRtlFlow : s.textLtrFlow, isAr && s.textRtl]}>
+                    {stabilizeMixedMathText(isAr ? opt.ar : opt.en, isAr)}
                   </Text>
                 </View>
-                <Text style={[s.themeTierHint, { color: opt.text }]}>
-                  {isAr ? 'متاح' : 'Available'}
+                <Text style={[s.themeTierHint, { color: theme.muted }, isAr && s.textRtl]}>
+                  {isAr ? opt.noteAr : opt.noteEn}
                 </Text>
                 <View style={s.themeSwatches}>
-                  <View style={[s.swatch, { backgroundColor: opt.bg }]} />
-                  <View style={[s.swatch, { backgroundColor: opt.surfaceSoft }]} />
-                  <View style={[s.swatch, { backgroundColor: opt.accent }]} />
+                  {opt.preview.map((color, index) => (
+                    <View key={`${opt.id}-${index}`} style={[s.swatch, { backgroundColor: color, borderColor: theme.border }]} />
+                  ))}
                 </View>
               </View>
               {active && (
-                <View style={[s.themeCheck, { backgroundColor: opt.accent }]}>
-                  <Ionicons name="checkmark" size={12} color={opt.primaryInk} />
+                <View style={[s.themeCheck, { backgroundColor: theme.accent }]}>
+                  <Ionicons name="checkmark" size={12} color={theme.primaryInk} />
                 </View>
               )}
             </TouchableOpacity>
           );
         })}
       </View>
+      {appearanceSaveError && (
+        <Text accessibilityRole="alert" style={[s.appearanceError, { color: theme.muted }, isAr && s.textRtl]}>
+          {isAr ? 'تعذر حفظ المظهر على هذا الجهاز. سيبقى التغيير مؤقتاً.' : 'Appearance could not be saved on this device. The change is temporary.'}
+        </Text>
+      )}
 
       {/* Language toggle — prominent row */}
       <View style={[s.langCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -424,7 +434,7 @@ export default function SettingsScreen() {
 const s = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 40 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)', paddingBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, borderBottomWidth: 1, paddingBottom: 12 },
   headerRtl: { flexDirection: 'row-reverse' },
   headerTitle: { fontSize: 17, fontFamily: 'Amiri_700Bold' },
   sectionTitle: { color: '#8A92B5', fontSize: 16, letterSpacing: 0.8, marginTop: 16, marginBottom: 8, fontFamily: 'Amiri_700Bold' },
@@ -440,22 +450,23 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   themeCard: {
-    width: '48.5%',
+    flexGrow: 1,
+    flexBasis: '30%',
+    minWidth: 88,
     borderWidth: 1.5,
     borderRadius: 14,
     overflow: 'hidden',
-    marginBottom: 8,
     position: 'relative',
   },
-  themeStrip: { height: 6 },
-  themeCardBody: { padding: 10 },
+  appearanceIconWrap: { paddingTop: 11, paddingHorizontal: 10 },
+  themeCardBody: { padding: 9, paddingTop: 5 },
   themeMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  themeSwatches: { flexDirection: 'row', gap: 5, marginTop: 6 },
-  swatch: { width: 14, height: 14, borderRadius: 7 },
+  themeSwatches: { flexDirection: 'row', gap: 5, marginTop: 7 },
+  swatch: { width: 13, height: 13, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth },
   themeName: { fontSize: 14, fontFamily: 'Amiri_700Bold' },
   themeTierPill: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
   themeTierText: { fontSize: 10, fontFamily: 'Amiri_700Bold' },
-  themeTierHint: { fontSize: 11, fontFamily: 'Amiri_700Bold', marginTop: 6 },
+  themeTierHint: { fontSize: 10, fontFamily: 'Amiri_400Regular', marginTop: 2 },
   themeCheck: { position: 'absolute', top: 10, right: 10, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   themeLock: { position: 'absolute', top: 10, left: 10, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.18)' },
 
@@ -463,7 +474,7 @@ const s = StyleSheet.create({
   langCard: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   langLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   langLabel: { fontSize: 15, fontFamily: 'Amiri_700Bold' },
-  row: { minHeight: 74, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  row: { minHeight: 74, paddingHorizontal: 20, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rowRtl: { flexDirection: 'row-reverse' },
   noBorder: { borderBottomWidth: 0 },
   rowLabel: { fontSize: 17, flex: 1, paddingRight: 12, fontFamily: 'Amiri_700Bold' },
@@ -477,6 +488,7 @@ const s = StyleSheet.create({
   testNotifText: { fontSize: 13, fontFamily: 'Amiri_400Regular' },
   footer: { alignItems: 'center', marginTop: 26, marginBottom: 10 },
   version: { fontSize: 13, marginTop: 12, textAlign: 'center', fontFamily: 'Amiri_400Regular' },
+  appearanceError: { fontSize: 12, marginTop: -1, marginBottom: 8, fontFamily: 'Amiri_400Regular' },
   textRtl: { textAlign: 'right' },
   textRtlFlow: { writingDirection: 'rtl' },
   textLtrFlow: { writingDirection: 'ltr' },

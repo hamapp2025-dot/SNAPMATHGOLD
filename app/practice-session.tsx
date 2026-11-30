@@ -28,9 +28,12 @@ import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { getLocalizedQuestionOption } from '../src/utils/questionOptions';
+import { useLearning } from '../src/learning/useLearning';
+import { findLearningQuestion } from '../src/learning/catalog';
 
 type PracticeQuestion = {
   id: string;
+  lessonId: string;
   qEn: string;
   qAr: string;
   options: string[];
@@ -58,6 +61,7 @@ function buildPool(unitId?: string): PracticeQuestion[] {
         const focusExample = lesson.examples[0];
         pool.push({
           id: `${lesson.id}-practice-${i}`,
+          lessonId: lesson.id,
           qEn: question.qEn,
           qAr: question.qAr,
           options: question.options,
@@ -207,6 +211,11 @@ function PracticeSessionContent({
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [completed, setCompleted] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
+  const learning = useLearning();
+  const savingAnswer = useRef(false);
+  const hintUsed = useRef(false);
+  const [savingLearning, setSavingLearning] = useState(false);
+  const [learningSaveFailed, setLearningSaveFailed] = useState(false);
   const [resultXp, setResultXp] = useState(0);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const hasCommittedResult = useRef(false);
@@ -224,6 +233,10 @@ function PracticeSessionContent({
   }, [unitId]);
 
   const question = questions[currentIndex];
+  useEffect(() => {
+    hintUsed.current = false;
+    setLearningSaveFailed(false);
+  }, [question?.id, sessionSeed]);
   const answeredCount = Object.keys(answers).length;
   const remainingCount = Math.max(questions.length - answeredCount, 0);
   const correctCount = useMemo(
@@ -285,8 +298,17 @@ function PracticeSessionContent({
     }).catch(() => {});
   }, [addEntry, addXP, completed, correctCount, perfect, questions, scorePct]);
 
-  const submitAnswer = () => {
-    if (selectedIndex === null || !question) return;
+  const submitAnswer = async () => {
+    if (selectedIndex === null || !question || submitted || savingAnswer.current) return;
+    const target = findLearningQuestion(question);
+    if (!target) { setLearningSaveFailed(true); return; }
+    savingAnswer.current = true;
+    setSavingLearning(true);
+    const saved = await learning.recordPractice(target.id, selectedIndex, `practice:${sessionSeed}:${target.id}`, hintUsed.current);
+    savingAnswer.current = false;
+    setSavingLearning(false);
+    setLearningSaveFailed(!saved);
+    if (!saved) return;
     setAnswers((prev) => ({ ...prev, [currentIndex]: selectedIndex }));
     setSubmitted(true);
   };
@@ -597,7 +619,7 @@ function PracticeSessionContent({
         </View>
 
         <View style={[styles.questionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <Text style={[styles.questionPrompt, { color: theme.text }, isAr ? styles.textRtlFlow : styles.textLtrFlow, isAr && styles.textRtl]}>
+          <Text testID={`practice-question-${findLearningQuestion(question)?.id ?? 'unknown'}`} style={[styles.questionPrompt, { color: theme.text }, isAr ? styles.textRtlFlow : styles.textLtrFlow, isAr && styles.textRtl]}>
             {stabilizeMixedMathText(isAr ? question.qAr : question.qEn, isAr)}
           </Text>
 
@@ -611,8 +633,9 @@ function PracticeSessionContent({
               return (
                 <TouchableOpacity
                   key={`${question.id}-${index}`}
+                  testID={`practice-option-${index}`}
                   activeOpacity={0.85}
-                  disabled={submitted}
+                  disabled={submitted || savingLearning}
                   style={[
                     styles.choiceBtn,
                     {
@@ -649,7 +672,7 @@ function PracticeSessionContent({
 
           <TouchableOpacity
             activeOpacity={0.75}
-            onPress={() => setHintOpen((prev) => !prev)}
+            onPress={() => { hintUsed.current = true; setHintOpen((prev) => !prev); }}
             style={[styles.hintToggle, isAr && styles.hintToggleRtl]}>
             <Ionicons name={hintOpen ? 'bulb' : 'bulb-outline'} size={16} color={theme.accent} />
             <Text style={[styles.hintToggleText, { color: theme.accent }]}>
@@ -695,11 +718,14 @@ function PracticeSessionContent({
       </ScrollView>
 
       <View style={styles.bottomBar}>
+        {learningSaveFailed || learning.error === 'load' ? <Text style={{ color: theme.danger, fontSize: 13, marginBottom: 8 }}>{isAr ? 'تعذر حفظ تقدمك. حاول مجدداً.' : 'Your progress is unavailable. Please retry.'}</Text> : null}
+        {learning.error === 'load' ? <TurnlyButton variant="ghost" label={isAr ? 'إعادة المحاولة' : 'Retry'} onPress={learning.retryLoad}>{isAr ? 'إعادة المحاولة' : 'Retry'}</TurnlyButton> : null}
         {!submitted ? (
           <TurnlyButton
             label={isAr ? 'تأكيد الإجابة' : 'Submit Answer'}
+            testID="practice-submit"
             onPress={submitAnswer}
-            disabled={selectedIndex === null}
+            disabled={selectedIndex === null || savingLearning || learning.loading || learning.error === 'load'}
             style={styles.primaryBtn}>
             <Text style={[styles.primaryBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'تأكيد الإجابة' : 'Submit Answer'}</Text>
           </TurnlyButton>

@@ -6,6 +6,7 @@ import {
   applyLessonPlaybackSignal,
   createLessonPlaybackTracker,
 } from './lessonPlaybackState';
+import { clipBoundaryAction } from './lessonClipBounds';
 
 type LessonVideoPlayerProps = {
   testID: string;
@@ -16,6 +17,9 @@ type LessonVideoPlayerProps = {
   onPlayingChange: (isPlaying: boolean) => void;
   onPlaybackEnd: () => void;
   onPlaybackError: () => void;
+  endPositionSec?: number;
+  onProgress?: (currentTime: number) => void;
+  nativeControls?: boolean;
 };
 
 export default function LessonVideoPlayer({
@@ -27,6 +31,9 @@ export default function LessonVideoPlayer({
   onPlayingChange,
   onPlaybackEnd,
   onPlaybackError,
+  endPositionSec,
+  onProgress,
+  nativeControls = true,
 }: LessonVideoPlayerProps) {
   const player = useVideoPlayer(source, (videoPlayer) => {
     videoPlayer.loop = false;
@@ -38,13 +45,29 @@ export default function LessonVideoPlayer({
     createLessonPlaybackTracker(initialPositionSec),
   );
   const playheadProgressReportedRef = useRef(false);
+  const clipEndedRef = useRef(false);
 
   requestedPlayingRef.current = shouldPlay;
+
+  useEffect(() => {
+    initialSeekAppliedRef.current = false;
+    clipEndedRef.current = false;
+    playbackTrackerRef.current = createLessonPlaybackTracker(initialPositionSec);
+    playheadProgressReportedRef.current = false;
+  }, [source, initialPositionSec, endPositionSec]);
 
   useEffect(() => {
     if (!shouldPlay) {
       player.pause();
       return;
+    }
+    if (clipBoundaryAction(initialPositionSec, initialPositionSec, endPositionSec) === 'invalid') {
+      onPlaybackError();
+      return;
+    }
+    if (clipEndedRef.current) {
+      player.currentTime = initialPositionSec;
+      clipEndedRef.current = false;
     }
 
     if (initialPositionSec > 0 && !initialSeekAppliedRef.current) {
@@ -56,7 +79,7 @@ export default function LessonVideoPlayer({
     }
 
     player.play();
-  }, [initialPositionSec, player, shouldPlay]);
+  }, [endPositionSec, initialPositionSec, player, shouldPlay]);
 
   useEventListener(player, 'statusChange', ({ status }) => {
     if (status === 'error') {
@@ -65,6 +88,12 @@ export default function LessonVideoPlayer({
     }
 
     if (status !== 'readyToPlay') return;
+    if (endPositionSec !== undefined && (clipBoundaryAction(initialPositionSec, initialPositionSec, endPositionSec) === 'invalid'
+      || (player.duration > 0 && endPositionSec > player.duration + 0.75))) {
+      player.pause();
+      onPlaybackError();
+      return;
+    }
 
     if (initialPositionSec > 0 && !initialSeekAppliedRef.current) {
       player.currentTime = initialPositionSec;
@@ -89,6 +118,22 @@ export default function LessonVideoPlayer({
   });
 
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    if (initialSeekAppliedRef.current && player.status === 'readyToPlay') {
+      const boundary = clipBoundaryAction(currentTime, initialPositionSec, endPositionSec);
+      if (boundary === 'invalid') { player.pause(); onPlaybackError(); return; }
+      if (boundary === 'rewind') { player.currentTime = initialPositionSec; return; }
+      if (boundary === 'complete') {
+        player.pause();
+        if (!clipEndedRef.current) {
+          clipEndedRef.current = true;
+          onPlayingChange(false);
+          onProgress?.(endPositionSec!);
+          onPlaybackEnd();
+        }
+        return;
+      }
+    }
+    onProgress?.(currentTime);
     const previous = playbackTrackerRef.current;
     const next = applyLessonPlaybackSignal(previous, {
       type: 'timeUpdate',
@@ -101,6 +146,11 @@ export default function LessonVideoPlayer({
   });
 
   useEventListener(player, 'playToEnd', () => {
+    if (endPositionSec !== undefined) {
+      if (player.currentTime < endPositionSec - 0.75) { onPlaybackError(); return; }
+      if (clipEndedRef.current) return;
+      clipEndedRef.current = true;
+    }
     onPlaybackEnd();
   });
 
@@ -110,7 +160,7 @@ export default function LessonVideoPlayer({
       player={player}
       style={style}
       contentFit="contain"
-      nativeControls
+      nativeControls={nativeControls}
     />
   );
 }
