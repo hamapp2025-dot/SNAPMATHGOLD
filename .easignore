@@ -36,6 +36,7 @@ npm-debug.*
 .git/
 
 # Non-app build artifacts
+/generated-artifacts/
 /manim/
 /media/
 /services/
@@ -64,7 +65,6 @@ assets/media/founder/founder-welcome-poster-v2.jpg
 
 # Unused intermediate lesson media
 assets/media/lessons/u1-l1-hero.mp4
-assets/media/lessons/u1-l1-hero-subtitled.mp4
 assets/media/lessons/u1-l1-hero-visual.mp4
 assets/media/lessons/u1-l1-hero-voiced.mp4
 assets/media/lessons/u1-l1-intro-source.mp4

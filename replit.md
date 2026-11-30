@@ -7,7 +7,8 @@ stack and the existing `services/ai-proxy` backend.
 
 - Arabic is the primary language for Jordanian Grade 12 Tawjihi students; English
   is also supported.
-- Preserve application identity `com.hamzaacademy.app` and iOS build 61.
+- Preserve application identity `com.hamzaacademy.app`; increment synchronized
+  iOS build numbers for owner-approved releases after checking build history.
 - Use one Premium entitlement with the monthly, six-month, and annual products.
 - Lesson narration is not verified. Do not imply that silent clips are narrated;
   owner-recorded audio will be supplied later.

@@ -4,3 +4,4 @@
 - [Design-token compatibility](theme-integration.md) — keep donor surface tokens distinct from legacy foreground aliases; verify icon and text font readiness together.
 - [Lesson playback verification](media-playback.md) — initial paused status must not cancel an explicit play request; verify loaded posters and advancing playback.
 - [Browser evaluation](browser-evaluation.md) — scope language setup to the top frame; PDF subframes can turn test initialization into false app errors.
+- [Release asset packaging](release-packaging.md) — check EAS exclusions against exported runtime assets; local native export alone does not validate upload contents.
