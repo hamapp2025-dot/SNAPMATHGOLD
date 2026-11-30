@@ -60,10 +60,14 @@ Base radius: 20.
 
 ## Typography
 
-- Latin headings: Cormorant Garamond 500/600/700.
+- Latin headings: Cormorant Garamond 600/700.
 - Arabic headings: Cairo 700/800.
 - Body and numbers: IBM Plex Sans Arabic 400/500/600/700, with tabular lining
   numerals.
+- The owner confirmed this body family is also Turnly's English body font:
+  use its Latin glyphs, not a separate English sans.
+- Preserve all existing math typography and rendering in both languages,
+  including lesson posters, formula cards, practice questions and KaTeX.
 - Body minimum 13px, default 15px, line height 1.45.
 - Kicker labels: 13px medium, uppercase, letter spacing 1.6; no tracking in Arabic.
 - Arabic-first RTL; English remains fully supported.

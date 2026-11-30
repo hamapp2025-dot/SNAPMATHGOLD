@@ -266,3 +266,101 @@ mtime_ms = 1796001312726
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/de095764-a3b9-46b0-9104-ff65440491cc/f91f53c6-fe29-42ff-8f61-3cd3e0162c5c"
 storage_version_token = "1796001361850178"
 content_type = "text/html"
+
+[[outputs]]
+id = "3igi4N998IqU0JMuMIHmS"
+uri = "file://generated-artifacts/snapmath-font-confirmation/snapmath-font-gallery.html"
+type = "html"
+title = "SnapMath · Confirmed Turnly fonts · EN/AR"
+description = "Previous/current comparisons and 10 fresh 390pt screenshots. Verified IBM Plex Sans Arabic body fonts on eight screens; no app font or math-rendering changes were needed."
+logical_id = "fae8e39d-b6ed-4d68-8718-0bb9db1fa3eb"
+content_hash = "sha256:c69c40d6b3e3c33d3f4bd016750b4dd46c0ab78753f974cc32e1cc8a54ac70e9"
+size = 944145
+mtime_ms = 1796004361634
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/fae8e39d-b6ed-4d68-8718-0bb9db1fa3eb/ad9eacd1-6670-4062-9e32-c4ba10096706"
+storage_version_token = "1796004412135248"
+content_type = "text/html"
+
+[[outputs]]
+id = "vLmXTl7SfRwYVy5FU7iH6"
+uri = "file://generated-artifacts/snapmath-font-confirmation/after/en-home.jpg"
+type = "image"
+title = "English Home · confirmed Turnly fonts"
+description = "Fresh 390pt web capture after launch overlay dismissal and font readiness."
+logical_id = "0d098539-46ba-4b7c-8207-3cb9d5018cb7"
+content_hash = "sha256:45f0d1bda1e083df6063090dd09bb0f63eaa7404c81d38f2c09b20fc2baf2486"
+size = 48777
+mtime_ms = 1796004324870
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/0d098539-46ba-4b7c-8207-3cb9d5018cb7/4f992b89-e082-4cec-8dd7-7801365ff758"
+storage_version_token = "1796004412745487"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "8EIdeRr26oN3T_zJwbGuV"
+uri = "file://generated-artifacts/snapmath-font-confirmation/after/ar-home.jpg"
+type = "image"
+title = "Arabic Home · preserved typography"
+description = "Fresh 390pt web capture after launch overlay dismissal and font readiness."
+logical_id = "8b675f18-a589-41c3-b63e-3270da224e08"
+content_hash = "sha256:a7e2d00cc4ec17ec5e5dc1f084cf0fafdebc10d42e63ba9b9ecb2235e06860bd"
+size = 41595
+mtime_ms = 1796004346978
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/8b675f18-a589-41c3-b63e-3270da224e08/ec08491e-6756-4f51-9631-1288d1fe9161"
+storage_version_token = "1796004413395181"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "MZZyt8Eg2uIlm4wnlUiEQ"
+uri = "file://generated-artifacts/snapmath-font-confirmation/after/en-lesson-player.jpg"
+type = "image"
+title = "English lesson · unchanged poster and math"
+description = "Fresh 390pt web capture after launch overlay dismissal and font readiness."
+logical_id = "4cba4f1d-1b67-4a69-b858-54e9a5e021d6"
+content_hash = "sha256:5d8917e5a4a1ec278c14209c0a6ef633bef0e194545aa76cd6a58af4e506e12b"
+size = 44101
+mtime_ms = 1796004331046
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/4cba4f1d-1b67-4a69-b858-54e9a5e021d6/bcb94894-8ddc-4a71-b902-38917b93f3dd"
+storage_version_token = "1796004414012302"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "Nho3IOf8TYJ2tNWci8ceD"
+uri = "file://generated-artifacts/snapmath-font-confirmation/after/en-lesson-formulas.jpg"
+type = "image"
+title = "English formulas · unchanged rendering"
+description = "Fresh 390pt web capture after launch overlay dismissal and font readiness."
+logical_id = "5b5064c5-acbe-440e-9517-0fdb370b2e66"
+content_hash = "sha256:ed327dfcdb99c2b4081043657810e5c15e875a30c4ee8a95dc5716d54070e897"
+size = 49454
+mtime_ms = 1796004331226
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/5b5064c5-acbe-440e-9517-0fdb370b2e66/d6afbb5b-7223-4af1-9fd7-c76f52b78f77"
+storage_version_token = "1796004414601091"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "ZXGB2g894pocLDafQLntn"
+uri = "file://generated-artifacts/snapmath-font-confirmation/after/ar-lesson-formulas.jpg"
+type = "image"
+title = "Arabic formulas · unchanged rendering"
+description = "Fresh 390pt web capture after launch overlay dismissal and font readiness."
+logical_id = "215a61e7-0fc0-4c7e-ba46-012ae415fc7e"
+content_hash = "sha256:c892305a714a88e9bcd50d311d5eee6d1ae1bd42a09207016fabe7914946940d"
+size = 44864
+mtime_ms = 1796004351910
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/215a61e7-0fc0-4c7e-ba46-012ae415fc7e/78dad2ba-5d53-4674-a614-309c0bc1c116"
+storage_version_token = "1796004415163209"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "vUXI3HEL_4OShysIipFgw"
+uri = "file://generated-artifacts/snapmath-font-confirmation/after/en-practice-session.jpg"
+type = "image"
+title = "English practice · confirmed body font"
+description = "Fresh 390pt web capture after launch overlay dismissal and font readiness."
+logical_id = "0c1f0551-37ae-4f94-9ca6-ee2ef5937d63"
+content_hash = "sha256:4eaec984d9ec32dd26974cd4a22ff9f440a5d0a4d674c447ec412917116a39b8"
+size = 44960
+mtime_ms = 1796004336102
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/0c1f0551-37ae-4f94-9ca6-ee2ef5937d63/7b2801bd-62f5-4b9c-84a4-8dadeff7bab9"
+storage_version_token = "1796004415704663"
+content_type = "image/jpeg"
