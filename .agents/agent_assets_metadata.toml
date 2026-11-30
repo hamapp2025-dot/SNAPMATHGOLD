@@ -448,3 +448,143 @@ mtime_ms = 1796073053406
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/07287edb-8aa6-42c2-bf9e-69dbdfcdb2e9/b3127b90-7b64-406e-8c88-93a860b6dce8"
 storage_version_token = "1796076907025359"
 content_type = "text/html"
+
+[[outputs]]
+id = "aQNmYfg8Cu3XRYw4wjHSk"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-onboarding-1.jpg"
+type = "image"
+title = "English — Onboarding"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "fcafa947-0185-4782-8b46-6e33b37a5823"
+content_hash = "sha256:9c86fd88eb75fe1aebdb5029e07dd8dbaa0e2d6e4956474bbe9051379e6b8c43"
+size = 25306
+mtime_ms = 1796072959114
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/fcafa947-0185-4782-8b46-6e33b37a5823/7b222666-6994-4f92-b5b6-90b55e20fb34"
+storage_version_token = "1796077322591310"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "TeD7i5-gKCleS1kRDlu9Q"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-placement-result.jpg"
+type = "image"
+title = "English — Placement result"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "9f944d4a-c014-4399-89de-8818c2a88f56"
+content_hash = "sha256:afcc0ba80bc9d4002ab9e99050650f1998eadbf8ae950dfe97c14ebd567b5844"
+size = 16948
+mtime_ms = 1796072965978
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/9f944d4a-c014-4399-89de-8818c2a88f56/9f86ec42-d47a-4df2-a5d8-d37a738a16ad"
+storage_version_token = "1796077323215776"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "26LeAMCjz6Bb06EfFrZ76"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-personalized-plan.jpg"
+type = "image"
+title = "English — Personalized plan"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "d7dd8be1-0c21-4d71-ba30-945c156b4f8f"
+content_hash = "sha256:08cf844d66b081dbcaa0e4a6b207a3ac9faccf44dcba3d6648596f815ca9301a"
+size = 35365
+mtime_ms = 1796072966162
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/d7dd8be1-0c21-4d71-ba30-945c156b4f8f/f0322def-f3b0-4476-8d26-523bad57030a"
+storage_version_token = "1796077323774514"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "t8izpWfBcPjlXUkRyfUDs"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-home-daily-plan.jpg"
+type = "image"
+title = "English — Daily plan home"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "64555b05-e40f-4d99-b964-b746b2ba8292"
+content_hash = "sha256:55a295fac060fd1c6e31bebb3482e48efa65fed18c86ee94f06470af1d00ff4b"
+size = 39382
+mtime_ms = 1796072967362
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/64555b05-e40f-4d99-b964-b746b2ba8292/f68b9985-3683-4d3a-bba2-42098c32d371"
+storage_version_token = "1796077324327840"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "y1JwfMMt1v7-1ru5rG1C4"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-home-learning-path.jpg"
+type = "image"
+title = "English — Learning path"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "e28e190c-c6bb-40ae-9ac0-43601a3833ca"
+content_hash = "sha256:71a6a86b3ea379561d1d494c4dd16406acdd98084e5b678a4da8f8fb9a92276c"
+size = 38859
+mtime_ms = 1796072968278
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/e28e190c-c6bb-40ae-9ac0-43601a3833ca/77a55253-703c-4f6d-858a-18a09cfc3675"
+storage_version_token = "1796077324909872"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "DOJ6DWuYggjhKgW5X0U7D"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-main-lesson-player.jpg"
+type = "image"
+title = "English — Lesson player"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "79fbc127-3259-4b90-a8f2-1805f68a123b"
+content_hash = "sha256:63839bbd9af7c4bb9dd27392106de591927d008074906c49b2a62b595cd421cb"
+size = 33865
+mtime_ms = 1796072973198
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/79fbc127-3259-4b90-a8f2-1805f68a123b/c0c07128-38c8-49a7-9326-24a25e2fffe9"
+storage_version_token = "1796077325457132"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "HQIoSqBRKAgZEfdNtXju_"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-guided-practice.jpg"
+type = "image"
+title = "English — Guided practice"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "cc667117-fba4-4047-9c27-8858a81e73ea"
+content_hash = "sha256:859b83078c282f3eecde194505de374d50662b7c5c58aab46e3dcbae238855e4"
+size = 24334
+mtime_ms = 1796072981278
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/cc667117-fba4-4047-9c27-8858a81e73ea/0ed67fd8-4fb4-481a-aaf4-e0ca53ed8868"
+storage_version_token = "1796077325977280"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "NLgOl0-5Rf493ONybrwwu"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-instant-feedback-and-retry.jpg"
+type = "image"
+title = "English — Feedback and retry"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "02527875-804b-462c-b0b7-f7e748f338b3"
+content_hash = "sha256:12fea87ae61d579a8ffea950cd210fd6c41666bebb2267d2f4ac74bd18738486"
+size = 28005
+mtime_ms = 1796072981606
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/02527875-804b-462c-b0b7-f7e748f338b3/3243b866-fbca-4111-9944-250108f87f96"
+storage_version_token = "1796077326514167"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "UFs1HXgswMYqZ71Esvwi3"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/en-progress-weekly.jpg"
+type = "image"
+title = "English — Weekly progress"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "3303611b-6662-4a9d-8171-a6fd7eb40c21"
+content_hash = "sha256:3433aab15f398789ffa5ef6ccf5d50e676082ff2efe9794228bfb41b27df5454"
+size = 30267
+mtime_ms = 1796072993966
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/3303611b-6662-4a9d-8171-a6fd7eb40c21/4b9574f9-648a-49c0-9cc9-69a1e77c7415"
+storage_version_token = "1796077327057011"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "oM8cSYRr4GK3kbNvFo7vr"
+uri = "file://generated-artifacts/snapmath-connected-journey/screenshots/ar-home-daily-plan.jpg"
+type = "image"
+title = "Arabic — Daily plan home"
+description = "SnapMath review screenshot; generated file shared as an asset, not committed to Git."
+logical_id = "45997a0c-ba3e-4ec5-8e63-7cb6a98b1912"
+content_hash = "sha256:ca3ebdbc9d9bde065b43bd8a1820295293947bd7f90dda1f086661e32914b7ac"
+size = 35176
+mtime_ms = 1796073017558
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/45997a0c-ba3e-4ec5-8e63-7cb6a98b1912/20d4cf68-d1c3-4081-ab46-20ae3a4608d6"
+storage_version_token = "1796077327630623"
+content_type = "image/jpeg"
