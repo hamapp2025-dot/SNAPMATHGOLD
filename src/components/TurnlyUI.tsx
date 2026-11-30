@@ -82,7 +82,9 @@ export function TurnlyButton({ variant = 'primary', small, label, children, onPr
     return child;
   });
   // Animated components must receive resolved styles, not Pressable's callback.
-  const requestedStyle = typeof style === 'function' ? style({ pressed, hovered }) : style;
+  // Keep web hover state while remaining compatible with native-only RN types.
+  const interactionState = { pressed, hovered };
+  const requestedStyle = typeof style === 'function' ? style(interactionState) : style;
   const flattened = StyleSheet.flatten(requestedStyle) ?? {};
   const { transform: suppliedTransform, ...restStyle } = flattened;
 
