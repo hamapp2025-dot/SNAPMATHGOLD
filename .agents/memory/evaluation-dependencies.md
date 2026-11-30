@@ -23,6 +23,8 @@ External EAS workers cannot use Replit-internal tarball URLs from a lockfile.
 Preserve the approved dependency versions and integrity hashes; normalize only
 the external worker's disposable lockfile to the corresponding public npm
 distribution URLs. Leave local Replit firewall behavior unchanged.
+The same restriction applies to GitHub Actions. A generic local CI flag does
+not establish that a process is outside Replit.
 
 **Why:** A cloud dependency installation failed with npm's "Exit handler never
 called" error, but the worker marked installation successful and only then
@@ -33,3 +35,14 @@ of unreachable internal registry URLs, not missing dependency declarations.
 before changing package versions to address a cloud "plugin not found" error.
 Test URL-only normalization, unchanged integrity metadata and local no-op
 behavior before retrying a native build.
+
+Release validation must use the installed, locked local tools, not implicitly
+download missing tools with npx.
+
+**Why:** After the same install failure in GitHub Actions, npx attempted to
+install an unrelated newer Expo major during what should have been a read-only
+preflight check.
+
+**How to apply:** Fail clearly if local tools are missing. Restore temporary
+download-URL changes in disposable CI checkouts before strict source-cleanliness
+validation; do not weaken the release cleanliness gate.

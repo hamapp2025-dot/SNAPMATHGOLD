@@ -13,6 +13,7 @@ const RELEASE_DIRECTORIES = [
   'assets',
   'components',
   'ios',
+  'scripts',
   'src',
 ];
 

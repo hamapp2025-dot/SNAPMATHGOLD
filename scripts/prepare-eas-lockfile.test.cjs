@@ -2,7 +2,15 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-const { normalizeResolvedUrls } = require('./prepare-eas-lockfile.cjs');
+const { normalizeResolvedUrls, isExternalBuild } = require('./prepare-eas-lockfile.cjs');
+
+test('only EAS and GitHub Actions enable mutation, not local CI mode', () => {
+  assert.equal(isExternalBuild({}), false);
+  assert.equal(isExternalBuild({ CI: 'true' }), false);
+  assert.equal(isExternalBuild({ EAS_BUILD: 'false', GITHUB_ACTIONS: 'false' }), false);
+  assert.equal(isExternalBuild({ EAS_BUILD: 'true' }), true);
+  assert.equal(isExternalBuild({ GITHUB_ACTIONS: 'true' }), true);
+});
 
 test('normalizes scoped and unscoped URLs without changing package metadata or input', () => {
   const input = {

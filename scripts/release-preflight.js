@@ -105,14 +105,20 @@ function checkConfigConsistency() {
 }
 
 function runExpoConfigCheck() {
-  run('npx', ['expo', 'config', '--json'], {
+  if (!fileExists('node_modules/expo/bin/cli')) {
+    throw new Error('The locked local Expo CLI is missing. Dependency installation did not complete.');
+  }
+  run(process.execPath, [path.join(ROOT_NODE_MODULES, 'expo', 'bin', 'cli'), 'config', '--json'], {
     env: { NODE_PATH: ROOT_NODE_MODULES },
     stdio: 'pipe',
   });
 }
 
 function runTypecheck() {
-  run('npx', ['tsc', '--noEmit'], {
+  if (!fileExists('node_modules/typescript/bin/tsc')) {
+    throw new Error('The locked local TypeScript compiler is missing. Install development dependencies.');
+  }
+  run(process.execPath, [path.join(ROOT_NODE_MODULES, 'typescript', 'bin', 'tsc'), '--noEmit'], {
     env: { NODE_PATH: ROOT_NODE_MODULES },
     stdio: 'inherit',
   });

@@ -6,28 +6,42 @@ on:
       - "**"
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 20.19.4
           cache: npm
           cache-dependency-path: |
             package-lock.json
             landing-page/package-lock.json
 
       - name: Install root dependencies
-        run: npm ci
+        run: |
+          node scripts/prepare-eas-lockfile.cjs
+          npm ci --include=dev
+          # Download URLs change only in this disposable checkout. Restore the
+          # committed lockfile so the strict release cleanliness check stays on.
+          git restore -- package-lock.json
+          node -e "require.resolve('expo/package.json'); require.resolve('expo-router/package.json')"
 
       - name: Install landing-page dependencies
         run: npm --prefix landing-page ci
+
+      - name: Check dependency portability and app design
+        run: |
+          node --test scripts/prepare-eas-lockfile.test.cjs
+          npm run check:design
 
       - name: Run release preflight
         run: npm run release:preflight
