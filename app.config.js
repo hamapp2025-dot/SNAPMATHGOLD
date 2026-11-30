@@ -1,4 +1,5 @@
 const appJson = require('./app.json');
+const premiumPlanDisplay = require('./src/subscriptions/planDisplay.json');
 
 const baseExtra = appJson.expo.extra ?? {};
 
@@ -18,6 +19,7 @@ module.exports = {
     ...appJson.expo,
     extra: {
       ...baseExtra,
+      premiumPlanDisplay,
       revenueCatIosApiKey,
       revenueCatEntitlementId:
         readEnv('REVENUECAT_ENTITLEMENT_ID') || baseExtra.revenueCatEntitlementId || 'premium',

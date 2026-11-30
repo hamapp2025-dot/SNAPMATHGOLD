@@ -35,7 +35,6 @@ import { useXP, XP_CORRECT_ANSWER } from '../src/hooks/useXP';
 import { useSubscription } from '../src/subscriptions/SubscriptionContext';
 import { canAccessFeature } from '../src/subscriptions/subscriptionAccess';
 import MilestoneModal from '../components/MilestoneModal';
-import ApiKeyPromptModal from '../components/ApiKeyPromptModal';
 import PremiumAccessScreen from '../components/PremiumAccessScreen';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { formatMathDisplayText } from '../src/utils/mathText';
@@ -464,9 +463,6 @@ function MathScanContent() {
   const [milestone, setMilestone] = useState<string | null>(null);
   const [flash, setFlash] = useState<'off' | 'on'>('off');
   const [aiMode, setAiMode] = useState(false);
-  const [showApiKeyModal, setShowApiKeyModal] = useState(false);
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [apiKeyError, setApiKeyError] = useState<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
   const scanMode = MANAGED_AI_ENABLED ? 'managed' : aiMode ? 'device' : 'guided';
 
@@ -479,74 +475,6 @@ function MathScanContent() {
     AsyncStorage.getItem(OPENAI_KEY_STORAGE).then((k) => setAiMode(!!k && k.startsWith('sk-')));
   }, []);
 
-  const openApiKeyModal = useCallback(async () => {
-    const currentKey = (await AsyncStorage.getItem(OPENAI_KEY_STORAGE)) ?? '';
-    setApiKeyInput(currentKey);
-    setApiKeyError(null);
-    setShowApiKeyModal(true);
-  }, []);
-
-  const saveApiKey = useCallback(async () => {
-    const normalizedKey = apiKeyInput.trim();
-
-    if (!normalizedKey) {
-      await AsyncStorage.removeItem(OPENAI_KEY_STORAGE);
-      setAiMode(false);
-      setShowApiKeyModal(false);
-      setApiKeyError(null);
-      Alert.alert(
-        isAr ? 'تمت الإزالة' : 'Key removed',
-        isAr ? 'تمت إزالة المفتاح من هذا الجهاز.' : 'The key was removed from this device.',
-      );
-      return;
-    }
-
-    if (!normalizedKey.startsWith('sk-')) {
-      setApiKeyError(isAr ? 'يجب أن يبدأ المفتاح بـ sk-' : 'Key must start with sk-');
-      return;
-    }
-
-    await AsyncStorage.setItem(OPENAI_KEY_STORAGE, normalizedKey);
-    setAiMode(true);
-    setShowApiKeyModal(false);
-    setApiKeyError(null);
-    Alert.alert(
-      isAr ? '✅ تم' : '✅ Saved',
-      isAr ? 'سيتم حل المسائل بالذكاء الاصطناعي.' : 'AI solving enabled.',
-    );
-  }, [apiKeyInput, isAr]);
-
-  const apiKeyModal = (
-    <ApiKeyPromptModal
-      visible={showApiKeyModal}
-      title={isAr ? 'مفتاح OpenAI' : 'OpenAI API Key'}
-      subtitle={
-        isAr
-          ? 'أدخل مفتاح sk- لتفعيل الحل الذكي للمسائل المصورة داخل MathScan.'
-          : 'Enter your sk- key to enable real AI solving for scanned math problems.'
-      }
-      placeholder="sk-..."
-      value={apiKeyInput}
-      onChangeText={(value) => {
-        setApiKeyInput(value);
-        if (apiKeyError) setApiKeyError(null);
-      }}
-      onClose={() => {
-        setShowApiKeyModal(false);
-        setApiKeyError(null);
-      }}
-      onSave={() => void saveApiKey()}
-      isAr={isAr}
-      error={apiKeyError}
-      hint={
-        isAr
-          ? 'اترك الحقل فارغاً لإزالة المفتاح من هذا الجهاز.'
-          : 'Leave the field empty to remove the key from this device.'
-      }
-      saveLabel={isAr ? 'حفظ المفتاح' : 'Save Key'}
-      cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
-    />
-  );
 
   // Scan sweep animation (loops during processing, also plays in camera mode)
   const scanAnim = useRef(new Animated.Value(0)).current;
@@ -648,7 +576,6 @@ function MathScanContent() {
         <View style={[s.center, { backgroundColor: theme.bg }]}>
           <ActivityIndicator color={GOLD} size="large" />
         </View>
-        {apiKeyModal}
       </>
     );
   }
@@ -675,7 +602,6 @@ function MathScanContent() {
             </Text>
           </TouchableOpacity>
         </View>
-        {apiKeyModal}
       </>
     );
   }
@@ -696,7 +622,6 @@ function MathScanContent() {
               : (isAr ? 'يتم تجهيز مثال موجّه قريب من نوع المسألة' : 'Preparing a guided example close to this problem type')}
           </Text>
         </View>
-        {apiKeyModal}
       </>
     );
   }
@@ -709,9 +634,7 @@ function MathScanContent() {
     const solutionStepsLabel = isAr ? 'خطوات الحل' : 'SOLUTION STEPS';
     const xpEarnedLabel = `+${xpEarned} XP`;
     const resultSourceLabel = solvedWithLiveAi
-      ? (scanMode === 'managed'
-          ? (isAr ? 'تم الحل عبر الذكاء المتصل' : 'Solved with Managed AI')
-          : (isAr ? 'تم الحل عبر مفتاح هذا الجهاز' : 'Solved with device key AI'))
+      ? (isAr ? 'حلّ بالذكاء الاصطناعي' : 'AI solution')
       : (isAr ? 'مثال موجّه من داخل التطبيق' : 'Guided in-app example');
     return (
       <>
@@ -861,7 +784,6 @@ function MathScanContent() {
             onClose={() => setMilestone(null)}
           />
         </View>
-        {apiKeyModal}
       </>
     );
   }
@@ -888,14 +810,6 @@ function MathScanContent() {
           </TouchableOpacity>
           <Text style={s.topBarTitle}>{isAr ? 'ماسح الرياضيات' : 'MathScan'}</Text>
           <View style={[s.topBarActions, isAr && s.rowRtl]}>
-            {!MANAGED_AI_ENABLED ? (
-              <TouchableOpacity
-                onPress={() => void openApiKeyModal()}
-                style={[s.topBarBtn, aiMode && { borderWidth: 1.5, borderColor: GOLD }]}
-                activeOpacity={0.8}>
-                <Ionicons name="key-outline" size={20} color={aiMode ? GOLD : '#FFF'} />
-              </TouchableOpacity>
-            ) : null}
             <TouchableOpacity
               onPress={() => setFlash((f) => (f === 'off' ? 'on' : 'off'))}
               style={s.topBarBtn}
@@ -922,7 +836,6 @@ function MathScanContent() {
           <Text style={s.snapLabel}>{isAr ? 'التقاط' : 'Snap'}</Text>
         </View>
       </View>
-      {apiKeyModal}
     </>
   );
 }

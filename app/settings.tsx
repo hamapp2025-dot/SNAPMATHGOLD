@@ -307,8 +307,8 @@ export default function SettingsScreen() {
                   Alert.alert(
                     isAr ? 'غير متاح هنا' : 'Not available here',
                     isAr
-                      ? 'التذكيرات تحتاج نسخة تطوير أو TestFlight، ولن تعمل داخل Expo Go.'
-                      : 'Reminders need a development build or TestFlight and will not work inside Expo Go.',
+                      ? 'التذكيرات غير متاحة مؤقتاً على هذا الجهاز.'
+                      : 'Reminders are temporarily unavailable on this device.',
                   );
                 }
               }}
@@ -350,8 +350,8 @@ export default function SettingsScreen() {
                 Alert.alert(
                   isAr ? 'غير متاح هنا' : 'Not available here',
                   isAr
-                    ? 'الإشعار التجريبي يحتاج نسخة تطوير أو TestFlight، ولن يعمل داخل Expo Go.'
-                    : 'Test notifications need a development build or TestFlight and will not work inside Expo Go.',
+                    ? 'الإشعارات غير متاحة مؤقتاً على هذا الجهاز.'
+                    : 'Notifications are temporarily unavailable on this device.',
                 );
                 return;
               }

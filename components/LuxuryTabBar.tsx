@@ -272,7 +272,7 @@ export default function LuxuryTabBar({
   const topSheen = hexToRgba('#FFFFFF', theme.id === 'light' ? 0.42 : 0.08);
 
   return (
-    <View style={[styles.outerWrap, { paddingBottom: bottomInset }]}>
+    <View testID="floating-tab-bar" style={[styles.outerWrap, { paddingBottom: bottomInset }]}>
       <View style={[styles.frame, { marginHorizontal: 12 }]}>
         {/* The glass card stays clipped for blur while the button layer can float above it. */}
         <View

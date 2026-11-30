@@ -284,7 +284,7 @@ export default function WelcomeScreen() {
   const ctaText = isFreshAuthFlow
     ? (isAr ? 'أنشئ حساباً' : 'Create Account')
     : nextRoute === '/onboarding'
-      ? (isAr ? 'أكمل الإعداد' : 'Continue Setup')
+      ? (isAr ? 'متابعة التعلّم' : 'Continue learning')
       : (isAr ? 'ادخل الآن' : 'Enter Now');
   const hintText = isFreshAuthFlow
     ? (isAr ? 'لديك حساب بالفعل؟ سجّل الدخول' : 'Already have an account? Sign in')

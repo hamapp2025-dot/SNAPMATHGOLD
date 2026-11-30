@@ -72,7 +72,7 @@ export default function ForYouScreen() {
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 14) + 14, paddingBottom: insets.bottom + 126 }]}
+        contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 14) + 14, paddingBottom: insets.bottom + 148 }]}
       >
         <View style={[styles.greeting, isAr && styles.rtl]}>
           <View style={{ flex: 1 }}>
@@ -182,7 +182,6 @@ export default function ForYouScreen() {
                   title={label}
                   lessonCount={unit.lessons.length}
                   progress={pct}
-                  icon={(unit.icon as keyof typeof Ionicons.glyphMap) || 'book-outline'}
                   isAr={isAr}
                   theme={theme}
                   onPress={() => router.push({ pathname: '/chapter', params: { unitId: unit.id } })}
@@ -227,14 +226,13 @@ function PlanRow({ number, title, detail, icon, color, isAr, onPress }: {
   );
 }
 
-function UnitThumbnail({ index, title, lessonCount, progress, icon, isAr, theme, onPress }: {
-  index: number; title: string; lessonCount: number; progress: number; icon: keyof typeof Ionicons.glyphMap; isAr: boolean; theme: ReturnType<typeof useAppTheme>['theme']; onPress: () => void;
+function UnitThumbnail({ index, title, lessonCount, progress, isAr, theme, onPress }: {
+  index: number; title: string; lessonCount: number; progress: number; isAr: boolean; theme: ReturnType<typeof useAppTheme>['theme']; onPress: () => void;
 }) {
   return (
     <TurnlyButton testID={`home-unit-${index}`} variant="ghost" label={isAr ? `فتح ${title}` : `Open ${title}`} onPress={onPress} style={styles.unitCard}>
-      <View style={[styles.unitArt, { backgroundColor: index % 2 ? '#142049' : '#0B1530' }]}>
-        <View style={styles.unitArtHalo} />
-        <Ionicons name={icon} size={28} color="#F1D58E" />
+      <View style={[styles.unitArt, { backgroundColor: UNIT_ART[index % UNIT_ART.length].background }]}>
+        <UnitMathIllustration index={index} />
         <TurnlyText variant="number" style={styles.unitIndex}>{String(index + 1).padStart(2, '0')}</TurnlyText>
       </View>
       <View style={[styles.unitInfo, isAr && { alignItems: 'flex-end' }]}>
@@ -245,6 +243,104 @@ function UnitThumbnail({ index, title, lessonCount, progress, icon, isAr, theme,
         </View>
       </View>
     </TurnlyButton>
+  );
+}
+
+const UNIT_ART = [
+  { background: '#17264B', formula: 'f(x)', accent: '#F0C45E', kind: 'curve' },
+  { background: '#173A48', formula: 'sin θ', accent: '#70D0C3', kind: 'circle' },
+  { background: '#352A4D', formula: 'dy/dx', accent: '#D3A9F1', kind: 'slope' },
+  { background: '#493329', formula: 'a + bi', accent: '#F1A77B', kind: 'complex' },
+  { background: '#213B37', formula: '∫ f(x) dx', accent: '#91D09C', kind: 'area' },
+  { background: '#453B24', formula: 'u · v', accent: '#F2CF76', kind: 'vector' },
+  { background: '#26364F', formula: 'σ²', accent: '#92BDE6', kind: 'bars' },
+];
+
+function UnitMathIllustration({ index }: { index: number }) {
+  const art = UNIT_ART[index % UNIT_ART.length];
+  if (art.kind === 'curve') {
+    return (
+      <View style={styles.mathArt}>
+        <View style={[styles.axisX, { backgroundColor: `${art.accent}55` }]} />
+        <View style={[styles.axisY, { backgroundColor: `${art.accent}55` }]} />
+        <View style={[styles.curveLine, { borderColor: art.accent }]} />
+        <TurnlyText style={[styles.mathFormula, { color: art.accent }]}>{art.formula}</TurnlyText>
+      </View>
+    );
+  }
+  if (art.kind === 'circle') {
+    return (
+      <View style={styles.mathArt}>
+        <View style={[styles.unitCircle, { borderColor: art.accent }]} />
+        <View style={[styles.circleDiameter, { backgroundColor: `${art.accent}77` }]} />
+        <View style={[styles.circlePoint, { backgroundColor: art.accent }]} />
+        <TurnlyText style={[styles.mathFormula, { color: art.accent }]}>{art.formula}</TurnlyText>
+      </View>
+    );
+  }
+  if (art.kind === 'slope') {
+    return (
+      <View style={styles.mathArt}>
+        <View style={[styles.slopeAxes, { backgroundColor: `${art.accent}55` }]} />
+        <View style={[styles.slopeLine, { backgroundColor: art.accent }]} />
+        <View style={[styles.slopeTangent, { backgroundColor: `${art.accent}88` }]} />
+        <View style={[styles.slopePoint, { backgroundColor: art.accent }]} />
+        <TurnlyText style={[styles.mathFormula, { color: art.accent }]}>{art.formula}</TurnlyText>
+      </View>
+    );
+  }
+  if (art.kind === 'complex') {
+    return (
+      <View style={styles.mathArt}>
+        <View style={[styles.complexAxisX, { backgroundColor: `${art.accent}70` }]} />
+        <View style={[styles.complexAxisY, { backgroundColor: `${art.accent}70` }]} />
+        <View style={[styles.complexVector, { backgroundColor: art.accent }]} />
+        <View style={[styles.complexPoint, { backgroundColor: art.accent }]} />
+        <TurnlyText style={[styles.mathFormula, { color: art.accent }]}>{art.formula}</TurnlyText>
+      </View>
+    );
+  }
+  if (art.kind === 'vector') {
+    return (
+      <View style={styles.mathArt}>
+        <View style={[styles.vectorBase, { backgroundColor: `${art.accent}70` }]} />
+        <View style={[styles.vectorA, { backgroundColor: art.accent }]} />
+        <View style={[styles.vectorB, { backgroundColor: '#E7C872' }]} />
+        <TurnlyText style={[styles.mathFormula, { color: art.accent }]}>{art.formula}</TurnlyText>
+      </View>
+    );
+  }
+  if (art.kind === 'area') {
+    return (
+      <View style={styles.mathArt}>
+        <View style={[styles.axisX, { backgroundColor: `${art.accent}77` }]} />
+        <View style={[styles.axisY, { backgroundColor: `${art.accent}77` }]} />
+        <View style={{ position: 'absolute', left: 36, bottom: 30, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
+          {[12, 17, 23, 31, 41, 53, 66].map((height, i) => (
+            <View key={i} style={{ width: 11, height, backgroundColor: `${art.accent}66`, borderTopWidth: 2, borderTopColor: art.accent }} />
+          ))}
+        </View>
+        <TurnlyText style={[styles.mathFormula, { color: art.accent }]}>{art.formula}</TurnlyText>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.mathArt}>
+      {art.kind === 'probability' ? (
+        <View style={styles.probabilityBars}>
+          {[24, 42, 32, 56, 38].map((height, i) => (
+            <View key={i} style={{ width: 7, height, borderRadius: 4, backgroundColor: i === 3 ? art.accent : `${art.accent}88` }} />
+          ))}
+        </View>
+      ) : (
+        <View style={styles.distributionBars}>
+          {[22, 38, 53, 38, 22].map((height, i) => (
+            <View key={i} style={{ width: 8, height, borderRadius: 4, backgroundColor: i === 2 ? art.accent : `${art.accent}88` }} />
+          ))}
+        </View>
+      )}
+      <TurnlyText style={[styles.mathFormula, { color: art.accent }]}>{art.formula}</TurnlyText>
+    </View>
   );
 }
 
@@ -277,7 +373,7 @@ const styles = StyleSheet.create({
   planNumber: { fontSize: 13, opacity: 0.75 },
   planDivider: { height: StyleSheet.hairlineWidth, marginHorizontal: 14 },
   unitsHeading: { marginTop: 2 },
-  unitRail: { gap: 12, paddingHorizontal: 20, paddingBottom: 4 },
+  unitRail: { gap: 12, paddingHorizontal: 20, paddingBottom: 8 },
   railFrame: { position: 'relative', marginHorizontal: -20, overflow: 'hidden' },
   railFade: { position: 'absolute', top: 0, bottom: 4, width: 24, zIndex: 2 },
   railFadeStartLtr: { left: 0 },
@@ -286,7 +382,27 @@ const styles = StyleSheet.create({
   railFadeEndRtl: { left: 0 },
   unitCard: { width: 184, height: 232, padding: 0, borderRadius: 24, overflow: 'hidden', backgroundColor: 'transparent', justifyContent: 'flex-start', alignItems: 'stretch', flexDirection: 'column' },
   unitArt: { height: 130, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden', borderRadius: 22, width: '100%' },
-  unitArtHalo: { position: 'absolute', width: 110, height: 110, borderRadius: 60, backgroundColor: 'rgba(239,188,69,0.12)' },
+  mathArt: { width: 118, height: 88, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  mathFormula: { position: 'absolute', left: 7, bottom: 2, fontSize: 15, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '600' },
+  axisX: { position: 'absolute', width: 86, height: 1, top: 48, left: 18 },
+  axisY: { position: 'absolute', width: 1, height: 68, top: 9, left: 58 },
+  curveLine: { position: 'absolute', width: 62, height: 42, left: 31, top: 18, borderTopWidth: 3, borderRightWidth: 3, borderRadius: 30, transform: [{ rotate: '-24deg' }] },
+  unitCircle: { width: 70, height: 70, borderWidth: 2, borderRadius: 36 },
+  circleDiameter: { position: 'absolute', width: 68, height: 1, transform: [{ rotate: '-32deg' }] },
+  circlePoint: { position: 'absolute', width: 8, height: 8, borderRadius: 4, top: 18, right: 30 },
+  slopeAxes: { position: 'absolute', width: 80, height: 1, top: 57, left: 24, transform: [{ rotate: '-45deg' }] },
+  slopeLine: { position: 'absolute', width: 64, height: 2, top: 45, left: 26, transform: [{ rotate: '-32deg' }] },
+  slopeTangent: { position: 'absolute', width: 55, height: 1, top: 35, left: 48, transform: [{ rotate: '18deg' }] },
+  slopePoint: { position: 'absolute', width: 8, height: 8, borderRadius: 4, top: 35, left: 54 },
+  complexAxisX: { position: 'absolute', width: 82, height: 1, top: 52, left: 23 },
+  complexAxisY: { position: 'absolute', width: 1, height: 65, top: 7, left: 57 },
+  complexVector: { position: 'absolute', width: 2, height: 47, left: 74, top: 20, transform: [{ rotate: '-48deg' }] },
+  complexPoint: { position: 'absolute', width: 8, height: 8, borderRadius: 4, top: 17, right: 30 },
+  vectorBase: { position: 'absolute', width: 86, height: 1, top: 58, left: 22 },
+  vectorA: { position: 'absolute', width: 2, height: 47, left: 55, top: 18, transform: [{ rotate: '-38deg' }] },
+  vectorB: { position: 'absolute', width: 2, height: 36, left: 77, top: 22, transform: [{ rotate: '38deg' }] },
+  probabilityBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, height: 62, paddingBottom: 4 },
+  distributionBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, height: 62, paddingBottom: 4 },
   unitIndex: { position: 'absolute', right: 14, top: 12, color: 'rgba(248,219,146,0.70)', fontSize: 14 },
   unitInfo: { paddingTop: 10, paddingHorizontal: 3, alignItems: 'flex-start', gap: 4 },
   unitTitle: { fontSize: 15, lineHeight: 21, minHeight: 42 },

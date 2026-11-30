@@ -1,488 +1,356 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { TurnlyButton } from '../src/components/TurnlyUI';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRouter } from 'expo-router';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
-import { useSubscription } from '../src/subscriptions/SubscriptionContext';
+import { useSubscription, type SubscriptionDuration } from '../src/subscriptions/SubscriptionContext';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
-import { withAlpha } from '../src/theme/colorUtils';
 
-const TERMS_URL = 'https://snapmathacademy.com/terms';
-const PRIVACY_URL = 'https://snapmathacademy.com/privacy';
-
-type Plan = {
-  key: 'monthly' | 'semester' | 'annual';
-  title: string;
-  subtitle: string;
-  price: string;
-  priceNote: string;
-  accent: string;
-  gradient: [string, string, string];
-  tint: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  ink: string;
-};
-
-function PlanCard({
-  plan,
-  selected,
-  onSelect,
-  isAr,
-  theme,
-}: {
-  plan: Plan;
-  selected: boolean;
-  onSelect: () => void;
-  isAr: boolean;
-  theme: any;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onSelect}
-      activeOpacity={0.88}
-      style={[
-        s.planCard,
-        {
-          backgroundColor: theme.surface,
-          borderColor: selected ? plan.accent : theme.border,
-          shadowColor: selected ? plan.accent : 'transparent',
-        },
-        selected && s.planCardHL,
-      ]}>
-      {selected ? (
-        <LinearGradient colors={[plan.tint, 'rgba(255,255,255,0.01)']} style={StyleSheet.absoluteFillObject} />
-      ) : null}
-
-      <View style={[s.planToneRow, isAr && s.rowRtl]}>
-        <LinearGradient colors={plan.gradient} style={s.planIconWrap}>
-          <Ionicons name={plan.icon} size={18} color={plan.ink} />
-        </LinearGradient>
-      </View>
-
-      <View style={[s.planHeader, isAr && s.rowRtl]}>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={[
-              s.planTitle,
-              { color: theme.text },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-              isAr && s.textRtl,
-            ]}>
-            {stabilizeMixedMathText(plan.title, isAr)}
-          </Text>
-          <Text
-            style={[
-              s.planSubtitle,
-              { color: theme.muted },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-              isAr && s.textRtl,
-            ]}>
-            {stabilizeMixedMathText(plan.subtitle, isAr)}
-          </Text>
-        </View>
-      </View>
-
-      <View style={[s.priceRow, { borderColor: selected ? plan.accent : theme.border }, selected && { backgroundColor: plan.tint }, isAr && s.rowRtl]}>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={[
-              s.priceValue,
-              { color: theme.text },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-              isAr && s.textRtl,
-            ]}>
-            {stabilizeMixedMathText(plan.price, isAr)}
-          </Text>
-          <Text
-            style={[
-              s.priceNote,
-              { color: theme.muted },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-              isAr && s.textRtl,
-            ]}>
-            {stabilizeMixedMathText(plan.priceNote, isAr)}
-          </Text>
-        </View>
-        <View style={[s.radioCircle, { borderColor: selected ? plan.accent : 'rgba(255,255,255,0.2)' }, selected && { backgroundColor: plan.accent }]}>
-          {selected ? <Ionicons name="checkmark" size={16} color={plan.ink} /> : null}
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
-}
+const DURATION_ORDER: SubscriptionDuration[] = ['monthly', 'semester', 'annual'];
 
 export default function SubscriptionScreen() {
   const router = useRouter();
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const { isAr } = useT();
   const {
-    billingMode,
     currentTier,
     currentPeriodEndsAt,
     hasRevenueCatConfig,
     isLoading: subscriptionLoading,
     packagesByDuration,
+    displayPlans,
     purchaseDuration,
     restorePurchases,
   } = useSubscription();
-  const [selectedKey, setSelectedKey] = useState<Plan['key']>('annual');
-  const [loading, setLoading] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<SubscriptionDuration>('annual');
+  const [busy, setBusy] = useState(false);
+
+  const plans = useMemo(() => DURATION_ORDER.map((key) => ({
+    key,
+    title: isAr
+      ? ({ monthly: 'شهري', semester: 'فصلي', annual: 'سنوي' } as const)[key]
+      : ({ monthly: 'Monthly', semester: 'Semester', annual: 'Annual' } as const)[key],
+    period: isAr
+      ? ({ monthly: 'كل شهر', semester: 'كل فصل دراسي', annual: 'كل سنة' } as const)[key]
+      : ({ monthly: 'Billed monthly', semester: 'Billed per semester', annual: 'Billed yearly' } as const)[key],
+    ...displayPlans[key],
+  })), [displayPlans, isAr]);
+
+  const selectedPlan = plans.find((plan) => plan.key === selectedKey) ?? plans[2];
+  const selectedPackage = packagesByDuration[selectedKey];
+  const isPremiumActive = currentTier !== 'free';
+  const renewalDate = currentPeriodEndsAt ? new Date(currentPeriodEndsAt) : null;
+  const renewalLabel = renewalDate && !Number.isNaN(renewalDate.valueOf())
+    ? renewalDate.toLocaleDateString(isAr ? 'ar-JO' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : null;
+  const canPurchase = hasRevenueCatConfig && !!selectedPackage && selectedPlan.priceSource === 'store';
 
   const handleBack = () => {
     if (navigation.canGoBack()) {
       router.back();
       return;
     }
-
     router.replace('/(tabs)/profile');
   };
 
-  const plans: Plan[] = [
-    {
-      key: 'monthly',
-      title: isAr ? 'شهري' : 'Monthly',
-      subtitle: isAr ? 'فوترة شهرية' : 'Billed monthly',
-      price: '—',
-      priceNote: isAr ? 'يتجدد شهرياً' : 'Renews monthly',
-      accent: theme.gold,
-      gradient: theme.primaryButtonGradient,
-      tint: withAlpha(theme.gold, 0.16),
-      icon: 'calendar-outline',
-      ink: theme.primaryButtonInk,
-    },
-    {
-      key: 'semester',
-      title: isAr ? 'فصلي' : 'Semester',
-      subtitle: isAr ? 'فوترة كل ستة أشهر' : 'Billed every six months',
-      price: '—',
-      priceNote: isAr ? 'يتجدد كل 6 أشهر' : 'Renews every 6 months',
-      accent: theme.gold,
-      gradient: theme.primaryButtonGradient,
-      tint: withAlpha(theme.gold, 0.16),
-      icon: 'school-outline',
-      ink: theme.primaryButtonInk,
-    },
-    {
-      key: 'annual',
-      title: isAr ? 'سنوي' : 'Annual',
-      subtitle: isAr ? 'فوترة سنوية' : 'Billed yearly',
-      price: '—',
-      priceNote: isAr ? 'يتجدد سنوياً' : 'Renews yearly',
-      accent: theme.gold,
-      gradient: theme.primaryButtonGradient,
-      tint: withAlpha(theme.gold, 0.16),
-      icon: 'trophy-outline',
-      ink: theme.primaryButtonInk,
-    },
-  ];
-
-  const plansWithPricing = plans.map((plan) => {
-    const pkg = packagesByDuration[plan.key];
-    if (!pkg) return { ...plan, price: isAr ? 'غير متاح' : 'Unavailable' };
-
-    return {
-      ...plan,
-      price: pkg.product.priceString || (isAr ? 'غير متاح' : 'Unavailable'),
-    };
-  });
-
-  const selectedPlan = plansWithPricing.find((p) => p.key === selectedKey) ?? plansWithPricing[0];
-  const selectedPackage = packagesByDuration[selectedKey];
-  const renewalDate = currentPeriodEndsAt ? new Date(currentPeriodEndsAt) : null;
-  const renewalLabel = renewalDate && !Number.isNaN(renewalDate.valueOf())
-    ? renewalDate.toLocaleDateString(isAr ? 'ar-JO' : 'en-US', {
-        month: isAr ? 'long' : 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    : null;
-  const isPremiumActive = currentTier !== 'free';
-  const isCurrentSelectionActive = isPremiumActive;
-  const currentPlanSummary = isPremiumActive
-    ? (isAr
-        ? `اشتراك Premium نشط${renewalLabel ? ` حتى ${renewalLabel}` : ''}.`
-        : `Premium is active${renewalLabel ? ` through ${renewalLabel}` : ''}.`)
-    : (isAr
-        ? 'تتضمن جميع المدد وصول Premium نفسه.'
-        : 'Every billing term includes the same Premium access.');
-  const primaryActionLabel = loading || subscriptionLoading
-    ? (isAr ? 'جارٍ...' : 'Loading…')
-    : isCurrentSelectionActive
-      ? (isAr ? 'إدارة الاشتراك' : 'Manage subscription')
-    : billingMode === 'revenuecat'
-      ? selectedPackage
-        ? (isAr ? `اشترك في ${selectedPlan.title}` : `Subscribe to ${selectedPlan.title}`)
-        : (isAr ? 'الخطة غير جاهزة بعد' : 'Plan not ready yet')
-      : (isAr ? 'الشراء غير متاح هنا' : 'Purchases unavailable here');
-
   const handlePrimaryAction = async () => {
-    if (!hasRevenueCatConfig) {
-      Alert.alert(
-        isAr ? 'الشراء غير متاح' : 'Purchases unavailable',
-        isAr
-          ? 'افتح التطبيق على جهاز iOS للوصول إلى الشراء عبر App Store.'
-          : 'Open the iOS app to use App Store purchases.',
-      );
-      return;
-    }
-
-    if (isCurrentSelectionActive) {
+    if (isPremiumActive) {
       try {
         await Linking.openURL('https://apps.apple.com/account/subscriptions');
       } catch {
         Alert.alert(
           isAr ? 'إدارة الاشتراك' : 'Manage subscription',
-          isAr
-            ? 'يمكنك إدارة اشتراك App Store من إعدادات الجهاز.'
-            : 'Manage your App Store subscription in device Settings.',
+          isAr ? 'يمكنك إدارة اشتراكك من إعدادات المتجر.' : 'Manage your subscription in your store account settings.',
         );
       }
       return;
     }
+    if (!canPurchase) return;
 
-    setLoading(true);
+    setBusy(true);
     try {
       const result = await purchaseDuration(selectedKey);
-
       if (result === 'unavailable') {
         Alert.alert(
-          isAr ? 'الخطة غير جاهزة بعد' : 'Plan not ready yet',
-          isAr
-            ? 'لم يتم تحميل سعر هذه الخطة من App Store بعد.'
-            : 'This plan’s price has not loaded from the App Store.',
+          isAr ? 'الشراء غير متاح مؤقتاً' : 'Purchases are temporarily unavailable',
+          isAr ? 'يرجى المحاولة مرة أخرى بعد قليل.' : 'Please try again shortly.',
         );
-        return;
+      } else if (result === 'purchased') {
+        Alert.alert(
+          isAr ? 'تم تفعيل الاشتراك' : 'Subscription active',
+          isAr ? 'تم تأكيد اشتراكك من المتجر.' : 'Your subscription was confirmed by the store.',
+        );
       }
-
-      if (result === 'cancelled') {
-        return;
-      }
-
-      Alert.alert(
-        isAr ? 'تم تفعيل الاشتراك' : 'Subscription activated',
-        isAr
-        ? `تم تفعيل اشتراك Premium (${selectedPlan.title}).`
-          : `Your Premium subscription (${selectedPlan.title}) is active.`,
-      );
-    } catch (_) {
+    } catch {
       Alert.alert(
         isAr ? 'تعذر إكمال العملية' : 'Could not complete purchase',
         isAr ? 'يرجى المحاولة مرة أخرى.' : 'Please try again.',
       );
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   const handleRestore = async () => {
-    if (!hasRevenueCatConfig) {
-      openSupport();
-      return;
-    }
-
-    setLoading(true);
+    if (!hasRevenueCatConfig) return;
+    setBusy(true);
     try {
       const restored = await restorePurchases();
       Alert.alert(
-        restored ? (isAr ? 'تمت الاستعادة' : 'Purchases restored') : (isAr ? 'لا يوجد اشتراك' : 'No active purchases found'),
+        restored ? (isAr ? 'تمت الاستعادة' : 'Purchases restored') : (isAr ? 'لم يتم العثور على اشتراك' : 'No active subscription found'),
         restored
-          ? (isAr ? 'تمت مزامنة اشتراكك الحالي مع هذا الجهاز.' : 'Your current subscription was synced to this device.')
-          : (isAr ? 'لم نعثر على مشتريات نشطة لهذا الحساب.' : 'We could not find any active purchases for this account.'),
+          ? (isAr ? 'تمت مزامنة اشتراكك مع هذا الجهاز.' : 'Your subscription is synced with this device.')
+          : (isAr ? 'لم نعثر على اشتراك نشط لهذا الحساب.' : 'There is no active subscription to restore.'),
       );
     } catch {
       Alert.alert(
-        isAr ? 'تعذر الاستعادة' : 'Could not restore purchases',
+        isAr ? 'تعذرت الاستعادة' : 'Could not restore purchases',
         isAr ? 'يرجى المحاولة مرة أخرى.' : 'Please try again.',
       );
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
-  const openSupport = () => {
-    router.push('/support');
-  };
+  const primaryLabel = isPremiumActive
+    ? (isAr ? 'إدارة الاشتراك' : 'Manage subscription')
+    : selectedPlan.trialDays > 0
+        ? (isAr ? 'ابدأ الفترة التجريبية' : 'Start free trial')
+        : (isAr ? `متابعة مع ${selectedPlan.title}` : `Continue with ${selectedPlan.title}`);
 
   return (
-    <View style={[s.container, { backgroundColor: theme.bg }]}>
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-
-        {/* Header */}
-        <View style={[s.header, isAr && s.rowRtl]}>
-          <TouchableOpacity onPress={handleBack} activeOpacity={0.8}>
-            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={theme.text} />
+    <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: Math.max(insets.top, 12) + 8, paddingBottom: Math.max(insets.bottom, 12) + 20 },
+        ]}
+      >
+        <View style={[styles.header, isAr && styles.rowRtl]}>
+          <TouchableOpacity
+            testID="paywall-back"
+            accessibilityRole="button"
+            accessibilityLabel={isAr ? 'رجوع' : 'Go back'}
+            onPress={handleBack}
+            style={styles.backButton}
+          >
+            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.text} />
           </TouchableOpacity>
-          <Text
-            style={[
-              s.headerTitle,
-              { color: theme.text },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-            ]}>
-            {stabilizeMixedMathText(isAr ? 'الاشتراك' : 'Subscription', isAr)}
-          </Text>
-          <View style={{ width: 24 }} />
+          <Text style={[styles.headerTitle, { color: theme.text }]}>{isAr ? 'الاشتراك' : 'Premium'}</Text>
+          <View style={styles.backButton} />
         </View>
 
-        {/* Hero */}
-        <View style={s.heroWrap}>
-          <LinearGradient colors={theme.primaryButtonGradient} style={[s.heroIconCircle, { shadowColor: theme.gold }]}>
-            <Ionicons name="trophy" size={32} color={theme.primaryButtonInk} />
-          </LinearGradient>
-          <Text
-            style={[
-              s.title,
-              { color: theme.text },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-            ]}>
-            {stabilizeMixedMathText(
-              isAr ? 'اختر خطتك' : 'Choose Your Plan',
-              isAr,
-            )}
+        <View style={styles.hero}>
+          <View style={[styles.heroMark, { backgroundColor: theme.accentSurface, borderColor: theme.glassBorder }]}>
+            <Ionicons name="sparkles-outline" size={23} color={theme.accent} />
+          </View>
+          <Text style={[styles.eyebrow, { color: theme.accent }]}>{isAr ? 'دعمك في التوجيهي' : 'YOUR EXAM-SEASON COMPANION'}</Text>
+          <Text style={[styles.heroTitle, { color: theme.text }, isAr && styles.arabicText]}>
+            {isAr ? 'كل فكرة أوضح، خطوة بخطوة' : 'Make every idea click.'}
           </Text>
-          <Text
-            style={[
-              s.titleSub,
-              { color: theme.muted },
-              isAr ? s.textRtlFlow : s.textLtrFlow,
-            ]}>
-            {stabilizeMixedMathText(
-              isAr
-                ? 'اشتراك Premium واحد، اختر المدة المناسبة لك.'
-                : 'One Premium subscription. Choose the billing term that suits you.',
-              isAr,
-            )}
+          <Text style={[styles.heroCopy, { color: theme.muted }, isAr && styles.arabicText]}>
+            {isAr
+              ? 'دروس مركزة، أمثلة محلولة، وتدريب يساعدك تدخل الامتحان بثقة.'
+              : 'Focused lessons, worked examples, and practice for a steadier exam day.'}
           </Text>
+          <View style={[styles.benefitLine, isAr && styles.rowRtl]}>
+            <Benefit icon="play-circle-outline" text={isAr ? 'دروس كاملة' : 'Full lessons'} theme={theme} />
+            <Benefit icon="checkmark-circle-outline" text={isAr ? 'تدريب موجّه' : 'Guided practice'} theme={theme} />
+            <Benefit icon="bookmark-outline" text={isAr ? 'تقدّم محفوظ' : 'Progress saved'} theme={theme} />
+          </View>
         </View>
 
-        <Text
-          style={[
-            s.currentPlanLine,
-            { color: isPremiumActive ? theme.accent : theme.muted },
-            isAr ? s.textRtlFlow : s.textLtrFlow,
-            isAr && s.textRtl,
-          ]}>
-          {stabilizeMixedMathText(currentPlanSummary, isAr)}
-        </Text>
-
-        {/* Plan cards */}
-        {plansWithPricing.map((plan) => (
-          <PlanCard
-            key={plan.key}
-            plan={plan}
-            selected={selectedKey === plan.key}
-            onSelect={() => setSelectedKey(plan.key)}
-            isAr={isAr}
-            theme={theme}
-          />
-        ))}
-
-        <Text
-          style={[
-            s.guarantee,
-            { color: theme.muted },
-            isAr ? s.textRtlFlow : s.textLtrFlow,
-          ]}>
-          {stabilizeMixedMathText(
-            billingMode === 'revenuecat'
-              ? (isAr
-                    ? 'تظهر الأسعار وأهلية أي عرض متاح في App Store قبل تأكيد الشراء.'
-                    : 'The App Store shows the price and any eligible offer before purchase.')
-              : (isAr
-                  ? 'تظهر الأسعار وأهلية العروض داخل تطبيق iOS المرتبط بمتجر App Store.'
-                  : 'Prices and offer eligibility appear in the iOS app connected to the App Store.'),
-            isAr,
-          )}
-        </Text>
-      </ScrollView>
-
-      {/* Bottom CTA */}
-      <View style={[s.bottom, { backgroundColor: theme.bg }]}>
-        <TurnlyButton
-          label={primaryActionLabel}
-          onPress={handlePrimaryAction}
-          disabled={loading || subscriptionLoading}
-          style={[s.cta, { shadowColor: selectedPlan.accent }]}>
-            <Ionicons name={billingMode === 'revenuecat' ? 'card-outline' : 'bookmark-outline'} size={18} color={theme.primaryButtonInk} />
-            <Text
-              style={[
-                s.ctaText,
-                { color: theme.primaryButtonInk },
-                isAr ? s.textRtlFlow : s.textLtrFlow,
-              ]}>
-              {stabilizeMixedMathText(primaryActionLabel, isAr)}
+        {isPremiumActive ? (
+          <View style={[styles.activeNote, { backgroundColor: theme.surface, borderColor: theme.border }]} testID="subscription-active">
+            <Ionicons name="checkmark-circle" size={19} color={theme.success} />
+            <Text style={[styles.activeText, { color: theme.text }, isAr && styles.arabicText]}>
+              {isAr
+                ? `اشتراكك نشط${renewalLabel ? ` حتى ${renewalLabel}` : ''}.`
+                : `Your subscription is active${renewalLabel ? ` through ${renewalLabel}` : ''}.`}
             </Text>
+          </View>
+        ) : null}
+
+        <View style={[styles.sectionHeader, isAr && styles.rowRtl]}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'اختر المدة' : 'Choose your plan'}</Text>
+          <Text style={[styles.sectionAside, { color: theme.muted }]}>{isAr ? 'إلغاء في أي وقت' : 'Cancel anytime'}</Text>
+        </View>
+
+        <View style={styles.planList}>
+          {plans.map((plan) => {
+            const selected = plan.key === selectedKey;
+            const annual = plan.key === 'annual';
+            return (
+              <TouchableOpacity
+                key={plan.key}
+                testID={`plan-${plan.key}`}
+                accessibilityRole="radio"
+                aria-checked={selected}
+                accessibilityState={{ checked: selected }}
+                onPress={() => setSelectedKey(plan.key)}
+                activeOpacity={0.85}
+                style={[
+                  styles.planCard,
+                  { backgroundColor: theme.surface, borderColor: selected ? theme.accent : theme.border },
+                  selected && { backgroundColor: theme.accentSurface },
+                ]}
+              >
+                <View style={[styles.planCopy, isAr && styles.rowRtl]}>
+                  <View style={[styles.radio, { borderColor: selected ? theme.accent : theme.muted }]}>
+                    {selected ? <View style={[styles.radioDot, { backgroundColor: theme.accent }]} /> : null}
+                  </View>
+                  <View style={[styles.planNameBlock, isAr && styles.alignEnd]}>
+                    <View style={[styles.planNameRow, isAr && styles.rowRtl]}>
+                      <Text style={[styles.planName, { color: theme.text }]}>{plan.title}</Text>
+                      {annual ? (
+                        <View style={[styles.bestValue, { backgroundColor: theme.accentSurface, borderColor: theme.glassBorder }]}>
+                          <Text style={[styles.bestValueText, { color: theme.accent }]}>{isAr ? 'أفضل قيمة' : 'BEST VALUE'}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={[styles.planPeriod, { color: theme.muted }]}>{plan.period}</Text>
+                  </View>
+                  <View style={[styles.priceBlock, isAr && styles.alignStart]}>
+                    <Text style={[styles.price, { color: theme.text }]}>{stabilizeMixedMathText(plan.price, isAr)}</Text>
+                    {plan.priceSource === 'reference' ? (
+                      <Text style={[styles.referenceLabel, { color: theme.muted }]}>{isAr ? 'دولار أمريكي' : 'USD'}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={[styles.trialNote, { borderColor: theme.glassBorder, backgroundColor: theme.accentSurface }, isAr && styles.rowRtl]}>
+          <Ionicons name="time-outline" size={17} color={theme.accent} />
+          <Text style={[styles.trialText, { color: theme.text }, isAr && styles.arabicText]}>
+            {selectedPlan.trialDays > 0
+              ? (isAr
+                ? `${selectedPlan.trialDays} أيام تجريبية للمشتركين الجدد المؤهلين فقط؛ يؤكد المتجر أهليتك قبل الشراء.`
+                : `${selectedPlan.trialDays}-day free trial for eligible new subscribers; the store confirms eligibility before purchase.`)
+              : (isAr
+                ? 'راجع السعر وفترة الاشتراك في المتجر قبل تأكيد الشراء.'
+                : 'Review the price and renewal period in the store before confirming your purchase.')}
+          </Text>
+        </View>
+
+        {!canPurchase && !isPremiumActive ? (
+          <View testID="purchases-unavailable" style={[styles.unavailableNote, { backgroundColor: theme.surfaceSoft, borderColor: theme.border }]}>
+            <Ionicons name="time-outline" size={17} color={theme.muted} />
+            <Text style={[styles.unavailableText, { color: theme.muted }, isAr && styles.arabicText]}>
+              {isAr ? 'الشراء غير متاح مؤقتاً.' : 'Purchases are temporarily unavailable.'}
+            </Text>
+          </View>
+        ) : null}
+
+        <TurnlyButton
+          testID="paywall-primary"
+          label={primaryLabel}
+          onPress={handlePrimaryAction}
+          disabled={busy || subscriptionLoading || (!isPremiumActive && !canPurchase)}
+          style={[styles.primaryButton, isPremiumActive && { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}
+        >
+          <Text style={[styles.primaryText, { color: isPremiumActive ? theme.text : theme.primaryButtonInk }, isAr && styles.arabicText]}>
+            {stabilizeMixedMathText(busy ? (isAr ? 'جارٍ...' : 'Please wait…') : primaryLabel, isAr)}
+          </Text>
+          {!isPremiumActive ? <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={17} color={theme.primaryButtonInk} /> : null}
         </TurnlyButton>
 
-        <View style={[s.linksRow, isAr && s.rowRtl]}>
-          {hasRevenueCatConfig ? (
-            <TouchableOpacity onPress={handleRestore}>
-              <Text style={[s.linkText, { color: theme.muted }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
-                {stabilizeMixedMathText(isAr ? 'استعادة المشتريات' : 'Restore Purchases', isAr)}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity onPress={openSupport}>
-              <Text style={[s.linkText, { color: theme.muted }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
-                {stabilizeMixedMathText(isAr ? 'تواصل مع الدعم' : 'Contact Support', isAr)}
-              </Text>
-            </TouchableOpacity>
+        <Text style={[styles.renewalTerms, { color: theme.muted }, isAr && styles.arabicText]}>
+          {stabilizeMixedMathText(
+            selectedPlan.trialDays > 0
+              ? (isAr
+                ? `بعد الفترة التجريبية: ${selectedPlan.price}، ${selectedPlan.period}. `
+                : `After the trial: ${selectedPlan.price}. ${selectedPlan.period}. `)
+              : `${selectedPlan.price}. ${selectedPlan.period}. `,
+            isAr,
           )}
-          <Text style={[s.linkDot, { color: theme.muted }]}>·</Text>
-          <TouchableOpacity onPress={() => Linking.openURL(TERMS_URL)}>
-            <Text style={[s.linkText, { color: theme.muted }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
-              {stabilizeMixedMathText(isAr ? 'الشروط' : 'Terms', isAr)}
-            </Text>
+          {isAr
+            ? 'يتجدد الاشتراك تلقائياً ما لم يتم إلغاؤه قبل 24 ساعة على الأقل من نهاية الفترة. تُحصّل الدفعة من حساب المتجر، ويمكنك إدارة الاشتراك أو إلغاؤه من إعدادات الحساب.'
+            : 'Subscription renews automatically unless canceled at least 24 hours before the current period ends. Payment is charged to your store account; manage or cancel in account settings.'}
+        </Text>
+
+        <View style={[styles.footerLinks, isAr && styles.rowRtl]}>
+          <TouchableOpacity testID="paywall-restore" onPress={handleRestore} disabled={!hasRevenueCatConfig || busy}>
+            <Text style={[styles.link, { color: hasRevenueCatConfig ? theme.accent : theme.muted }]}>{isAr ? 'استعادة المشتريات' : 'Restore purchases'}</Text>
           </TouchableOpacity>
-          <Text style={[s.linkDot, { color: theme.muted }]}>·</Text>
-          <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_URL)}>
-            <Text style={[s.linkText, { color: theme.muted }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
-              {stabilizeMixedMathText(isAr ? 'الخصوصية' : 'Privacy', isAr)}
-            </Text>
+          <View style={[styles.linkDivider, { backgroundColor: theme.border }]} />
+          <TouchableOpacity testID="paywall-terms" onPress={() => router.push('/legal?document=terms')}>
+            <Text style={[styles.link, { color: theme.muted }]}>{isAr ? 'الشروط' : 'Terms'}</Text>
+          </TouchableOpacity>
+          <View style={[styles.linkDivider, { backgroundColor: theme.border }]} />
+          <TouchableOpacity testID="paywall-privacy" onPress={() => router.push('/legal?document=privacy')}>
+            <Text style={[styles.link, { color: theme.muted }]}>{isAr ? 'الخصوصية' : 'Privacy'}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 160 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+function Benefit({ icon, text, theme }: { icon: keyof typeof Ionicons.glyphMap; text: string; theme: ReturnType<typeof useAppTheme>['theme'] }) {
+  return (
+    <View style={styles.benefit}>
+      <Ionicons name={icon} size={15} color={theme.accent} />
+      <Text style={[styles.benefitText, { color: theme.muted }]}>{text}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { paddingHorizontal: 20, gap: 16 },
   rowRtl: { flexDirection: 'row-reverse' },
-  headerTitle: { fontSize: 16, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-
-  heroWrap: { alignItems: 'center', marginBottom: 24, marginTop: 8 },
-  heroIconCircle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#EFBC45', shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 4 } },
-  title: { fontSize: 26, fontWeight: '700', textAlign: 'center', fontFamily: 'Amiri_700Bold' },
-  titleSub: { fontSize: 13, textAlign: 'center', marginTop: 4, lineHeight: 20, fontFamily: 'Amiri_400Regular' },
-  currentPlanLine: { textAlign: 'center', fontSize: 13, lineHeight: 20, marginTop: -10, marginBottom: 18, fontFamily: 'Amiri_400Regular' },
-  planCard: { borderRadius: 22, borderWidth: 1.5, padding: 18, marginBottom: 14, overflow: 'hidden' },
-  planCardHL: { shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 10 },
-  planToneRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  planIconWrap: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  planHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
-  planTitle: { fontSize: 20, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  planSubtitle: { fontSize: 13, marginTop: 2, fontFamily: 'Amiri_400Regular' },
-  priceRow: { marginTop: 14, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center' },
-  priceValue: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  priceNote: { fontSize: 12, marginTop: 2, fontFamily: 'Amiri_400Regular' },
-  radioCircle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  guarantee: { textAlign: 'center', fontSize: 13, marginTop: 6, marginBottom: 8, fontFamily: 'Amiri_400Regular' },
-
-  bottom: { position: 'absolute', left: 20, right: 20, bottom: 24 },
-  cta: { borderRadius: 28, height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: '#EFBC45', shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
-  ctaText: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  linksRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 14 },
-  linkText: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
-  linkDot: { fontSize: 12 },
-  textRtl: { textAlign: 'right' },
-  textRtlFlow: { writingDirection: 'rtl' },
-  textLtrFlow: { writingDirection: 'ltr' },
+  alignEnd: { alignItems: 'flex-end' },
+  alignStart: { alignItems: 'flex-start' },
+  arabicText: { writingDirection: 'rtl', textAlign: 'right' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42 },
+  backButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 16, fontFamily: 'Cairo_700Bold' },
+  hero: { alignItems: 'center', paddingTop: 4, paddingBottom: 8 },
+  heroMark: { width: 48, height: 48, borderWidth: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  eyebrow: { fontSize: 11, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '600', letterSpacing: 1.4 },
+  heroTitle: { fontSize: 29, lineHeight: 38, fontFamily: 'CormorantGaramond_600SemiBold', fontWeight: '600', textAlign: 'center', marginTop: 4 },
+  heroCopy: { fontSize: 14, lineHeight: 21, fontFamily: 'IBM Plex Sans Arabic', textAlign: 'center', maxWidth: 330, marginTop: 2 },
+  benefitLine: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', gap: 6, marginTop: 17 },
+  benefit: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  benefitText: { fontSize: 11, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '500' },
+  activeNote: { flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 11 },
+  activeText: { flex: 1, fontSize: 13, lineHeight: 19, fontFamily: 'IBM Plex Sans Arabic' },
+  sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 1 },
+  sectionTitle: { fontSize: 19, fontFamily: 'Cairo_700Bold' },
+  sectionAside: { fontSize: 12, fontFamily: 'IBM Plex Sans Arabic' },
+  planList: { gap: 9 },
+  planCard: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 },
+  planCopy: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  radio: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 9, height: 9, borderRadius: 5 },
+  planNameBlock: { flex: 1, alignItems: 'flex-start' },
+  planNameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  planName: { fontSize: 15, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '600' },
+  bestValue: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3 },
+  bestValueText: { fontSize: 9, letterSpacing: 0.5, fontWeight: '700', fontFamily: 'IBM Plex Sans Arabic' },
+  planPeriod: { fontSize: 11, fontFamily: 'IBM Plex Sans Arabic', marginTop: 1 },
+  priceBlock: { alignItems: 'flex-end', maxWidth: 125 },
+  price: { fontSize: 16, fontWeight: '700', fontFamily: 'IBM Plex Sans Arabic', fontVariant: ['tabular-nums'] },
+  referenceLabel: { fontSize: 9, fontFamily: 'IBM Plex Sans Arabic', marginTop: 1, textAlign: 'right' },
+  trialNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, borderWidth: 1, borderRadius: 15, paddingHorizontal: 12, paddingVertical: 10 },
+  trialText: { flex: 1, fontSize: 12, lineHeight: 18, fontFamily: 'IBM Plex Sans Arabic' },
+  unavailableNote: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  unavailableText: { fontSize: 13, fontFamily: 'IBM Plex Sans Arabic' },
+  primaryButton: { width: '100%', minHeight: 54 },
+  primaryText: { fontSize: 16, fontWeight: '700', fontFamily: 'IBM Plex Sans Arabic' },
+  renewalTerms: { fontSize: 11, lineHeight: 17, fontFamily: 'IBM Plex Sans Arabic', textAlign: 'center', marginTop: -5 },
+  footerLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 13, paddingTop: 1, paddingBottom: 4 },
+  link: { fontSize: 12, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '500' },
+  linkDivider: { width: 1, height: 14 },
 });

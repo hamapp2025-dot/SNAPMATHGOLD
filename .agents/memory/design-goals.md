@@ -15,7 +15,18 @@ screens. Remove extra banners, metric cards, decorative pills and student-facing
 setup text. Use readable Arabic-first RTL typography with English secondary and
 poster-first video areas.
 
-**Why:** The owner explicitly supplied these product design goals.
+The owner approved the English and Arabic Home look. Preserve that styling
+except for requested fixes to bottom clearance and proper rounded subject
+illustrations. Lesson media should show a poster, play action and duration
+before playback in a 16:9 area; stage labels must remain fully readable.
+
+No student-facing screen, error or unavailable state should show developer,
+setup or configuration instructions. This includes API-key prompts, billing
+connection diagnostics and preview-access explanations. Use neutral temporary
+unavailability messages instead.
+
+**Why:** The owner explicitly supplied these design goals and repeated the
+student-copy rule after reviewing screenshots that still exposed setup text.
 
 **How to apply:** The owner supplied Turnly's detailed color, typography,
 component and motion specification directly, clearing the reference blocker.

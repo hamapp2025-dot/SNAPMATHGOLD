@@ -25,6 +25,11 @@ service. List owner-only sign-ins when verification or replacement needs access.
 Only one Premium unlock is intended. Remove legacy Bronze/Silver/Gold products
 and copy without blindly revoking valid existing subscriptions.
 
+When purchases are unavailable, retain the agreed plan prices as display-only
+reference pricing and use a neutral temporary-unavailability message. Never
+substitute setup instructions, preview entitlements or a saved plan preference
+for a real purchase. Live store prices and verified trial terms take precedence.
+
 Narration will be supplied later using the owner's ElevenLabs voice. Keep audio
 slots ready and flag lessons without narration; do not fake narration or imply
 that a silent lesson is narrated.

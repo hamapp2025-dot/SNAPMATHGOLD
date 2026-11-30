@@ -6,7 +6,7 @@
     "node": ">=20.19.0 <21"
   },
   "scripts": {
-    "check:design": "node scripts/check-turnly-design.cjs",
+    "check:design": "node scripts/check-turnly-design.cjs && node scripts/check-owner-review.cjs",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",

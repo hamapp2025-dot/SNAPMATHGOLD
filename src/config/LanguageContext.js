@@ -398,7 +398,7 @@ const STRINGS = {
   textbookLoadErrorTitle: { en: 'Could not open this workbook yet', ar: 'تعذّر فتح كتاب التمارين حالياً' },
   textbookLoadErrorBody: { en: 'Try reloading this built-in PDF. If the problem continues, reopen the screen and try again.', ar: 'حاول إعادة تحميل ملف الـ PDF المضمّن. وإذا استمرت المشكلة فأعد فتح الشاشة ثم جرّب مرة أخرى.' },
   textbookEmptyTitle: { en: 'Textbook link not added yet', ar: 'لم تتم إضافة رابط الكتاب بعد' },
-  textbookEmptyBody: { en: 'Add `expo.extra.textbookPdfUrl` in app config to open the official PDF here.', ar: 'أضف `expo.extra.textbookPdfUrl` في إعدادات التطبيق لفتح ملف PDF الرسمي هنا.' },
+  textbookEmptyBody: { en: 'This workbook is temporarily unavailable. Please try again later.', ar: 'هذا الكتاب غير متاح مؤقتاً. يرجى المحاولة لاحقاً.' },
   textbookBackToCurriculum: { en: 'Back to curriculum', ar: 'العودة إلى المنهج' },
 
   // Settings data/sync status

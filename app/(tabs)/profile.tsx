@@ -228,7 +228,7 @@ export default function ProfileScreen() {
     subscriptionTier === 'free'
       ? (hasRevenueCatConfig
           ? (isAr ? 'لا يوجد اشتراك نشط حالياً' : 'No active subscription right now')
-          : (isAr ? 'الشراء متاح في تطبيق iOS المرتبط بمتجر App Store' : 'Purchases are available in the iOS app connected to the App Store'))
+          : (isAr ? 'عمليات الشراء غير متاحة مؤقتاً' : 'Purchases are temporarily unavailable'))
       : (isAr
           ? `${subscriptionMeta.label} · ${subscriptionRenewalLabel ?? 'اشتراكك النشط من المتجر'}`
           : `${subscriptionMeta.label} · ${subscriptionRenewalLabel ?? 'active store subscription'}`);

@@ -27,6 +27,7 @@ size = 4806278
 mtime_ms = 1795994953641
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/ec2dd263-3563-4e3d-b007-70078b3e6b09/75d6a80c-4eec-49d1-9d3a-f36bcbe7fb85"
 storage_version_token = "1795994981820702"
+content_type = "text/html"
 
 [[outputs]]
 id = "_GnOHCU_jBBGV3MJYiaRk"
@@ -40,4 +41,102 @@ size = 191438
 mtime_ms = 1795990857979
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/502ffd68-a3a7-46f2-b3be-1f7bae90f09d/960b2511-e645-44fb-8b7a-2563adf2f215"
 storage_version_token = "1795991049817729"
+content_type = "text/html"
+
+[[outputs]]
+id = "10OmXb3Vbo7FTsN6Y9hKn"
+uri = "file://generated-artifacts/snapmath-owner-review/after/en-home.jpg"
+type = "image"
+title = "Home · English"
+description = "Revised after screenshot from the current SnapMath web preview."
+logical_id = "0674059d-fba3-4fda-90f8-dd3bb7d73035"
+content_hash = "sha256:f4646321b80b394d3fb1ee01329379b47543d368be7eb9d4eb2848f9c0419b36"
+size = 37019
+mtime_ms = 1795997605094
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/0674059d-fba3-4fda-90f8-dd3bb7d73035/af2f280a-f99d-4cc4-a5f1-3f5ab22ff1c6"
+storage_version_token = "1795997763180589"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "MO3BqhOi7W109rbJ2od48"
+uri = "file://generated-artifacts/snapmath-owner-review/after/ar-home.jpg"
+type = "image"
+title = "Home · العربية"
+description = "Revised after screenshot from the current SnapMath web preview."
+logical_id = "4168f3af-36c4-41e4-81bd-3cb42dd0d712"
+content_hash = "sha256:b90ca71f912249aeff85143104a92ff98153bcfd901d222ef9533be47e8baef7"
+size = 31767
+mtime_ms = 1795997605330
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/4168f3af-36c4-41e4-81bd-3cb42dd0d712/d563114e-59a0-4c17-9897-c1116b2e785b"
+storage_version_token = "1795997763781942"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "ZflpcyM1z8SiT5o1Bml9X"
+uri = "file://generated-artifacts/snapmath-owner-review/after/en-lesson-player.jpg"
+type = "image"
+title = "Lesson player · English"
+description = "Revised after screenshot from the current SnapMath web preview."
+logical_id = "52872340-fd3b-42df-ae67-df28bbcbc9a6"
+content_hash = "sha256:a12d0868f6c89c539afbec033dc9476c835ec8b37c666f9b94632f5c25c723df"
+size = 32447
+mtime_ms = 1795997624246
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/52872340-fd3b-42df-ae67-df28bbcbc9a6/92d13328-5389-4f80-b33d-8a2cc3c53da2"
+storage_version_token = "1795997764332260"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "UW-LqV_ZRN3bxdAI2Fpls"
+uri = "file://generated-artifacts/snapmath-owner-review/after/ar-lesson-player.jpg"
+type = "image"
+title = "Lesson player · العربية"
+description = "Revised after screenshot from the current SnapMath web preview."
+logical_id = "7db80463-b76a-47c6-8955-5a02466872fc"
+content_hash = "sha256:e13d3ec45d3ccc19d9e102a111e05f948095045a8863be500414cdc89b74e5af"
+size = 34101
+mtime_ms = 1795997624326
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/7db80463-b76a-47c6-8955-5a02466872fc/d11fe520-f590-460f-ab98-b7a93c23459d"
+storage_version_token = "1795997764879505"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "DIewXLikDZX1kQrgHmAfv"
+uri = "file://generated-artifacts/snapmath-owner-review/after/en-subscription-full.jpg"
+type = "image"
+title = "Premium paywall · English"
+description = "Revised after screenshot from the current SnapMath web preview."
+logical_id = "b92dcab4-2a90-4ca5-8b7c-c7ef3cb56f26"
+content_hash = "sha256:73d64bf11424392142c51b6204178d79d65c1164c2a14cdb2c7dfe682f764610"
+size = 23259
+mtime_ms = 1795997480042
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/b92dcab4-2a90-4ca5-8b7c-c7ef3cb56f26/2ac0bf8f-8aaf-41b3-ae00-7a7d882e910c"
+storage_version_token = "1795997765478847"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "A9931uarpsTNQ4fns2xpT"
+uri = "file://generated-artifacts/snapmath-owner-review/after/ar-subscription-full.jpg"
+type = "image"
+title = "Premium paywall · العربية"
+description = "Revised after screenshot from the current SnapMath web preview."
+logical_id = "a83ee8c5-0c32-4ec4-b97e-405f1fe4e99c"
+content_hash = "sha256:85b9c130bbe2ac86ffd945cac919d9decf30458d1a410391bb91acc0418b9c2a"
+size = 12081
+mtime_ms = 1795997573522
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/a83ee8c5-0c32-4ec4-b97e-405f1fe4e99c/854080ca-b806-404d-8b2b-f004d8627cb3"
+storage_version_token = "1795997766043388"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "VCWystcIQRTZd6iIlzNhN"
+uri = "file://generated-artifacts/snapmath-owner-review/snapmath-owner-review-gallery.html"
+type = "html"
+title = "SnapMath · Revised EN/AR before-and-after gallery"
+description = "Previously reviewed vs revised Home, complete unit cards, lesson player and paywall; 62 fresh route captures and 16 passing interaction checks."
+logical_id = "4511ce8f-bf23-42c7-9b98-74806bca0f52"
+content_hash = "sha256:bd0d4be918e49a83c493c0cfdd02fa0ed18b8eecbb4274074f6d20cab25e3648"
+size = 2947048
+mtime_ms = 1795997984865
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/4511ce8f-bf23-42c7-9b98-74806bca0f52/446d016f-6618-43ab-b54b-ca259cbe80e7"
+storage_version_token = "1795998007196435"
 content_type = "text/html"

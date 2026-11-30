@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Dimensions, Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { TurnlyButton } from '../src/components/TurnlyUI';
@@ -60,6 +60,7 @@ function LessonPlayerContent() {
   const { isAr, t } = useT();
   const [activeStage, setActiveStage] = useState(0);
   const [videoPlaying, setVideoPlaying] = useState(false);
+  const [videoStarted, setVideoStarted] = useState(false);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [revealedAnswers, setRevealedAnswers] = useState<Set<number>>(new Set());
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
@@ -69,6 +70,7 @@ function LessonPlayerContent() {
   const celebrateAnim = useRef(new Animated.Value(0)).current;
   const hostedVideoRef = useRef<Video | null>(null);
   const hasAppliedInitialSeekRef = useRef(false);
+  const playbackHasStartedRef = useRef(false);
   const { addXP } = useXP();
   const { addEntry } = useScoreHistory();
   const { addBookmark, removeBookmark, isBookmarked } = useBookmarks();
@@ -124,20 +126,10 @@ function LessonPlayerContent() {
     hasAppliedInitialSeekRef.current = true;
     try {
       await hostedVideoRef.current.setPositionAsync(requestedStartSec * 1000);
-      await hostedVideoRef.current.playAsync();
     } catch {
       hasAppliedInitialSeekRef.current = false;
-      // Leave default playback behavior intact if seek fails.
     }
   }, [requestedStartSec]);
-
-  useEffect(() => {
-    if (!requestedStartSec) return;
-    const timer = setTimeout(() => {
-      void seekHostedVideoToRequestedStart();
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [lesson.id, requestedStartSec, seekHostedVideoToRequestedStart]);
 
   const handleHostedVideoLoad = useCallback(() => {
     void seekHostedVideoToRequestedStart();
@@ -146,7 +138,9 @@ function LessonPlayerContent() {
   const bookmarked = isBookmarked(lesson.id);
 
   useEffect(() => {
+    playbackHasStartedRef.current = false;
     setVideoPlaying(false);
+    setVideoStarted(false);
     setVideoError(null);
   }, [lesson.id]);
 
@@ -170,6 +164,11 @@ function LessonPlayerContent() {
   const openVideo = async () => {
     if (!lesson.videoId) return;
     await Linking.openURL(`https://www.youtube.com/watch?v=${lesson.videoId}`);
+  };
+  const startOrResumeVideo = () => {
+    setVideoError(null);
+    setVideoStarted(true);
+    setVideoPlaying(true);
   };
 
   const score = useMemo(() => {
@@ -204,93 +203,124 @@ function LessonPlayerContent() {
               : (isAr ? 'لوحة الدرس البصرية' : 'Lesson Visual Board')}
         </Text>
       </View>
-      {lessonVideoSource ? (
-        <View style={s.videoPlayer}>
+      <View style={s.videoPlayer}>
+        {(lessonVideoSource && videoStarted && !videoError) ? (
           <Video
+            testID="lesson-video"
             ref={hostedVideoRef}
             source={lessonVideoSource}
             style={s.hostedVideo}
             resizeMode={ResizeMode.CONTAIN}
-            shouldPlay={false}
+            shouldPlay={videoPlaying}
             isLooping={false}
             useNativeControls
-            usePoster={!!lessonPosterSource}
-            posterSource={lessonPosterSource}
-            posterStyle={s.hostedVideo}
             onLoad={handleHostedVideoLoad}
+            onPlaybackStatusUpdate={(status) => {
+              if ('isLoaded' in status && status.isLoaded) {
+                if (status.isPlaying) {
+                  playbackHasStartedRef.current = true;
+                  setVideoPlaying(true);
+                } else if (playbackHasStartedRef.current && !status.isBuffering) {
+                  setVideoPlaying(false);
+                }
+                if (status.didJustFinish) {
+                  playbackHasStartedRef.current = false;
+                  setVideoPlaying(false);
+                  setVideoStarted(false);
+                }
+              }
+            }}
+            onError={() => {
+              setVideoPlaying(false);
+              setVideoError('media');
+            }}
           />
-        </View>
-      ) : lesson.videoId && !videoError ? (
-        <View style={s.videoPlayer}>
+        ) : (lesson.videoId && videoStarted && !videoError) ? (
           <YoutubePlayer
+            testID="lesson-video"
             height={Math.round((SW - 40) * 9 / 16)}
             width={SW - 40}
             videoId={lesson.videoId}
             play={videoPlaying}
+            initialPlayerParams={{ start: requestedStartSec || 0 }}
             onChangeState={(state) => {
-              if (state === 'ended') setVideoPlaying(false);
+              if (state === 'ended') {
+                setVideoPlaying(false);
+                setVideoStarted(false);
+              } else if (state === 'paused') setVideoPlaying(false);
+              if (state === 'playing') setVideoPlaying(true);
             }}
             onError={(error) => {
               setVideoPlaying(false);
-              setVideoError(error);
+              setVideoError(String(error));
             }}
             webViewStyle={{ opacity: 0.99 }}
           />
-        </View>
-      ) : (
-        <View style={[s.videoFallback, { backgroundColor: theme.surface }]}>
-          {showSampleManimPreview ? (
-            <SampleManimLesson
-              theme={theme}
-              isAr={isAr}
-              lessonId={lesson.id}
-              lessonTitle={lessonTitle}
-            />
-          ) : null}
-          <Ionicons
-            name={showSampleManimPreview ? 'shapes-outline' : lesson.videoId ? 'videocam-off-outline' : 'film-outline'}
-            size={34}
-            color={theme.accent}
-          />
-          <Text style={[s.videoFallbackTitle, { color: theme.text }]}>
-            {lesson.videoId
-              ? (isAr ? 'يتعذر تشغيل الفيديو داخل التطبيق' : 'Video unavailable in app')
-              : showSampleManimPreview
-                ? (isAr ? 'لوحة الدرس البصرية جاهزة' : 'Lesson visual board is ready')
-                : (isAr ? 'هذا الدرس جاهز للدراسة' : 'This lesson is ready to study')}
-          </Text>
-          <Text style={[s.videoFallbackSub, { color: MUTED }, isAr && { textAlign: 'right' }]}>
-            {lesson.videoId
-              ? (isAr
-                ? 'افتح الفيديو في YouTube أو أكمل الدرس من الصيغ والأمثلة والتمارين أدناه.'
-                : 'Open the video in YouTube or continue with the formulas, examples, and practice below.')
-              : showSampleManimPreview
-                ? (isAr
-                  ? 'استخدم لوحة الدرس البصرية لفهم الفكرة الأساسية ثم انتقل مباشرة إلى الأمثلة والتدريب في الأسفل.'
-                  : 'Use the lesson visual board to lock the main idea first, then move straight into the examples and practice below.')
-                : (isAr
-                  ? 'ابدأ من الصيغ والأمثلة والتمارين أدناه لتكمل الدرس بخطوات واضحة ومباشرة.'
-                  : 'Start from the formulas, worked examples, and practice below to complete the lesson in a clear step-by-step flow.')}
-          </Text>
-          <View style={[s.videoFallbackActions, isAr && s.rowRtl]}>
-            {lesson.videoId ? (
-              <TouchableOpacity activeOpacity={0.85} onPress={openVideo} style={[s.videoSecondaryBtn, { borderColor: withAlpha(theme.accent, 0.35), backgroundColor: withAlpha(theme.accent, 0.08) }]}>
-                <View style={[s.videoSecondaryBtnInner, isAr && s.rowRtl]}>
-                  <Ionicons name="logo-youtube" size={16} color={theme.accent} />
-                  <Text style={[s.videoSecondaryBtnText, { color: theme.accent }]}>{isAr ? 'فتح في YouTube' : 'Open in YouTube'}</Text>
-                </View>
+        ) : (
+          <View style={s.posterFrame}>
+            {lessonPosterSource ? (
+              <Image testID="lesson-poster" source={lessonPosterSource} resizeMode="cover" style={[StyleSheet.absoluteFillObject, { width: '100%', height: '100%' }]} />
+            ) : (
+              <View testID="lesson-poster" style={[s.posterFallback, { backgroundColor: theme.midnight[0] }]}>
+                <View style={[s.posterGridX, { backgroundColor: withAlpha(theme.accent, 0.22) }]} />
+                <View style={[s.posterGridY, { backgroundColor: withAlpha(theme.accent, 0.22) }]} />
+                <View style={[s.posterGraph, { borderColor: theme.accent }]} />
+                <Text style={[s.posterFormula, { color: theme.onMidnight }]}>{lesson.keyFormulas[0]?.formula ?? 'f(x)'}</Text>
+              </View>
+            )}
+            <LinearGradient colors={['transparent', 'rgba(5,10,24,0.68)']} style={StyleSheet.absoluteFillObject} />
+            <View style={s.posterCaption}>
+              <Text style={s.posterCaptionTitle} numberOfLines={2}>{lessonTitle}</Text>
+              {totalMediaDuration ? (
+                <Text testID="lesson-media-duration" style={s.posterDuration}>{formatMediaDuration(totalMediaDuration, isAr)}</Text>
+              ) : null}
+            </View>
+            {lessonVideoSource || lesson.videoId ? (
+              <TouchableOpacity
+                testID="lesson-play"
+                accessibilityRole="button"
+                accessibilityLabel={videoError ? (isAr ? 'إعادة تشغيل الفيديو' : 'Replay lesson video') : (isAr ? 'تشغيل الدرس' : 'Play lesson')}
+                onPress={startOrResumeVideo}
+                style={[s.posterPlayButton, { backgroundColor: theme.accent }]}
+              >
+                <Ionicons name={videoError ? 'refresh' : 'play'} size={25} color={theme.primaryInk} />
               </TouchableOpacity>
             ) : null}
-            <TurnlyButton
-              label={isAr ? 'الانتقال إلى الأمثلة' : 'Go to Examples'}
-              onPress={() => setActiveStage(1)}
-              style={[s.videoPrimaryBtn, s.videoPrimaryBtnGrad, isAr && s.rowRtl]}>
-              <Text style={[s.videoPrimaryBtnText, { color: theme.primaryButtonInk }]}>{isAr ? 'الانتقال إلى الأمثلة' : 'Go to Examples'}</Text>
-              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color={theme.primaryButtonInk} />
-            </TurnlyButton>
+            {videoError && lesson.videoId ? (
+              <TouchableOpacity onPress={openVideo} style={[s.youtubeRetry, { backgroundColor: theme.surface }]}>
+                <Ionicons name="logo-youtube" size={15} color={theme.accent} />
+                <Text style={[s.videoSecondaryBtnText, { color: theme.accent }]}>{isAr ? 'فتح في YouTube' : 'Open in YouTube'}</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
+        )}
+        {videoStarted && videoPlaying && (lessonVideoSource || lesson.videoId) ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isAr ? 'إيقاف مؤقت' : 'Pause'}
+            onPress={() => setVideoPlaying(false)}
+            style={[s.pauseOverlay, { backgroundColor: withAlpha(theme.bg, 0.84) }]}
+          >
+            <Ionicons name="pause" size={24} color="#F1EDE2" />
+          </TouchableOpacity>
+        ) : null}
+        {videoStarted && !videoPlaying && !videoError && (lessonVideoSource || lesson.videoId) ? (
+          <TouchableOpacity
+            testID="lesson-play"
+            accessibilityRole="button"
+            accessibilityLabel={isAr ? 'متابعة الفيديو' : 'Resume lesson'}
+            onPress={() => setVideoPlaying(true)}
+            style={[s.posterPlayButton, { backgroundColor: theme.accent }]}
+          >
+            <Ionicons name="play" size={25} color={theme.primaryInk} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+      {showSampleManimPreview ? (
+        <View style={s.sampleBoardSummary}>
+          <SampleManimLesson theme={theme} isAr={isAr} lessonId={lesson.id} lessonTitle={lessonTitle} />
         </View>
-      )}
+      ) : null}
     </View>
   );
 
@@ -313,10 +343,11 @@ function LessonPlayerContent() {
 
         {/* Stage pills */}
         <View style={s.stagesWrap}>
-          <View style={[s.stagesRow, isAr && s.stagesRowRtl]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.stagesRow, isAr && s.stagesRowRtl]}>
             {STAGES.map((st, i) => (
               <TouchableOpacity
                 key={st.key}
+                testID={`lesson-stage-${st.key}`}
                 style={[
                   s.stagePill,
                   { backgroundColor: theme.secondary, borderColor: theme.glassBorder },
@@ -324,14 +355,15 @@ function LessonPlayerContent() {
                   i === activeStage && [s.stagePillActive, { backgroundColor: theme.accentSurface }],
                 ]}
                 onPress={() => setActiveStage(i)}
+                accessibilityState={{ selected: i === activeStage }}
                 activeOpacity={0.8}>
                 <Ionicons name={st.icon as any} size={13} color={i === activeStage ? theme.accentForeground : theme.mutedForeground} style={[s.stagePillIcon, isAr && s.stagePillIconRtl]} />
-                <Text numberOfLines={1} style={[s.stagePillText, i === activeStage && s.stagePillTextActive, { color: i === activeStage ? theme.accentForeground : theme.mutedForeground }]}>
+                <Text style={[s.stagePillText, i === activeStage && s.stagePillTextActive, { color: i === activeStage ? theme.accentForeground : theme.mutedForeground }]}>
                   {isAr ? st.labelAr : st.labelEn}
                 </Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         </View>
       </View>
 
@@ -398,10 +430,10 @@ function LessonPlayerContent() {
               <Text style={[s.mediaIntro, { color: theme.text }, isAr && { textAlign: 'right' }]}>
                 {isAr
                   ? lessonMedia.captionAvailability === 'embedded-arabic'
-                    ? 'الترجمة العربية مضمّنة داخل الفيديو. لا يحتوي هذا المقطع على صوت؛ يمكن إضافة تسجيل المدرب لاحقاً.'
+                    ? 'فيديو تعليمي صامت مع ترجمة عربية مضمّنة.'
                     : 'لا يتوفر تعليق صوتي لهذا الدرس حالياً.'
                   : lessonMedia.captionAvailability === 'embedded-arabic'
-                    ? 'Arabic captions are embedded in the video. This clip has no audio; owner narration can be added later.'
+                    ? 'A silent lesson video with embedded Arabic captions.'
                     : 'Narration is not available for this lesson yet.'}
               </Text>
 
@@ -769,7 +801,7 @@ const s = StyleSheet.create({
   stagesWrap: { marginTop: 2 },
   stagesRow: { flexDirection: 'row', gap: 6, paddingHorizontal: 2, paddingBottom: 4 },
   stagesRowRtl: { flexDirection: 'row-reverse' },
-  stagePill: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' },
+  stagePill: { minWidth: 78, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' },
   stagePillRtl: { flexDirection: 'row-reverse' },
   stagePillActive: { backgroundColor: 'rgba(255,255,255,0.92)' },
   stagePillIcon: { marginRight: 4 },
@@ -887,8 +919,21 @@ const s = StyleSheet.create({
   videoWrap: { marginBottom: 20, borderRadius: 16, overflow: 'hidden', borderWidth: 1 },
   videoHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10 },
   videoHeaderText: { fontSize: 13, fontWeight: '700', fontFamily: 'Amiri_700Bold', letterSpacing: 0.3 },
-  videoPlayer: { backgroundColor: '#000', borderRadius: 0, overflow: 'hidden', alignItems: 'center' },
-  hostedVideo: { width: '100%', height: Math.min(620, Math.round((SW - 40) * 16 / 9)), alignSelf: 'center' },
+  videoPlayer: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#111A30', borderRadius: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  hostedVideo: { width: '100%', height: Math.round((SW - 40) * 9 / 16), alignSelf: 'center' },
+  posterFrame: { width: '100%', height: '100%', position: 'relative', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  posterFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  posterGridX: { position: 'absolute', left: '15%', right: '15%', top: '55%', height: 1 },
+  posterGridY: { position: 'absolute', top: '18%', bottom: '18%', left: '50%', width: 1 },
+  posterGraph: { width: 72, height: 48, borderTopWidth: 3, borderRightWidth: 3, borderRadius: 36, transform: [{ rotate: '-30deg' }] },
+  posterFormula: { position: 'absolute', top: '18%', fontSize: 18, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '600' },
+  posterCaption: { position: 'absolute', left: 16, right: 16, bottom: 12, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
+  posterCaptionTitle: { flex: 1, color: '#F1EDE2', fontSize: 15, fontFamily: 'Cairo_700Bold', textAlign: 'left' },
+  posterDuration: { color: '#F1EDE2', fontSize: 12, fontFamily: 'IBM Plex Sans Arabic', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(7,11,23,0.74)' },
+  posterPlayButton: { position: 'absolute', width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', top: '50%', left: '50%', marginLeft: -29, marginTop: -29 },
+  pauseOverlay: { position: 'absolute', top: 12, right: 12, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  youtubeRetry: { position: 'absolute', top: 12, right: 12, minHeight: 36, borderRadius: 18, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sampleBoardSummary: { marginBottom: 16 },
   videoFallback: { alignItems: 'center', paddingHorizontal: 16, paddingVertical: 20 },
   videoFallbackTitle: { fontSize: 16, fontWeight: '700', fontFamily: 'Amiri_700Bold', textAlign: 'center', marginTop: 10 },
   videoFallbackSub: { fontSize: 13, lineHeight: 20, fontFamily: 'Amiri_400Regular', textAlign: 'center', marginTop: 8, maxWidth: 320 },

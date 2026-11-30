@@ -75,13 +75,6 @@ export default class ErrorBoundary extends Component<Props, State> {
                 : 'An unexpected error occurred. Tap Retry to continue.')}
           </Text>
 
-          {/* Debug (dev only) */}
-          {__DEV__ && (
-            <Text style={[styles.debug, isAr && styles.rtlText]} numberOfLines={4}>
-              {this.state.error.message}
-            </Text>
-          )}
-
           {/* Retry button */}
           <Pressable
             style={styles.retryBtn}

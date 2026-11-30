@@ -26,7 +26,6 @@ import { withAlpha } from '../../src/theme/colorUtils';
 import { getThemeSemantics } from '../../src/theme/themeSemantics';
 import { stabilizeMixedMathText } from '../../src/utils/bidi';
 import { formatMathDisplayText, hasMathText } from '../../src/utils/mathText';
-import ApiKeyPromptModal from '../../components/ApiKeyPromptModal';
 import PremiumAccessScreen from '../../components/PremiumAccessScreen';
 
 const { width: SW } = Dimensions.get('window');
@@ -61,14 +60,14 @@ type AiSourceMode = 'managed' | 'device' | 'guided';
 
 function getAiSourceStatus(mode: AiSourceMode, isAr: boolean) {
   if (mode === 'managed') {
-    return isAr ? '● الذكاء المتصل فعّال' : '● Managed AI connected';
+    return isAr ? 'المدرّب الذكي متاح' : 'AI tutor ready';
   }
 
   if (mode === 'device') {
-    return isAr ? '● مفتاح هذا الجهاز فعّال' : '● Device AI key active';
+    return isAr ? 'المدرّب الذكي متاح' : 'AI tutor ready';
   }
 
-  return isAr ? '● وضع توجيه ذكي' : '● Guided Jordan mode';
+  return isAr ? 'تدريب موجّه' : 'Guided practice';
 }
 
 function buildFocusPrompt(contextLabel: string | null, isAr: boolean) {
@@ -525,9 +524,6 @@ function AIChatContent() {
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [aiSourceMode, setAiSourceMode] = useState<AiSourceMode>(MANAGED_AI_ENABLED ? 'managed' : 'guided');
-  const [showApiKeyModal, setShowApiKeyModal] = useState(false);
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [apiKeyError, setApiKeyError] = useState<string | null>(null);
   const chatScrollRef = useRef<ScrollView>(null);
   const inputAnim = useRef(new Animated.Value(1)).current;
   const recommendedPath = useMemo(() => pickRecommendedPath(scoreHistory), [scoreHistory]);
@@ -621,49 +617,12 @@ function AIChatContent() {
     }
   }, [activeContextLabel, inputText, isTyping, messages, isAr]);
 
-  const openApiKeyModal = useCallback(async () => {
-    const currentKey = (await AsyncStorage.getItem(OPENAI_KEY_STORAGE)) ?? '';
-    setApiKeyInput(currentKey);
-    setApiKeyError(null);
-    setShowApiKeyModal(true);
-  }, []);
-
-  const saveApiKey = useCallback(async () => {
-    const normalizedKey = apiKeyInput.trim();
-
-    if (!normalizedKey) {
-      await AsyncStorage.removeItem(OPENAI_KEY_STORAGE);
-      setAiSourceMode('guided');
-      setShowApiKeyModal(false);
-      setApiKeyError(null);
-      Alert.alert(
-        isAr ? 'تمت الإزالة' : 'Key removed',
-        isAr ? 'تمت إزالة المفتاح من هذا الجهاز.' : 'The key was removed from this device.',
-      );
-      return;
-    }
-
-    if (!normalizedKey.startsWith('sk-')) {
-      setApiKeyError(isAr ? 'يجب أن يبدأ المفتاح بـ sk-' : 'The key must start with sk-');
-      return;
-    }
-
-    await AsyncStorage.setItem(OPENAI_KEY_STORAGE, normalizedKey);
-    setAiSourceMode('device');
-    setShowApiKeyModal(false);
-    setApiKeyError(null);
-    Alert.alert(
-      isAr ? 'تم!' : 'Done!',
-      isAr ? 'سيتم استخدام OpenAI على هذا الجهاز الآن.' : 'OpenAI will now be used on this device.',
-    );
-  }, [apiKeyInput, isAr]);
-
   const handleAttachPress = useCallback(() => {
     Alert.alert(
       isAr ? 'استخدم MathScan للصور' : 'Use MathScan for photos',
       isAr
-        ? 'رفع الصور داخل المحادثة ليس مفعلاً بعد. افتح MathScan للحصول على شرح خطوة بخطوة من صورة المسألة.'
-        : 'Photo uploads are not enabled in chat yet. Open MathScan for step-by-step help from a problem image.',
+        ? 'افتح MathScan للحصول على شرح خطوة بخطوة من صورة المسألة.'
+        : 'Open MathScan for step-by-step help from a problem image.',
       [
         { text: isAr ? 'إلغاء' : 'Cancel', style: 'cancel' },
         {
@@ -711,11 +670,6 @@ function AIChatContent() {
                 {formatChatMessageForDisplay(getAiSourceStatus(aiSourceMode, isAr), isAr)}
               </Text>
             </View>
-            {!MANAGED_AI_ENABLED ? (
-              <TouchableOpacity style={[ch.moreBtn, { backgroundColor: ui.glass }]} onPress={() => void openApiKeyModal()}>
-                <Ionicons name="key-outline" size={20} color={theme.primaryInk} />
-              </TouchableOpacity>
-            ) : null}
           </LinearGradient>
 
           {/* Messages */}
@@ -796,35 +750,6 @@ function AIChatContent() {
           </View>
         </KeyboardAvoidingView>
 
-        <ApiKeyPromptModal
-          visible={showApiKeyModal}
-          title={isAr ? 'مفتاح OpenAI' : 'OpenAI API Key'}
-          subtitle={
-            isAr
-              ? 'أدخل مفتاح sk- لتفعيل ردود GPT-4o-mini داخل المدرب الذكي.'
-              : 'Enter your sk- key to enable GPT-4o-mini responses in the AI coach.'
-          }
-          placeholder="sk-..."
-          value={apiKeyInput}
-          onChangeText={(value) => {
-            setApiKeyInput(value);
-            if (apiKeyError) setApiKeyError(null);
-          }}
-          onClose={() => {
-            setShowApiKeyModal(false);
-            setApiKeyError(null);
-          }}
-          onSave={() => void saveApiKey()}
-          isAr={isAr}
-          error={apiKeyError}
-          hint={
-            isAr
-              ? 'اترك الحقل فارغاً لإزالة المفتاح من هذا الجهاز.'
-              : 'Leave the field empty to remove the key from this device.'
-          }
-          saveLabel={isAr ? 'حفظ المفتاح' : 'Save Key'}
-          cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
-        />
       </>
     );
   }

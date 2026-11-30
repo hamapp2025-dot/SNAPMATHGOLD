@@ -487,8 +487,8 @@ export default function AuthScreen() {
     }
     if (code === 'auth/operation-not-allowed') {
       return isAr
-        ? 'طريقة تسجيل الدخول هذه غير مفعلة بعد في إعدادات Firebase.'
-        : 'This sign-in method is not enabled yet in Firebase.';
+        ? 'تسجيل الدخول بهذه الطريقة غير متاح مؤقتاً. جرّب البريد الإلكتروني أو أعد المحاولة لاحقاً.'
+        : 'This sign-in method is temporarily unavailable. Use email or try again later.';
     }
     if (code === 'auth/invalid-credential') {
       return isAr ? 'تعذر التحقق من بيانات تسجيل الدخول.' : 'Could not verify the sign-in credential.';
@@ -527,10 +527,10 @@ export default function AuthScreen() {
   const showProviderAlert = (provider: 'google' | 'facebook') => {
     if (provider === 'google') {
       Alert.alert(
-        isAr ? 'Google غير مهيأ بعد' : 'Google not configured yet',
+        isAr ? 'تسجيل الدخول غير متاح مؤقتاً' : 'Sign-in temporarily unavailable',
         isAr
-          ? 'سيتوفر تسجيل الدخول عبر Google قريباً. يمكنك المتابعة بالبريد الإلكتروني الآن.'
-          : 'Google sign-in is coming soon. You can continue with email for now.',
+          ? 'يمكنك المتابعة بالبريد الإلكتروني أو المحاولة لاحقاً.'
+          : 'Continue with email or try again later.',
       );
       return;
     }

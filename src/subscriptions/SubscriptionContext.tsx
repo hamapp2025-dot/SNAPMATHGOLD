@@ -19,6 +19,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 
 import { auth } from '../../firebaseConfig';
 import type { SubscriptionTier } from './subscriptionAccess';
+import { buildPaywallDisplayPlans, type DisplayPlan, type ReferencePlanDisplay } from './paywallPresentation';
+import referencePlanDisplay from './planDisplay.json';
 
 type BillingMode = 'revenuecat' | 'unconfigured';
 export type SubscriptionDuration = 'monthly' | 'semester' | 'annual';
@@ -32,6 +34,7 @@ type SubscriptionContextValue = {
   customerInfo: CustomerInfo | null;
   currentOffering: PurchasesOffering | null;
   packagesByDuration: Partial<Record<SubscriptionDuration, PurchasesPackage>>;
+  displayPlans: Record<SubscriptionDuration, DisplayPlan>;
   refresh: () => Promise<void>;
   purchaseDuration: (
     duration: SubscriptionDuration,
@@ -40,6 +43,7 @@ type SubscriptionContextValue = {
 };
 
 type ExtraBillingConfig = {
+  premiumPlanDisplay?: ReferencePlanDisplay;
   revenueCatIosApiKey?: unknown;
   revenueCatEntitlementId?: unknown;
   revenueCatOfferingId?: unknown;
@@ -107,6 +111,10 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const packagesByDuration = useMemo(
     () => mapPackagesByDuration(currentOffering),
     [currentOffering],
+  );
+  const displayPlans = useMemo(
+    () => buildPaywallDisplayPlans(packagesByDuration, extra.premiumPlanDisplay ?? referencePlanDisplay),
+    [packagesByDuration],
   );
   const configuredRef = useRef(false);
   const transitioningUserRef = useRef(false);
@@ -259,6 +267,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       customerInfo,
       currentOffering,
       packagesByDuration,
+      displayPlans,
       refresh,
       purchaseDuration,
       restorePurchases,
@@ -271,6 +280,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       customerInfo,
       currentOffering,
       packagesByDuration,
+      displayPlans,
       refresh,
       purchaseDuration,
       restorePurchases,
