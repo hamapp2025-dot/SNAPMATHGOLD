@@ -13,8 +13,39 @@ import {
   type TeacherClipId,
 } from './teacherMediaConfig';
 import { useTeacherMuted } from './teacherSound';
+import { safePlayer } from './safePlayer';
+import RecoverableBoundary from '../components/RecoverableBoundary';
 
-export default function TeacherVideoPanel({
+type TeacherVideoPanelProps = React.ComponentProps<typeof TeacherVideoPanelInner>;
+
+/**
+ * A teacher video must never stop a student. If the player fails while
+ * rendering, the panel falls back to the teacher's still frame and caption.
+ */
+export default function TeacherVideoPanel(props: TeacherVideoPanelProps) {
+  return (
+    <RecoverableBoundary name={`teacher-video-${props.clipId}`} fallback={<TeacherStill clipId={props.clipId} isAr={props.isAr} />}>
+      <TeacherVideoPanelInner {...props} />
+    </RecoverableBoundary>
+  );
+}
+
+function TeacherStill({ clipId, isAr }: { clipId: TeacherClipId; isAr: boolean }) {
+  const { theme } = useAppTheme();
+  const clip = TEACHER_CLIPS[clipId];
+  return (
+    <View testID={`teacher-video-${clipId}`} style={[styles.frame, { height: 260, backgroundColor: theme.midnight[0], borderColor: withAlpha(theme.accent, 0.3) }]}>
+      <Image source={clip.poster} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      <View style={[styles.captionBar, { backgroundColor: withAlpha(theme.bg, 0.86), borderColor: withAlpha(theme.accent, 0.25) }]}>
+        <TurnlyText style={[styles.captionText, { color: theme.text, alignSelf: 'stretch' }, isAr ? styles.textRtl : styles.textLtr]}>
+          {isAr ? clip.captionAr : clip.captionEn}
+        </TurnlyText>
+      </View>
+    </View>
+  );
+}
+
+function TeacherVideoPanelInner({
   clipId,
   isAr,
   compact = false,
@@ -82,8 +113,10 @@ export default function TeacherVideoPanel({
   const replay = () => {
     setEnded(false);
     if (muted) setMuted(() => false);
-    player.currentTime = 0;
-    player.play();
+    safePlayer(() => {
+      player.currentTime = 0;
+      player.play();
+    });
   };
 
   useEventListener(player, 'statusChange', ({ status }) => {
@@ -92,29 +125,31 @@ export default function TeacherVideoPanel({
   });
 
   useEffect(() => {
-    player.muted = muted;
+    safePlayer(() => { player.muted = muted; });
   }, [muted, player]);
 
   const startedRef = useRef(false);
   useEffect(() => {
     if (!coach) {
-      player.play();
-      return () => player.pause();
+      safePlayer(() => player.play());
+      return () => safePlayer(() => player.pause());
     }
     if (!active) {
-      player.pause();
+      safePlayer(() => player.pause());
       return undefined;
     }
     // Coach: speak once per session; later visits rest on the poster with replay.
     if (!coachPlayedThisSession.has(clipId)) {
-      if (startedRef.current) player.play();
+      if (startedRef.current) safePlayer(() => player.play());
       else {
         startedRef.current = true;
-        player.currentTime = 0;
-        player.play();
+        safePlayer(() => {
+          player.currentTime = 0;
+          player.play();
+        });
       }
     }
-    return () => player.pause();
+    return () => safePlayer(() => player.pause());
   }, [active, clipId, coach, player]);
 
   const panelHeight = coach

@@ -16,7 +16,9 @@ type State = { hasError: boolean; error: Error | null; errorInfo: ErrorInfo | nu
 
 function isNetworkError(error: Error): boolean {
   const msg = (error?.message || '').toLowerCase();
-  return ['network', 'fetch', 'failed', 'unavailable', 'timeout', 'connection', 'econnrefused', 'econnreset', 'enotfound', 'could not connect'].some((t) => msg.includes(t));
+  // Only real connectivity failures. A generic "... has failed" (for example a
+  // native video call) must not be reported to the student as an offline problem.
+  return ['network request failed', 'failed to fetch', 'network error', 'networkerror', 'timed out', 'timeout', 'internet connection', 'econnrefused', 'econnreset', 'enotfound', 'could not connect', 'auth/network-request-failed'].some((t) => msg.includes(t));
 }
 
 export default class ErrorBoundary extends Component<Props, State> {

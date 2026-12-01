@@ -7,6 +7,7 @@ import {
   createLessonPlaybackTracker,
 } from './lessonPlaybackState';
 import { clipBoundaryAction } from './lessonClipBounds';
+import { safePlayer } from './safePlayer';
 
 type LessonVideoPlayerProps = {
   testID: string;
@@ -78,7 +79,7 @@ export default function LessonVideoPlayer({
 
   useEffect(() => {
     if (!shouldPlay) {
-      player.pause();
+      safePlayer(() => player.pause());
       return;
     }
     if (clipBoundaryAction(initialPositionSec, initialPositionSec, endPositionSec) === 'invalid') {
@@ -98,7 +99,7 @@ export default function LessonVideoPlayer({
       initialSeekAppliedRef.current = true;
     }
 
-    player.play();
+    safePlayer(() => player.play());
   }, [endPositionSec, initialPositionSec, player, shouldPlay]);
 
   useEventListener(player, 'statusChange', ({ status }) => {
@@ -110,7 +111,7 @@ export default function LessonVideoPlayer({
     if (status !== 'readyToPlay') return;
     if (endPositionSec !== undefined && (clipBoundaryAction(initialPositionSec, initialPositionSec, endPositionSec) === 'invalid'
       || (player.duration > 0 && endPositionSec > player.duration + 0.75))) {
-      player.pause();
+      safePlayer(() => player.pause());
       onPlaybackError();
       return;
     }
@@ -122,7 +123,7 @@ export default function LessonVideoPlayer({
       initialSeekAppliedRef.current = true;
     }
 
-    if (requestedPlayingRef.current) player.play();
+    if (requestedPlayingRef.current) safePlayer(() => player.play());
   });
 
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
@@ -140,10 +141,10 @@ export default function LessonVideoPlayer({
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     if (initialSeekAppliedRef.current && player.status === 'readyToPlay') {
       const boundary = clipBoundaryAction(currentTime, initialPositionSec, endPositionSec);
-      if (boundary === 'invalid') { player.pause(); onPlaybackError(); return; }
+      if (boundary === 'invalid') { safePlayer(() => player.pause()); onPlaybackError(); return; }
       if (boundary === 'rewind') { player.currentTime = initialPositionSec; return; }
       if (boundary === 'complete') {
-        player.pause();
+        safePlayer(() => player.pause());
         if (!clipEndedRef.current) {
           clipEndedRef.current = true;
           onPlayingChange(false);

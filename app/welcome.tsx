@@ -16,6 +16,7 @@ import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { founderMedia } from '../src/media/founderMedia';
 import { TEACHER_CLIPS } from '../src/media/teacherMediaConfig';
+import { safePlayer } from '../src/media/safePlayer';
 import { useTeacherMuted } from '../src/media/teacherSound';
 import { withAlpha } from '../src/theme/colorUtils';
 import { EASE_OUT } from '../src/onboarding/motion';
@@ -78,7 +79,7 @@ export default function WelcomeScreen() {
   });
 
   useEffect(() => {
-    player.muted = muted;
+    safePlayer(() => { player.muted = muted; });
   }, [muted, player]);
 
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
@@ -110,7 +111,7 @@ export default function WelcomeScreen() {
     if (leavingRef.current) return;
     leavingRef.current = true;
     haptic.medium();
-    player.pause();
+    safePlayer(() => player.pause());
     await markWelcomeSeen();
     // Fresh students go straight into the questions; the account comes after their plan.
     router.replace(isFreshFlow ? '/onboarding' : nextRoute);
@@ -119,7 +120,7 @@ export default function WelcomeScreen() {
   const signIn = async () => {
     if (leavingRef.current) return;
     leavingRef.current = true;
-    player.pause();
+    safePlayer(() => player.pause());
     await markWelcomeSeen();
     router.replace({ pathname: '/auth', params: { next: nextRoute, mode: 'login' } });
   };
