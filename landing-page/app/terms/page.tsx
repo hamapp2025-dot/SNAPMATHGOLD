@@ -1,58 +1,22 @@
 import type { Metadata } from "next";
 import { LegalPage } from "../../components/legal-page";
+import { LEGAL_UPDATED_AR, legalEnglish, legalSections } from "../../lib/legal-sections";
 
 export const metadata: Metadata = {
   title: "الشروط والأحكام | SnapMath Academy",
   description:
-    "الشروط العامة لاستخدام موقع SnapMath Academy والمحتوى التعليمي، وخطط الاشتراك، وحدود الاستخدام.",
+    "شروط استخدام تطبيق SnapMath Academy واشتراك Premium والمساعدة بالذكاء الاصطناعي. Terms & Conditions in Arabic and English.",
 };
-
-const sections = [
-  {
-    title: "1. استخدام المنصة",
-    paragraphs: [
-      "يهدف SnapMath Academy إلى تقديم تجربة تعليمية موجهة لطلاب التوجيهي من خلال محتوى بصري، أدوات تشخيص، وميزات دعم ذكي.",
-      "باستخدامك للموقع أو التطبيق، فإنك توافق على استخدام الخدمة بصورة مشروعة ومسؤولة ووفق الغرض التعليمي المقصود.",
-    ],
-  },
-  {
-    title: "2. الحسابات والاشتراكات",
-    paragraphs: [
-      "بعض الميزات قد تتطلب حساباً أو اشتراكاً مدفوعاً. عند تفعيل هذه الميزات، يجب تقديم معلومات صحيحة وحديثة لإدارة الوصول والدعم.",
-      "قد تكون الاشتراكات مخصصة لجهاز واحد أو حساب واحد وفق الخطة المعروضة، وأي شروط إضافية سيتم توضيحها داخل صفحة الاشتراك أو التطبيق.",
-    ],
-  },
-  {
-    title: "3. الملكية الفكرية",
-    paragraphs: [
-      "جميع المواد التعليمية، التصاميم، النصوص، الفيديوهات، الرسوم، والعناصر البصرية المعروضة ضمن SnapMath Academy مملوكة للمنصة أو مرخصة لها.",
-      "لا يجوز نسخ المحتوى أو إعادة توزيعه أو إعادة بيعه أو نشره خارج حدود الاستخدام الشخصي والتعليمي المسموح به دون إذن خطي مسبق.",
-    ],
-  },
-  {
-    title: "4. حدود الخدمة",
-    paragraphs: [
-      "نسعى لتقديم موقع وخدمة مستقرة وموثوقة، لكن قد تحدث تحديثات، تغييرات، أو فترات صيانة تؤثر مؤقتاً على بعض الصفحات أو الميزات.",
-      "قد يتم تعديل المحتوى أو الأسعار أو خصائص الاشتراك أو تجربة الاستخدام مع تطور المنتج وتحسينه.",
-    ],
-  },
-  {
-    title: "5. التواصل والاستفسارات",
-    paragraphs: [
-      "إذا كنت تحتاج استفساراً بخصوص الاستخدام أو الاشتراك أو حقوق المحتوى، يمكنك التواصل عبر: hello@snapmathacademy.com",
-      "For partnership, launch, or subscription questions, contact the same email and include enough detail so we can help quickly.",
-    ],
-  },
-] as const;
 
 export default function TermsPage() {
   return (
     <LegalPage
       eyebrow="Terms & Conditions"
       title="الشروط والأحكام"
-      subtitle="هذه الصفحة توضح القواعد العامة لاستخدام SnapMath Academy، وطبيعة الاشتراكات، وحدود استخدام المحتوى التعليمي المعروض."
-      lastUpdated="آخر تحديث: March 2026"
-      sections={sections}
+      subtitle="شروط استخدام تطبيق SnapMath Academy وموقعه، بما في ذلك الحساب واشتراك Premium والمساعدة بالذكاء الاصطناعي."
+      lastUpdated={LEGAL_UPDATED_AR}
+      sections={legalSections("terms", "ar")}
+      english={legalEnglish("terms")}
     />
   );
 }

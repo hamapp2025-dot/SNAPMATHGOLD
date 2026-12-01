@@ -12,6 +12,7 @@ type LegalPageProps = {
   subtitle: string;
   lastUpdated: string;
   sections: readonly LegalSection[];
+  english?: { title: string; lastUpdated: string; sections: readonly LegalSection[] };
 };
 
 export function LegalPage({
@@ -20,6 +21,7 @@ export function LegalPage({
   subtitle,
   lastUpdated,
   sections,
+  english,
 }: LegalPageProps) {
   return (
     <main
@@ -68,6 +70,34 @@ export function LegalPage({
             ))}
           </div>
         </section>
+
+        {english ? (
+          <section
+            dir="ltr"
+            lang="en"
+            className="mt-8 rounded-[2rem] border border-white/10 bg-white/5 p-6 md:p-8"
+          >
+            <h2 className="text-3xl font-semibold text-white sm:text-4xl">{english.title}</h2>
+            <p className="mt-4 text-sm text-white/45">{english.lastUpdated}</p>
+            <div className="mt-8 space-y-5">
+              {english.sections.map((section) => (
+                <article
+                  key={section.title}
+                  className="rounded-[1.75rem] border border-white/10 bg-black/20 p-5 md:p-6"
+                >
+                  <h3 className="text-xl font-semibold text-white">{section.title}</h3>
+                  <div className="mt-4 space-y-3">
+                    {section.paragraphs.map((paragraph) => (
+                      <p key={paragraph} className="text-base leading-8 text-white/70">
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
   );

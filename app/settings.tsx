@@ -7,19 +7,21 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { signOut } from 'firebase/auth';
+import { deleteUser, signOut } from 'firebase/auth';
+import { deleteDoc, doc } from 'firebase/firestore';
 import PlaceholderLogo from '../components/PlaceholderLogo';
 import LanguageToggle from '../src/components/LanguageToggle';
-import { auth } from '../firebaseConfig';
+import { auth, db } from '../firebaseConfig';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
 import { useT } from '../src/config/LanguageContext';
+import { SUPPORT_EMAIL } from '../src/config/contact';
 import { useNotifications } from '../src/hooks/useNotifications';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
-import { switchLocalDataOwner } from '../src/utils/accountLocalData';
+import { forgetLocalAccountData, switchLocalDataOwner } from '../src/utils/accountLocalData';
 
 const APP_VERSION = `${Constants.expoConfig?.version ?? '1.0.0'} (build ${Constants.expoConfig?.ios?.buildNumber ?? '23'})`;
-const SUPPORT_EMAIL = Constants.expoConfig?.extra?.supportEmail ?? 'support@snapmathacademy.com';
+
 
 function SectionTitle({ text, color, isAr }: { text: string; color: string; isAr: boolean }) {
   return (
@@ -88,42 +90,81 @@ export default function SettingsScreen() {
   } = useNotifications();
   const isSignedIn = !!auth.currentUser;
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      isAr ? 'حذف الحساب' : 'Delete account',
+  const emailDeletionRequest = async () => {
+    const subject = encodeURIComponent(
+      isAr ? 'طلب حذف حساب SnapMath Academy' : 'SnapMath Academy account deletion request',
+    );
+    const body = encodeURIComponent(
       isAr
-        ? 'لحذف حسابك، راسل الدعم من البريد المرتبط بحسابك وسنساعدك بسرعة.'
-        : 'To delete your account, email support from the address linked to your account and we will help you quickly.',
+        ? 'مرحباً، أود حذف الحساب المرتبط بهذا البريد الإلكتروني.'
+        : 'Hello, I would like to delete the account associated with this email address.',
+    );
+    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+    try {
+      const canOpen = await Linking.canOpenURL(mailtoUrl);
+      if (!canOpen) throw new Error('unsupported');
+      await Linking.openURL(mailtoUrl);
+    } catch {
+      Alert.alert(
+        isAr ? 'تعذر الفتح' : 'Unable to open',
+        isAr ? `راسلنا على ${SUPPORT_EMAIL}` : `Email us at ${SUPPORT_EMAIL}`,
+      );
+    }
+  };
+
+  const deleteAccountNow = async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const uid = user.uid;
+    try {
+      await deleteDoc(doc(db, 'users', uid));
+      await deleteUser(user);
+      await forgetLocalAccountData(uid);
+      await AsyncStorage.setItem('@snapmath_seen_welcome', '1');
+      Alert.alert(
+        isAr ? 'تم حذف الحساب' : 'Account deleted',
+        isAr
+          ? 'حذفنا حسابك وبيانات التعلّم المتزامنة. إذا كان لديك اشتراك فألغه من إعدادات حساب Apple.'
+          : 'Your account and synced learning data were deleted. If you have a subscription, cancel it in your Apple account settings.',
+      );
+      router.replace('/auth');
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code;
+      if (code === 'auth/requires-recent-login') {
+        Alert.alert(
+          isAr ? 'سجّل الدخول مرة أخرى' : 'Sign in again',
+          isAr
+            ? 'لحماية حسابك، سجّل الخروج ثم ادخل مرة أخرى، وبعدها احذف الحساب.'
+            : 'To protect your account, log out and sign back in, then delete your account.',
+        );
+        return;
+      }
+      Alert.alert(
+        isAr ? 'تعذر حذف الحساب' : 'Could not delete account',
+        isAr
+          ? 'حدث خطأ. يمكنك المحاولة لاحقاً أو مراسلة الدعم لحذف الحساب.'
+          : 'Something went wrong. Try again later or email support to delete your account.',
+        [
+          { text: isAr ? 'إغلاق' : 'Close', style: 'cancel' },
+          { text: isAr ? 'مراسلة الدعم' : 'Email Support', onPress: () => void emailDeletionRequest() },
+        ],
+      );
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    if (!auth.currentUser) {
+      void emailDeletionRequest();
+      return;
+    }
+    Alert.alert(
+      isAr ? 'حذف الحساب نهائياً؟' : 'Delete account permanently?',
+      isAr
+        ? 'سيتم حذف حسابك وتقدّمك المتزامن ولا يمكن التراجع. حذف الحساب لا يلغي اشتراك Apple؛ ألغه من إعدادات حساب Apple.'
+        : 'Your account and synced progress will be deleted and this cannot be undone. Deleting your account does not cancel an Apple subscription; cancel it in your Apple account settings.',
       [
         { text: isAr ? 'إلغاء' : 'Cancel', style: 'cancel' },
-        {
-          text: isAr ? 'مراسلة الدعم' : 'Email Support',
-          style: 'destructive',
-          onPress: async () => {
-            const subject = encodeURIComponent(
-              isAr
-                ? 'طلب حذف حساب SnapMath Academy'
-                : 'SnapMath Academy account deletion request',
-            );
-            const body = encodeURIComponent(
-              isAr
-                ? 'مرحباً، أود حذف الحساب المرتبط بهذا البريد الإلكتروني.'
-                : 'Hello, I would like to delete the account associated with this email address.',
-            );
-            const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
-
-            try {
-              const canOpen = await Linking.canOpenURL(mailtoUrl);
-              if (!canOpen) throw new Error('unsupported');
-              await Linking.openURL(mailtoUrl);
-            } catch {
-              Alert.alert(
-                isAr ? 'تعذر الفتح' : 'Unable to open',
-                isAr ? 'حاول مرة أخرى لاحقاً.' : 'Please try again later.',
-              );
-            }
-          },
-        },
+        { text: isAr ? 'حذف الحساب' : 'Delete account', style: 'destructive', onPress: () => void deleteAccountNow() },
       ],
     );
   };

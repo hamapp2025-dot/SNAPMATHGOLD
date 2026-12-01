@@ -12,6 +12,7 @@ import PremiumAccessScreen from '../components/PremiumAccessScreen';
 import SampleManimLesson from '../components/SampleManimLesson';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
+import { SUPPORT_EMAIL } from '../src/config/contact';
 import { findUnitById, findLessonById, ALL_UNITS, getLocalizedFormula, getLocalizedFormulaLabel } from '../src/data/grade12';
 import { useXP, XP_LESSON_COMPLETE, XP_PERFECT_QUIZ } from '../src/hooks/useXP';
 import { useScoreHistory } from '../src/hooks/useScoreHistory';
@@ -338,7 +339,7 @@ function LessonPlayerContent() {
                 const body = isAr
                   ? `الوحدة: ${unit.titleAr}\nالدرس: ${lesson.titleAr}\n\nاكتب ما حدث:`
                   : `Unit: ${unit.titleEn}\nLesson: ${lesson.titleEn}\n\nDescribe what happened:`;
-                void Linking.openURL(`mailto:support@snapmathacademy.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`)
+                void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`)
                   .catch(() => router.push('/support'));
               }}
               style={[s.videoControl, { backgroundColor: theme.surface, borderColor: theme.border }]}>

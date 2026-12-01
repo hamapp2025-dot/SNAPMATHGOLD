@@ -1,28 +1,44 @@
-// Existing March 2026 website policies, with English translations for the app.
-// Source: landing-page/app/{terms,privacy}/page.tsx. No new policy commitments.
-type Section = { ar: string; en: string; paragraphs: { ar: string; en: string }[] };
-export const legalDocuments: Record<'terms' | 'privacy', { ar: string; en: string; sections: Section[] }> = {
+// SnapMath Academy Terms and Privacy Policy (Arabic + English), written from the
+// app's actual data flows. The website pages in landing-page/app/{terms,privacy}
+// mirror this file. `{email}` is replaced with SUPPORT_EMAIL at render time.
+// Items that still need owner/legal sign-off are listed in docs/LEGAL_REVIEW.md.
+type Paragraph = { ar: string; en: string };
+type Section = { ar: string; en: string; paragraphs: Paragraph[] };
+type LegalDocument = { ar: string; en: string; sections: Section[] };
+
+export const LEGAL_LAST_UPDATED = { ar: 'آخر تحديث: ديسمبر 2026', en: 'Last updated: December 2026' };
+
+export const legalDocuments: Record<'terms' | 'privacy', LegalDocument> = {
   terms: {
     ar: 'الشروط والأحكام', en: 'Terms & Conditions',
     sections: [
-      { ar: 'استخدام المنصة', en: 'Using the platform', paragraphs: [
-        { ar: 'يهدف SnapMath Academy إلى تقديم تجربة تعليمية موجهة لطلاب التوجيهي من خلال محتوى بصري، أدوات تشخيص، وميزات دعم ذكي.', en: 'SnapMath Academy provides a learning experience for Tawjihi students through visual content, diagnostic tools and intelligent support.' },
-        { ar: 'باستخدامك للموقع أو التطبيق، فإنك توافق على استخدام الخدمة بصورة مشروعة ومسؤولة ووفق الغرض التعليمي المقصود.', en: 'By using the website or app, you agree to use the service lawfully, responsibly and for its intended educational purpose.' },
+      { ar: 'عن الخدمة', en: 'About the service', paragraphs: [
+        { ar: 'SnapMath Academy تطبيق تعليمي لمساعدة طلاب الصف الثاني عشر (التوجيهي) في الرياضيات من خلال دروس قصيرة وتمارين موجهة وأدوات مساعدة بالذكاء الاصطناعي.', en: 'SnapMath Academy is a learning app that helps Grade 12 (Tawjihi) students with mathematics through short lessons, guided practice and AI-assisted tools.' },
+        { ar: 'باستخدامك للتطبيق فإنك توافق على هذه الشروط وعلى سياسة الخصوصية. إذا كنت دون السن القانونية في بلدك فاستخدم التطبيق بموافقة ولي أمرك.', en: 'By using the app you agree to these terms and to the Privacy Policy. If you are under the legal age in your country, use the app with a parent or guardian’s permission.' },
       ] },
-      { ar: 'الحسابات والاشتراكات', en: 'Accounts and subscriptions', paragraphs: [
-        { ar: 'بعض الميزات قد تتطلب حساباً أو اشتراكاً مدفوعاً. عند تفعيل هذه الميزات، يجب تقديم معلومات صحيحة وحديثة لإدارة الوصول والدعم.', en: 'Some features may require an account or paid subscription. When using these features, provide accurate, current information to manage access and support.' },
-        { ar: 'قد تكون الاشتراكات مخصصة لجهاز واحد أو حساب واحد وفق الخطة المعروضة، وأي شروط إضافية سيتم توضيحها داخل صفحة الاشتراك أو التطبيق.', en: 'Subscriptions may be limited to one device or one account, according to the displayed plan. Additional terms will be explained on the subscription page or in the app.' },
+      { ar: 'الحساب', en: 'Your account', paragraphs: [
+        { ar: 'يمكنك إنشاء حساب بالبريد الإلكتروني أو تسجيل الدخول عبر Apple أو Google حيث يتوفر ذلك. أنت مسؤول عن الحفاظ على سرية بيانات الدخول وعن دقة المعلومات التي تقدمها.', en: 'You can create an account with email or sign in with Apple or Google where available. You are responsible for keeping your sign-in details secure and for the accuracy of the information you provide.' },
+        { ar: 'يمكنك حذف حسابك في أي وقت من الإعدادات، أو بمراسلتنا على {email}. حذف الحساب لا يلغي اشتراك Apple، فألغِه من إعدادات حساب Apple.', en: 'You can delete your account at any time in Settings, or by emailing {email}. Deleting your account does not cancel an Apple subscription; cancel it in your Apple account settings.' },
       ] },
-      { ar: 'الملكية الفكرية', en: 'Intellectual property', paragraphs: [
-        { ar: 'جميع المواد التعليمية، التصاميم، النصوص، الفيديوهات، الرسوم، والعناصر البصرية المعروضة ضمن SnapMath Academy مملوكة للمنصة أو مرخصة لها.', en: 'Educational materials, designs, text, videos, illustrations and visual elements in SnapMath Academy are owned by or licensed to the platform.' },
-        { ar: 'لا يجوز نسخ المحتوى أو إعادة توزيعه أو إعادة بيعه أو نشره خارج حدود الاستخدام الشخصي والتعليمي المسموح به دون إذن خطي مسبق.', en: 'Content may not be copied, redistributed, resold or published beyond permitted personal and educational use without prior written permission.' },
+      { ar: 'اشتراك Premium', en: 'Premium subscription', paragraphs: [
+        { ar: 'بعض الميزات تتطلب اشتراك Premium. الخطط المتاحة هي الشهرية ونصف السنوية والسنوية، وتظهر الأسعار الفعلية بعملتك داخل التطبيق قبل الشراء.', en: 'Some features require a Premium subscription. The available plans are monthly, six-month and annual; the actual price in your currency is shown in the app before you buy.' },
+        { ar: 'تتم عملية الدفع عبر حساب Apple ID الخاص بك. يتجدد الاشتراك تلقائياً ما لم يتم إلغاؤه قبل 24 ساعة على الأقل من نهاية الفترة الحالية، ويمكنك إدارة الاشتراك أو إلغاؤه من إعدادات حساب Apple.', en: 'Payment is charged to your Apple ID account. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. You can manage or cancel it in your Apple account settings.' },
+        { ar: 'إذا تضمّن العرض فترة تجريبية مجانية فسيبدأ الاشتراك المدفوع تلقائياً عند انتهائها ما لم تُلغِه قبل ذلك. تخضع طلبات استرداد المبالغ لسياسات Apple.', en: 'If an offer includes a free trial, the paid subscription starts automatically when the trial ends unless you cancel before then. Refund requests are handled under Apple’s policies.' },
+        { ar: 'تنطبق كذلك اتفاقية ترخيص المستخدم النهائي القياسية من Apple على استخدام التطبيق.', en: 'Apple’s standard End User License Agreement also applies to your use of the app.' },
       ] },
-      { ar: 'حدود الخدمة', en: 'Service limitations', paragraphs: [
-        { ar: 'نسعى لتقديم موقع وخدمة مستقرة وموثوقة، لكن قد تحدث تحديثات، تغييرات، أو فترات صيانة تؤثر مؤقتاً على بعض الصفحات أو الميزات.', en: 'We aim to provide a stable, reliable service. Updates, changes or maintenance may temporarily affect some pages or features.' },
-        { ar: 'قد يتم تعديل المحتوى أو الأسعار أو خصائص الاشتراك أو تجربة الاستخدام مع تطور المنتج وتحسينه.', en: 'Content, prices, subscription features or the user experience may change as the product develops and improves.' },
+      { ar: 'المساعدة بالذكاء الاصطناعي', en: 'AI assistance', paragraphs: [
+        { ar: 'يستخدم المدرّب الذكي و MathScan نماذج ذكاء اصطناعي لشرح الحلول. قد تحتوي الإجابات أحياناً على أخطاء، لذا راجع الخطوات وتأكد منها مع معلمك أو كتابك المدرسي.', en: 'The AI tutor and MathScan use AI models to explain solutions. Answers can sometimes contain mistakes, so check the steps and confirm them with your teacher or textbook.' },
+        { ar: 'التطبيق أداة مساعدة للتعلّم ولا يضمن نتيجة معينة في الامتحانات. لا تستخدم التطبيق للغش في الامتحانات أو لمخالفة تعليمات مدرستك.', en: 'The app is a learning aid and does not guarantee any exam result. Do not use it to cheat in exams or to break your school’s rules.' },
       ] },
-      { ar: 'التواصل والاستفسارات', en: 'Contact and questions', paragraphs: [
-        { ar: 'إذا كنت تحتاج استفساراً بخصوص الاستخدام أو الاشتراك أو حقوق المحتوى، يمكنك التواصل عبر: hello@snapmathacademy.com', en: 'For questions about use, subscriptions, partnerships or content rights, contact hello@snapmathacademy.com and include enough detail for us to help.' },
+      { ar: 'الاستخدام المقبول والملكية الفكرية', en: 'Acceptable use and intellectual property', paragraphs: [
+        { ar: 'الدروس والفيديوهات والتمارين والتصاميم في التطبيق مملوكة لـ SnapMath Academy أو مرخصة لها، ومسموح باستخدامها للتعلّم الشخصي فقط. لا يجوز نسخها أو إعادة نشرها أو بيعها دون إذن خطي.', en: 'Lessons, videos, exercises and designs in the app are owned by or licensed to SnapMath Academy and may be used for personal learning only. They may not be copied, republished or sold without written permission.' },
+        { ar: 'لا يجوز إساءة استخدام الخدمة، مثل محاولة تجاوز حدود الاستخدام أو الوصول غير المصرح به أو إرسال محتوى مسيء.', en: 'You may not misuse the service, for example by trying to bypass usage limits, gaining unauthorised access or sending abusive content.' },
+      ] },
+      { ar: 'التغييرات وحدود الخدمة', en: 'Changes and service limits', paragraphs: [
+        { ar: 'قد نحدّث المحتوى والميزات والأسعار مع تطوير التطبيق، وقد تتوقف بعض الميزات مؤقتاً أثناء الصيانة. سنعرض أي تغيير جوهري على هذه الشروط داخل التطبيق.', en: 'We may update content, features and prices as the app develops, and some features may be temporarily unavailable during maintenance. Material changes to these terms will be shown in the app.' },
+      ] },
+      { ar: 'التواصل', en: 'Contact', paragraphs: [
+        { ar: 'لأي سؤال حول هذه الشروط أو اشتراكك راسلنا على {email}.', en: 'For questions about these terms or your subscription, email {email}.' },
       ] },
     ],
   },
@@ -30,26 +46,39 @@ export const legalDocuments: Record<'terms' | 'privacy', { ar: string; en: strin
     ar: 'سياسة الخصوصية', en: 'Privacy Policy',
     sections: [
       { ar: 'المعلومات التي نجمعها', en: 'Information we collect', paragraphs: [
-        { ar: 'قد نجمع بيانات أساسية مثل الاسم، البريد الإلكتروني، اللغة المفضلة، ومعلومات الاستخدام داخل الموقع أو التطبيق عندما تتوفر هذه الخدمات.', en: 'We may collect basic information such as your name, email, preferred language and use of the website or app when these services are available.' },
-        { ar: 'إذا قمت بإرسال نموذج الوصول المبكر أو قائمة الانتظار، فقد نستقبل أيضاً رقم الهاتف، صفة المستخدم (طالب، ولي أمر، أو معلم)، وأي ملاحظات تشاركها معنا طوعاً.', en: 'If you submit an early-access or waiting-list form, we may also receive your phone number, role (student, parent or teacher) and notes you voluntarily share.' },
-        { ar: 'إذا تم ربط الموقع لاحقاً بعمليات تسجيل أو اشتراك، فقد تتم معالجة بيانات إضافية لازمة لإدارة الحسابات والاشتراكات والدعم الفني.', en: 'If sign-up or subscriptions are later connected to the website, additional information needed for account, subscription and support management may be processed.' },
+        { ar: 'بيانات الحساب: البريد الإلكتروني والاسم ومعرّف الحساب عند التسجيل بالبريد أو عبر Apple أو Google. عند استخدام Apple يمكنك اختيار إخفاء بريدك.', en: 'Account data: your email, name and account ID when you sign up with email, Apple or Google. With Apple you can choose to hide your email.' },
+        { ar: 'بيانات التعلّم: الصف ونقاط الخبرة وسلسلة الأيام وسجل الدروس والإشارات المرجعية، وتتم مزامنتها مع حسابك لتستعيدها على أجهزتك. نتائج اختبار تحديد المستوى وتفضيلاتك وتقييماتك للدروس تبقى محفوظة على جهازك.', en: 'Learning data: your grade, XP, streak, lesson history and bookmarks, synced to your account so you can restore them on your devices. Placement results, preferences and lesson ratings stay stored on your device.' },
+        { ar: 'محتوى الذكاء الاصطناعي: الرسائل التي تكتبها للمدرّب الذكي والصور أو الحلول التي ترسلها عبر MathScan أو ميزة تصحيح الحل.', en: 'AI content: messages you write to the AI tutor and photos or working you send through MathScan or the check-my-work feature.' },
+        { ar: 'بيانات الاشتراك: حالة الاشتراك وسجل المشتريات المرتبط بمعرّف التطبيق. لا نستلم بيانات بطاقتك البنكية أبداً.', en: 'Subscription data: your subscription status and purchase records linked to an app user ID. We never receive your card details.' },
       ] },
-      { ar: 'كيف نستخدم هذه المعلومات', en: 'How we use information', paragraphs: [
-        { ar: 'نستخدم البيانات لتحسين تجربة الطالب، قياس جودة المحتوى، تطوير المنصة، والرد على طلبات الوصول أو الاشتراك أو الدعم.', en: 'We use information to improve the student experience, measure content quality, develop the platform and respond to access, subscription or support requests.' },
-        { ar: 'قد نستخدم تحليلات أساسية لفهم الصفحات الأكثر زيارة، والأقسام التي تحتاج تحسيناً، وسلوك التفاعل العام مع الموقع.', en: 'We may use basic analytics to understand the most visited pages, areas needing improvement and general interaction with the website.' },
+      { ar: 'الكاميرا والصور والإشعارات', en: 'Camera, photos and notifications', paragraphs: [
+        { ar: 'نستخدم الكاميرا فقط عندما تختار تصوير مسألة، ونستخدم مكتبة الصور فقط عندما تختار صورة. الإشعارات تذكيرات يومية بالتدريب تُفعَّل بموافقتك ويمكن إيقافها من إعدادات الجهاز.', en: 'We use the camera only when you choose to photograph a problem, and the photo library only when you choose a picture. Notifications are daily practice reminders that you opt into and can turn off in device settings.' },
       ] },
-      { ar: 'مشاركة البيانات', en: 'Sharing information', paragraphs: [
-        { ar: 'لا نبيع بيانات المستخدمين. قد تتم مشاركة معلومات محدودة مع مزودي خدمات موثوقين فقط عند الحاجة التقنية، مثل الاستضافة، التحليلات، أو خدمات البريد والتواصل.', en: 'We do not sell user data. Limited information may be shared with trusted service providers when technically necessary, such as hosting, analytics, email or communication services.' },
-        { ar: 'قد يتم تمرير بيانات نماذج التواصل أو الانتظار عبر مزود تقني مختص بإرسال النماذج إلى بريد SnapMath Academy حتى نتمكن من متابعة الطلبات بسرعة.', en: 'Contact or waiting-list form information may pass through a specialist provider that sends forms to SnapMath Academy email so we can follow up promptly.' },
-        { ar: 'أي مشاركة تتم فقط بما يخدم تشغيل SnapMath Academy وتحسينه، وبالحد الأدنى اللازم لتنفيذ الخدمة.', en: 'Sharing is limited to what is necessary to operate and improve SnapMath Academy.' },
+      { ar: 'كيف نستخدم المعلومات', en: 'How we use information', paragraphs: [
+        { ar: 'نستخدم المعلومات لتشغيل حسابك ومزامنة تقدّمك، وتقديم الشروحات والتمارين، وتفعيل اشتراك Premium، ومنع إساءة الاستخدام، والرد على طلبات الدعم.', en: 'We use information to run your account and sync your progress, provide explanations and practice, activate Premium, prevent misuse and answer support requests.' },
+        { ar: 'لا نبيع بياناتك، ولا نعرض إعلانات، ولا نستخدم بياناتك لتتبعك عبر تطبيقات أو مواقع أخرى.', en: 'We do not sell your data, show ads or use your data to track you across other apps or websites.' },
       ] },
-      { ar: 'ملفات الارتباط والتحليلات', en: 'Cookies and analytics', paragraphs: [
-        { ar: 'قد يستخدم الموقع ملفات تعريف ارتباط أو أدوات مشابهة لقياس الأداء، حفظ التفضيلات، وتحسين سرعة التصفح وتجربة الاستخدام.', en: 'The website may use cookies or similar tools to measure performance, save preferences and improve browsing speed and experience.' },
-        { ar: 'إذا تم تفعيل أدوات تحليل أو تتبع لاحقاً، فسيكون استخدامها بهدف تطوير المنصة ورفع جودة تجربة الطالب فقط.', en: 'If analytics or tracking tools are enabled later, their use will be to develop the platform and improve the student experience.' },
+      { ar: 'مزودو الخدمة', en: 'Service providers', paragraphs: [
+        { ar: 'Google Firebase: تسجيل الدخول وحفظ بيانات التعلّم المتزامنة.', en: 'Google Firebase: sign-in and storage of synced learning data.' },
+        { ar: 'OpenAI: معالجة رسائل المدرّب الذكي وصور MathScan لإنتاج الشرح. تمر الطلبات عبر خادمنا الذي يتحقق من حسابك ولا يحتفظ بنص الرسائل أو الصور.', en: 'OpenAI: processing AI tutor messages and MathScan photos to produce explanations. Requests pass through our server, which verifies your account and does not keep the message text or photos.' },
+        { ar: 'Apple و RevenueCat: معالجة المشتريات والتحقق من حالة الاشتراك.', en: 'Apple and RevenueCat: processing purchases and checking subscription status.' },
+        { ar: 'نتجنّب إرسال معلومات شخصية لا حاجة لها. لا تضمّن في الصور أو الرسائل اسمك الكامل أو رقم هاتفك أو أي معلومات شخصية أخرى.', en: 'We avoid sending personal information that is not needed. Please do not include your full name, phone number or other personal details in photos or messages.' },
       ] },
-      { ar: 'التواصل معنا', en: 'Contact us', paragraphs: [
-        { ar: 'إذا كان لديك أي سؤال بخصوص الخصوصية أو طلب متعلق ببياناتك، يمكنك التواصل عبر البريد الإلكتروني: hello@snapmathacademy.com', en: 'For privacy questions or requests about your data, contact hello@snapmathacademy.com.' },
+      { ar: 'الاحتفاظ بالبيانات وحذفها', en: 'Keeping and deleting data', paragraphs: [
+        { ar: 'نحتفظ ببيانات حسابك وتقدّمك المتزامن طالما كان حسابك فعّالاً. يمكنك حذف حسابك من الإعدادات فيُحذف الحساب وبيانات التعلّم المتزامنة فوراً، أو طلب الحذف عبر {email} فنحذفها ونؤكد لك بالبريد.', en: 'We keep your account and synced progress while your account is active. You can delete your account in Settings, which removes the account and synced learning data immediately, or ask at {email} and we will delete them and confirm by email.' },
+        { ar: 'البيانات المحفوظة على جهازك فقط تبقى على ذلك الجهاز، وتُحذف عند حذف التطبيق. سجلات الشراء تحتفظ بها Apple وفق سياساتها.', en: 'Data stored only on your device stays on that device and is removed when you delete the app. Purchase records are kept by Apple under its own policies.' },
+      ] },
+      { ar: 'الطلاب القاصرون', en: 'Students under 18', paragraphs: [
+        { ar: 'التطبيق مخصص لطلاب المرحلة الثانوية. إذا كان عمرك دون السن المطلوبة للموافقة على معالجة البيانات في بلدك فيجب أن يوافق ولي أمرك على استخدامك للتطبيق. يمكن لولي الأمر مراسلتنا لمراجعة بيانات الطالب أو حذفها.', en: 'The app is intended for secondary-school students. If you are below the age of digital consent in your country, a parent or guardian must agree to your use of the app. Parents or guardians can contact us to review or delete a student’s data.' },
+      ] },
+      { ar: 'حقوقك والتواصل', en: 'Your rights and contact', paragraphs: [
+        { ar: 'يمكنك طلب نسخة من بياناتك أو تصحيحها أو حذفها. لأي سؤال أو طلب يتعلق بالخصوصية راسلنا على {email}.', en: 'You can ask for a copy of your data, or for it to be corrected or deleted. For privacy questions or requests, email {email}.' },
+        { ar: 'سنعرض أي تغيير جوهري على هذه السياسة داخل التطبيق.', en: 'Material changes to this policy will be shown in the app.' },
       ] },
     ],
   },
 };
+
+export function fillLegalText(text: string, email: string): string {
+  return text.split('{email}').join(email);
+}

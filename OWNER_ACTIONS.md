@@ -31,3 +31,8 @@ no additional source handoff is needed.
    switching; and paid AI access. Do not treat browser preview or Test Store as
    proof of native or real-store behavior. Owner ElevenLabs recordings are also
    needed before any lesson can be described as narrated.
+7. **Domain, support email and policy URL:** `snapmathacademy.com` is not
+   registered, so its website and mailboxes do not work. Register it or choose a
+   working support address (`app.json` → `extra.supportEmail`), host the
+   `landing-page` site, and set its `/privacy` URL in App Store Connect. See
+   `docs/LEGAL_REVIEW.md` for the remaining legal decisions.

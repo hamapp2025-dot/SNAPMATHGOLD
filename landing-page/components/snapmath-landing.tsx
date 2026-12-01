@@ -507,7 +507,7 @@ const communityCards: CommunityCard[] = [
 const launchInterestHref = "#waitlist";
 const subscriptionInterestHref = "#waitlist";
 const socialHandle = "@snapmathacademy";
-const formSubmitEndpoint = "https://formsubmit.co/ajax/hello@snapmathacademy.com";
+const formSubmitEndpoint = "https://formsubmit.co/ajax/support@snapmathacademy.com";
 const lessonDemoVideoUrl = "/demo-video.mp4";
 const lessonDemoPosterUrl = "/demo-poster.png";
 const emptyWaitlistForm: WaitlistFormState = {
@@ -604,8 +604,8 @@ export function SnapMathLanding() {
         ? "تم تسجيلك بنجاح. سنراسلك أول ما نفتح الوصول."
         : "You are on the list. We will contact you as soon as access opens.",
       error: isArabic
-        ? "تعذر إرسال الطلب الآن. جرّب مرة أخرى أو راسلنا مباشرة على hello@snapmathacademy.com"
-        : "We could not submit right now. Please try again or email us directly at hello@snapmathacademy.com.",
+        ? "تعذر إرسال الطلب الآن. جرّب مرة أخرى أو راسلنا مباشرة على support@snapmathacademy.com"
+        : "We could not submit right now. Please try again or email us directly at support@snapmathacademy.com.",
       roleOptions: [
         { value: "", label: isArabic ? "اختر الفئة المناسبة" : "Select the best fit" },
         { value: "student", label: isArabic ? "طالب / طالبة" : "Student" },
@@ -1314,10 +1314,10 @@ export function SnapMathLanding() {
                   </button>
 
                   <a
-                    href="mailto:hello@snapmathacademy.com"
+                    href="mailto:support@snapmathacademy.com"
                     className={`text-sm text-white/58 transition hover:text-accent-light ${textAlign}`}
                   >
-                    hello@snapmathacademy.com
+                    support@snapmathacademy.com
                   </a>
                 </div>
 
@@ -1496,7 +1496,7 @@ export function SnapMathLanding() {
               <a href="/terms" className="transition hover:text-accent-light">
                 {isArabic ? "الشروط والأحكام" : "Terms"}
               </a>
-              <a href="mailto:hello@snapmathacademy.com" className="transition hover:text-accent-light">
+              <a href="mailto:support@snapmathacademy.com" className="transition hover:text-accent-light">
                 {isArabic ? "تواصل معنا" : "Contact"}
               </a>
             </div>

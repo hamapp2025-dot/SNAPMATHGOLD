@@ -17,11 +17,9 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
+import { SUPPORT_EMAIL } from '../src/config/contact';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 
-const SUPPORT_EMAIL = 'support@snapmathacademy.com';
-const WEBSITE_URL = 'https://snapmathacademy.com';
-const TERMS_URL = 'https://snapmathacademy.com/terms';
 const APP_VERSION = `${Constants.expoConfig?.version ?? '1.0.0'} (${Constants.expoConfig?.ios?.buildNumber ?? 'dev'})`;
 
 // ─── FAQ data ────────────────────────────────────────────────────────────────
@@ -150,12 +148,12 @@ export default function SupportScreen() {
     }
   };
 
-  const openWebsite = () => {
-    openUrl(WEBSITE_URL);
+  const openPrivacy = () => {
+    router.push({ pathname: '/legal', params: { document: 'privacy' } });
   };
 
   const openTerms = () => {
-    openUrl(TERMS_URL);
+    router.push({ pathname: '/legal', params: { document: 'terms' } });
   };
 
   const sendFeedback = async () => {
@@ -288,11 +286,11 @@ export default function SupportScreen() {
         </TouchableOpacity>
         <TouchableOpacity
           style={[s.contactBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          onPress={openWebsite}
+          onPress={openPrivacy}
           activeOpacity={0.8}>
-          <Ionicons name="globe-outline" size={22} color={theme.accent} />
+          <Ionicons name="shield-checkmark-outline" size={22} color={theme.accent} />
           <Text style={[s.contactBtnText, { color: theme.text }, isAr ? s.textRtlFlow : s.textLtrFlow]}>
-            {stabilizeMixedMathText(t('supportContactWebsite'), isAr)}
+            {isAr ? 'سياسة الخصوصية' : 'Privacy Policy'}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity

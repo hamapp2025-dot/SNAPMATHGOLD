@@ -19,8 +19,6 @@ import type { SubscriptionTier } from '../../src/subscriptions/subscriptionAcces
 import { withAlpha } from '../../src/theme/colorUtils';
 import { getThemeSemantics } from '../../src/theme/themeSemantics';
 
-const TERMS_URL = 'https://snapmathacademy.com/terms';
-const PRIVACY_URL = 'https://snapmathacademy.com/privacy';
 const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
 const CALENDAR_WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CALENDAR_WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -315,8 +313,8 @@ export default function ProfileScreen() {
       isAr ? 'اختر الصفحة التي تريد مراجعتها.' : 'Choose which page you want to review.',
       [
         { text: isAr ? 'إلغاء' : 'Cancel', style: 'cancel' },
-        { text: isAr ? 'الشروط' : 'Terms', onPress: () => void openUrl(TERMS_URL) },
-        { text: isAr ? 'الخصوصية' : 'Privacy', onPress: () => void openUrl(PRIVACY_URL) },
+        { text: isAr ? 'الشروط' : 'Terms', onPress: () => router.push({ pathname: '/legal', params: { document: 'terms' } }) },
+        { text: isAr ? 'الخصوصية' : 'Privacy', onPress: () => router.push({ pathname: '/legal', params: { document: 'privacy' } }) },
       ],
     );
   };

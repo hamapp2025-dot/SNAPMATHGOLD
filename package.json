@@ -7,7 +7,7 @@
   },
   "scripts": {
     "eas-build-pre-install": "node scripts/prepare-eas-lockfile.cjs",
-    "check:design": "node scripts/check-turnly-design.cjs && node scripts/check-owner-review.cjs",
+    "check:design": "node scripts/check-turnly-design.cjs && node scripts/check-owner-review.cjs && node scripts/sync-legal-website.cjs --check",
     "test:lesson-playback": "node --test scripts/test-lesson-playback.cjs",
     "test:learning": "node --test scripts/test-learning.cjs scripts/test-concept-bounds.cjs scripts/test-work-feedback.cjs scripts/test-appearance.cjs scripts/test-lesson-playback.cjs",
     "start": "expo start",

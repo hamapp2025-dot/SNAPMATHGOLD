@@ -130,3 +130,14 @@ export function switchLocalDataOwner(uid: string | null, currentUidHint?: string
   switchQueue = operation.catch(() => {});
   return operation;
 }
+
+/** After an account is deleted: return to guest data and drop that account's saved snapshot. */
+export function forgetLocalAccountData(uid: string) {
+  const operation = switchQueue.then(async () => {
+    await switchOwner(null, uid);
+    await AsyncStorage.removeItem(snapshotKey(uid));
+    emitStorageUpdate();
+  });
+  switchQueue = operation.catch(() => {});
+  return operation;
+}
