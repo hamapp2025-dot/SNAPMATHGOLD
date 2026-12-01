@@ -6,7 +6,7 @@ import { TurnlyButton } from '../src/components/TurnlyUI';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ALL_UNITS, SEMESTER_1_UNITS, SEMESTER_2_UNITS, findLessonById, getLocalizedFormulaLabel } from '../src/data/grade12';
+import { ALL_UNITS, SEMESTER_1_UNITS, SEMESTER_2_UNITS, findLessonById, getLocalizedFormula, getLocalizedFormulaLabel } from '../src/data/grade12';
 import { getExamBlueprint } from '../src/data/exams';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
@@ -125,7 +125,7 @@ export default function LessonSummaryScreen() {
     if (found && found.lesson.keyFormulas.length > 0) {
       return found.lesson.keyFormulas.slice(0, 4).map((f, index) => ({
         en: `${f.label}: ${f.formula}`,
-        ar: `${getLocalizedFormulaLabel(f.label, true, index)}: ${f.formula}`,
+        ar: `${getLocalizedFormulaLabel(f.label, true, index)}: ${getLocalizedFormula(f, true)}`,
       }));
     }
     const tips = GENERIC_TIPS[Math.max(0, Math.min(unitIndex, GENERIC_TIPS.length - 1))];

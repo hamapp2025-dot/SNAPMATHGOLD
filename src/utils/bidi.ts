@@ -3,6 +3,8 @@ const INLINE_LTR_OR_MATH =
 
 const FSI = '\u2068';
 const PDI = '\u2069';
+const NBSP = '\u00A0';
+const MAX_UNBROKEN_MATH = 28;
 
 export function stabilizeMixedMathText(text: string, isAr: boolean): string {
   if (!isAr || !text) return text;
@@ -14,6 +16,9 @@ export function stabilizeMixedMathText(text: string, isAr: boolean): string {
 
     if (!core) return match;
 
-    return `${leading}${FSI}${core}${PDI}${trailing}`;
+    // A line break inside a short math run splits it across lines, which in an
+    // Arabic paragraph makes the terms look reordered. Keep short runs together.
+    const kept = core.length <= MAX_UNBROKEN_MATH ? core.replace(/ /g, NBSP) : core;
+    return `${leading}${FSI}${kept}${PDI}${trailing}`;
   });
 }

@@ -149,8 +149,8 @@ function PracticeContent() {
         <MenuRow
           icon="scan-outline"
           colors={theme.primaryGradient}
-          title={isAr ? 'تدرّب على مسألة' : 'Practice a question'}
-          subtitle={isAr ? 'صوّر مسألة واحصل على شرح خطواتها' : 'Scan a problem for guided steps'}
+          title={isAr ? 'تدرّب على مسألة · MathScan' : 'Practice a question · MathScan'}
+          subtitle={isAr ? 'صوّر مسألة أو اكتبها واحصل على شرح خطواتها' : 'Snap or type a problem for guided steps'}
           isAr={isAr}
           theme={theme}
           onPress={() => router.push('/mathscan')}
@@ -211,17 +211,10 @@ function PracticeContent() {
           onPress={() => router.push('/bookmarks')}
         />
 
-        <View style={{ height: 170 }} />
+        {/* Spacer so the last row clears the floating tab bar. */}
+        <View style={{ height: 120 }} />
       </AnimatedScrollView>
 
-      {/* MathScan floating pill */}
-      <TurnlyButton
-        label={t('practiceScanPill')}
-        onPress={() => router.push('/mathscan')}
-        style={[s.scanPill, s.scanGrad]}>
-        <Ionicons name="scan-outline" size={18} color={theme.primaryButtonInk} />
-        <Text style={[s.scanText, { color: theme.primaryButtonInk }]}>{t('practiceScanPill')}</Text>
-      </TurnlyButton>
     </View>
   );
 }
@@ -253,9 +246,6 @@ const s = StyleSheet.create({
   menuTitle: { fontSize: 16, fontWeight: '700', marginBottom: 2 , fontFamily: 'Amiri_700Bold' },
   menuSub: { fontSize: 13, fontFamily: 'Amiri_400Regular', width: '100%' },
   textRtl: { textAlign: 'right' },
-  scanPill: { position: 'absolute', left: 20, right: 20, bottom: 24 },
-  scanGrad: { borderRadius: 24, paddingVertical: 14, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  scanText: { fontSize: 15, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 
   // Daily Challenge card
   challengeCard: { borderRadius: 22, borderWidth: 1, padding: 16, marginBottom: 14, overflow: 'hidden' },

@@ -33,7 +33,7 @@ export type Grade12Lesson = {
   titleAr: string;
   /** YouTube video ID for the lesson intro video (optional) */
   videoId?: string;
-  keyFormulas: { label: string; formula: string }[];
+  keyFormulas: { label: string; formula: string; formulaAr?: string }[];
   examples: Grade12LessonExample[];
   practiceQ: Grade12PracticeQuestion[];
 };
@@ -101,8 +101,8 @@ export const SEMESTER_1_UNITS: Grade12Unit[] = [
         titleAr: 'نظريتا الباقي والعامل',
         videoId: '9-6wFXQr5d8',
         keyFormulas: [
-          { label: 'Remainder Theorem', formula: 'P(a) = remainder when P(x) ÷ (x − a)' },
-          { label: 'Factor Theorem', formula: 'If P(a) = 0, then (x − a) is a factor' },
+          { label: 'Remainder Theorem', formula: 'P(a) = remainder when P(x) ÷ (x − a)', formulaAr: 'P(a) = باقي قسمة P(x) على (x − a)' },
+          { label: 'Factor Theorem', formula: 'If P(a) = 0, then (x − a) is a factor', formulaAr: 'إذا كان P(a) = 0 فإن (x − a) عامل' },
         ],
         examples: [
           {
@@ -313,7 +313,7 @@ export const SEMESTER_1_UNITS: Grade12Unit[] = [
         titleAr: 'التفاضل الضمني',
         videoId: 'xbviQHhU1rA',
         keyFormulas: [
-          { label: 'Implicit', formula: "Differentiate both sides w.r.t. x, treat y as f(x)" },
+          { label: 'Implicit', formula: "Differentiate both sides w.r.t. x, treat y as f(x)", formulaAr: 'اشتق الطرفين بالنسبة إلى x، واعتبر y دالة f(x)' },
         ],
         examples: [
           { qEn: "Find dy/dx if x² + y² = 25", qAr: "أوجد dy/dx إذا كانت x² + y² = 25", answer: "dy/dx = −x/y" },
@@ -328,7 +328,7 @@ export const SEMESTER_1_UNITS: Grade12Unit[] = [
         titleAr: 'معدلات مترابطة',
         videoId: 'gBHIZlF0TX8',
         keyFormulas: [
-          { label: 'Strategy', formula: 'Relate variables, differentiate w.r.t. time t' },
+          { label: 'Strategy', formula: 'Relate variables, differentiate w.r.t. time t', formulaAr: 'اربط المتغيرات ثم اشتق بالنسبة إلى الزمن t' },
         ],
         examples: [
           { qEn: 'A sphere radius grows at 2 cm/s. Find rate of volume change at r = 3 cm', qAr: 'ينمو نصف قطر كرة بمعدل 2 سم/ث. أوجد معدل تغير الحجم عند r = 3 سم', answer: 'dV/dt = 4πr²·(dr/dt) = 4π(9)(2) = 72π cm³/s' },
@@ -384,8 +384,8 @@ export const SEMESTER_1_UNITS: Grade12Unit[] = [
         titleAr: 'المحل الهندسي في مستوى الأعداد المركبة',
         videoId: 'SP-YJe7Vldo',
         keyFormulas: [
-          { label: 'Circle', formula: '|z − z₀| = r  →  circle centre z₀, radius r' },
-          { label: 'Line', formula: 'arg(z − z₁) = θ  →  ray from z₁' },
+          { label: 'Circle', formula: '|z − z₀| = r  →  circle centre z₀, radius r', formulaAr: '|z − z₀| = r ← دائرة مركزها z₀ ونصف قطرها r' },
+          { label: 'Line', formula: 'arg(z − z₁) = θ  →  ray from z₁', formulaAr: 'arg(z − z₁) = θ ← شعاع يبدأ من z₁' },
         ],
         examples: [
           { qEn: 'Describe the locus |z − (2+i)| = 3', qAr: 'صف المحل الهندسي |z − (2+i)| = 3', answer: 'Circle, centre (2,1), radius 3' },
@@ -430,7 +430,7 @@ export const SEMESTER_2_UNITS: Grade12Unit[] = [
         titleAr: 'التكامل بالتعويض',
         videoId: 'sdYdnpYn-1o',
         keyFormulas: [
-          { label: 'Substitution', formula: 'Let u = g(x), du = g\'(x) dx' },
+          { label: 'Substitution', formula: 'Let u = g(x), du = g\'(x) dx', formulaAr: 'ليكن u = g(x)، و du = g\'(x) dx' },
         ],
         examples: [
           { qEn: 'Evaluate ∫ 2x(x²+1)⁵ dx', qAr: 'احسب ∫ 2x(x²+1)⁵ dx', answer: 'Let u = x²+1 → (x²+1)⁶/6 + C' },
@@ -589,7 +589,7 @@ export const SEMESTER_2_UNITS: Grade12Unit[] = [
         videoId: 'rzFX5NWojp0',
         keyFormulas: [
           { label: 'Standard Z', formula: 'Z = (X − μ) / σ' },
-          { label: 'Bell curve', formula: 'μ ± σ  covers ≈ 68%, μ ± 2σ  ≈ 95%' },
+          { label: 'Bell curve', formula: 'μ ± σ  covers ≈ 68%, μ ± 2σ  ≈ 95%', formulaAr: 'μ ± σ تغطي ≈ 68%، و μ ± 2σ ≈ 95%' },
         ],
         examples: [
           { qEn: 'X~N(50,10²). Find P(X < 60)', qAr: 'X~N(50,10²). أوجد P(X < 60)', answer: 'Z = (60−50)/10 = 1  →  P(Z<1) ≈ 0.8413' },
@@ -645,6 +645,11 @@ validateGrade12Data(ALL_UNITS);
 export function getLocalizedFormulaLabel(label: string, isAr: boolean, fallbackIndex?: number): string {
   if (!isAr) return label;
   return FORMULA_LABEL_AR[label] ?? (fallbackIndex !== undefined ? `الصيغة ${fallbackIndex + 1}` : label);
+}
+
+/** Formula text for the active language; pure-math formulas are shared. */
+export function getLocalizedFormula(item: { formula: string; formulaAr?: string }, isAr: boolean): string {
+  return isAr && item.formulaAr ? item.formulaAr : item.formula;
 }
 
 export function findUnitById(unitId?: string): Grade12Unit | undefined {

@@ -12,7 +12,7 @@ import PremiumAccessScreen from '../components/PremiumAccessScreen';
 import SampleManimLesson from '../components/SampleManimLesson';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
-import { findUnitById, findLessonById, ALL_UNITS, getLocalizedFormulaLabel } from '../src/data/grade12';
+import { findUnitById, findLessonById, ALL_UNITS, getLocalizedFormula, getLocalizedFormulaLabel } from '../src/data/grade12';
 import { useXP, XP_LESSON_COMPLETE, XP_PERFECT_QUIZ } from '../src/hooks/useXP';
 import { useScoreHistory } from '../src/hooks/useScoreHistory';
 import { useBookmarks } from '../src/hooks/useBookmarks';
@@ -499,7 +499,7 @@ function LessonPlayerContent() {
                         {getLocalizedFormulaLabel(f.label, isAr, i)}
                       </Text>
                       <Text style={[s.formulaText, { color: theme.text, textAlign: isAr ? 'right' : 'left' }]}>
-                        {stabilizeMixedMathText(f.formula, isAr)}
+                        {stabilizeMixedMathText(getLocalizedFormula(f, isAr), isAr)}
                       </Text>
                     </View>
                   </View>
@@ -670,7 +670,7 @@ function LessonPlayerContent() {
                       <Text style={{ color: theme.accent, fontFamily: 'Amiri_700Bold' }}>
                         {`${getLocalizedFormulaLabel(f.label, isAr, i)}: `}
                     </Text>
-                    {stabilizeMixedMathText(f.formula, isAr)}
+                    {stabilizeMixedMathText(getLocalizedFormula(f, isAr), isAr)}
                   </Text>
                 </View>
               ))}

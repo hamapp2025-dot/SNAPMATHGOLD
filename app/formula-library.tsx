@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
-import { ALL_UNITS, getLocalizedFormulaLabel } from '../src/data/grade12';
+import { ALL_UNITS, getLocalizedFormula, getLocalizedFormulaLabel } from '../src/data/grade12';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
@@ -54,7 +54,7 @@ export default function FormulaLibraryScreen() {
                       {getLocalizedFormulaLabel(item.label, isAr, index)}
                     </Text>
                     <Text style={[styles.formula, { color: theme.text }, isAr && styles.rtl]}>
-                      {stabilizeMixedMathText(item.formula, isAr)}
+                      {stabilizeMixedMathText(getLocalizedFormula(item, isAr), isAr)}
                     </Text>
                   </View>
                 ))}

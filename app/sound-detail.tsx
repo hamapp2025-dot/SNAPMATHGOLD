@@ -5,7 +5,7 @@ import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/Tu
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ALL_UNITS, findUnitById, getLocalizedFormulaLabel } from '../src/data/grade12';
+import { ALL_UNITS, findUnitById, getLocalizedFormula, getLocalizedFormulaLabel } from '../src/data/grade12';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
@@ -120,7 +120,7 @@ export default function SoundDetailScreen() {
                     </Text>
                   </View>
                   <Text style={[s.formulaValue, { color: theme.text }, isAr && { textAlign: 'right' }]} numberOfLines={2}>
-                    {stabilizeMixedMathText(f.formula, isAr)}
+                    {stabilizeMixedMathText(getLocalizedFormula(f, isAr), isAr)}
                   </Text>
                 </View>
               ))}
