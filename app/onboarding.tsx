@@ -231,7 +231,7 @@ export default function OnboardingScreen() {
                   title={isAr ? 'خطوات قصيرة، مصممة لهدفك' : 'Small steps, shaped around your goal'}
                   sub={isAr
                     ? `سنبدأ بهدفك: ${selectedGoal?.labelAr ?? 'تعلّم الرياضيات'}، ثم نختار نقطة بداية مناسبة ونبني عليها.`
-                    : `We’ll start with ${selectedGoal?.labelEn.toLowerCase() ?? 'your math goals'}, find the right starting point, and build from there.`}
+                    : `Your goal: ${selectedGoal?.labelEn ?? 'learn math'}. We’ll find the right starting point and build from there.`}
                 />
                 {[
                   { icon: 'play-circle-outline', text: isAr ? 'درس قصير بفكرة واحدة' : 'A short lesson, one idea at a time' },

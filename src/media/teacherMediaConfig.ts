@@ -121,44 +121,39 @@ export const TEACHER_CLIPS = {
     labelEn: 'Tawjihi practice',
   },
   /*
-   * Slots for clips the owner will record. Leave source/poster as null until the
-   * file is added; a screen with an empty slot shows no teacher video at all.
-   * To fill one: add the .mp4 and a poster .jpg here (portrait, face close-up,
-   * 5–7 s, no padding) and set the captions to the exact spoken words.
+   * A slot may have source/poster null until its clip is recorded; a screen with an
+   * empty slot shows no teacher video. New clips: portrait face close-up, trimmed
+   * to the spoken words, captions matching the audio exactly.
    */
   howItWorks: {
-    // Onboarding step 2. Suggested line: how a SnapMath day works (short lesson, practice, review).
-    source: null,
-    poster: null,
-    captionAr: '',
-    captionEn: '',
+    source: require('../../assets/media/teacher-videos/clip-howItWorks.mp4'),
+    poster: require('../../assets/media/teacher-videos/poster-howItWorks.jpg'),
+    captionAr: 'كل يوم بعطيك مهمات قصيرة، وأنا معك خطوة بخطوة.',
+    captionEn: 'Every day I’ll give you short tasks, and I’m with you step by step.',
     labelAr: 'كيف نتعلم معاً',
     labelEn: 'How it works',
   },
   yourLevel: {
-    // Onboarding step 3. Suggested line: ask how the student would describe their level.
-    source: null,
-    poster: null,
-    captionAr: '',
-    captionEn: '',
+    source: require('../../assets/media/teacher-videos/clip-yourLevel.mp4'),
+    poster: require('../../assets/media/teacher-videos/poster-yourLevel.jpg'),
+    captionAr: 'قلّي وين وصلت بالرياضيات، عشان أبدأ معك من المكان الصح.',
+    captionEn: 'Tell me where you are in math, so I can start with you from the right place.',
     labelAr: 'مستواك',
     labelEn: 'Your level',
   },
   planRevealPersonal: {
-    // Plan reveal. Suggested line: names the goal and the weak area chosen in onboarding.
-    source: null,
-    poster: null,
-    captionAr: '',
-    captionEn: '',
+    source: require('../../assets/media/teacher-videos/clip-planRevealPersonal.mp4'),
+    poster: require('../../assets/media/teacher-videos/poster-planRevealPersonal.jpg'),
+    captionAr: 'بناءً على هدفك ونقاط ضعفك، هاي خطتك لأربع أسابيع.',
+    captionEn: 'Based on your goal and weak areas, here’s your four-week plan.',
     labelAr: 'خطتك الشخصية',
     labelEn: 'Your personal plan',
   },
   paywall: {
-    // Paywall. Suggested line: what Premium unlocks; no claims about results.
-    source: null,
-    poster: null,
-    captionAr: '',
-    captionEn: '',
+    source: require('../../assets/media/teacher-videos/clip-paywall.mp4'),
+    poster: require('../../assets/media/teacher-videos/poster-paywall.jpg'),
+    captionAr: 'إذا بدك توصل لعلامتك، أنا معك كل يوم. جرّب الخطة كاملة.',
+    captionEn: 'If you want to reach your grade, I’m with you every day. Try the full plan.',
     labelAr: 'بريميوم',
     labelEn: 'Premium',
   },
