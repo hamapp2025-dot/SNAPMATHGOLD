@@ -10,6 +10,15 @@ Account creation comes after the plan reveal and before the paywall (owner appro
 The paywall reviews row only shows real reviews from a config list, empty by default. Analysis-screen quotes are teacher study tips, and the 4-week chart is labelled as an estimate.
 **Why:** No real reviews exist yet; the owner must not ship invented testimonials.
 
-Onboarding teacher clips play with sound (owner says they carry the teacher's voice). Home and chapter clips stay muted loops. Web starts muted until the visitor has interacted.
+Onboarding teacher clips play with sound (owner says they carry the teacher's voice). The Home "Today's plan" clip is a large coach card that speaks once per session with captions, then waits for replay (owner asked for BoldVoice-style coach). Chapter clips stay muted loops. Web starts muted until the visitor has interacted.
+
+A guest goes to Home only when the guest journey stage is `complete`; name/onboarding flags alone are not enough (owner saw build 66 skip onboarding for "ضيف").
+**Why:** older builds left guest name + onboarding_done set without the full journey.
+
+Launch: native splash, JS loading view, launch overlay and the intro all show the same mark (assets/splash-logo.png, 132pt on #070B17) so the handoff is seamless; regenerate it with the icon script, and copy native splash files from a temp prebuild.
+
+Appearance uses a new storage key; the old key is ignored on purpose so first run is dark/gold unless the student picks Light (owner request).
+
+Sign in with Apple is hidden behind `extra.appleSignInEnabled` until the owner enables the Apple provider in Firebase; the applesignin entitlement was left out of the committed ios/ to avoid a provisioning-profile mismatch on non-interactive EAS builds — add both together. Email sign-in must switch the local data owner to the uid before reading onboarding flags.
 
 On web, Arabic layout already runs right-to-left, so `isAr && row-reverse` double-flips rows, and `left:` positions are not mirrored. For charts and progress fills, position by computed coordinates or an explicit `rtl` anchor rather than relying on row direction.
