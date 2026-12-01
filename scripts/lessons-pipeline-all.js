@@ -5,32 +5,7 @@ const path = require('path');
 const { PROJECT_ROOT, printSection, run, parseArgs } = require('./release-utils');
 
 function writeCatalog() {
-  run(
-    'node',
-    [
-      '--input-type=module',
-      '-e',
-      `import { ALL_UNITS } from './src/data/grade12.ts';
-import fs from 'fs';
-const catalog = [];
-for (const unit of ALL_UNITS) {
-  for (const lesson of unit.lessons) {
-    catalog.push({
-      id: lesson.id,
-      titleEn: lesson.titleEn,
-      titleAr: lesson.titleAr,
-      formula: lesson.keyFormulas[0]?.formula ?? lesson.titleEn,
-      taglineEn: lesson.examples[0]?.answerEn ?? lesson.examples[0]?.answer ?? 'Jordan Grade 12 • Worked example • Practice',
-      chips: ['Idea', 'Example', 'Practice'],
-      videoId: lesson.videoId ?? null,
-    });
-  }
-}
-fs.writeFileSync('tools/lesson_hero_catalog.json', JSON.stringify(catalog, null, 2));
-console.log('catalog lessons', catalog.length);`,
-    ],
-    { cwd: PROJECT_ROOT, stdio: 'inherit' },
-  );
+  run('node', ['scripts/write-lesson-catalog.cjs'], { cwd: PROJECT_ROOT, stdio: 'inherit' });
 }
 
 function countHeroAssets() {
