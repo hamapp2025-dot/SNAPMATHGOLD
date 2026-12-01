@@ -588,3 +588,17 @@ mtime_ms = 1796073017558
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/45997a0c-ba3e-4ec5-8e63-7cb6a98b1912/20d4cf68-d1c3-4081-ab46-20ae3a4608d6"
 storage_version_token = "1796077327630623"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "rsxBkrlxeOjlGYq-Cq2zu"
+uri = "file://generated-artifacts/snapmath-boldvoice-flow/gallery.html"
+type = "html"
+title = "SnapMath bilingual learning journey gallery"
+description = "62 English and Arabic screenshots covering welcome, onboarding, placement, personalized plan, Premium trial, reminders, Home, lesson video, guided practice, retry feedback, session results, progress and weekly report. Synthetic guest data; web-only capture."
+logical_id = "8bee2a15-f4cf-4a9c-a03c-56d4151f86bd"
+content_hash = "sha256:38b10a77cb18de88813f82889568bcd58ee3ca32e34d82d2157eab1c1fd65bac"
+size = 2288185
+mtime_ms = 1796088071366
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/8bee2a15-f4cf-4a9c-a03c-56d4151f86bd/65e5322e-acef-4c64-8c43-60487a39428f"
+storage_version_token = "1796088219825362"
+content_type = "text/html"
