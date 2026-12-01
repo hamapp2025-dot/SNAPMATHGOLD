@@ -33,7 +33,7 @@ const WELCOME_POSTER_SOURCE = founderMedia.welcomePosterSource;
  * text lands with the teacher rather than all at once. Timers are a fallback
  * when the clip cannot report its position (for example when it fails to load).
  */
-const LINE_CUES = [0.3, 2.3, 4.6];
+const LINE_CUES = [0.1, 1.9, 4.0];
 /** The buttons never wait for the clip: a student who wants to start can start. */
 const CTA_DELAY_MS = 1200;
 

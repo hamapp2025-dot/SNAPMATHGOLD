@@ -307,7 +307,7 @@ const STRINGS = {
   authSignUpTab: { en: 'Sign Up', ar: 'حساب جديد' },
   authFullName: { en: 'Full Name', ar: 'الاسم الكامل' },
   authYourNamePlaceholder: { en: 'Your name', ar: 'اسمك' },
-  authEmailPlaceholder: { en: 'you@example.com', ar: 'بريدك@مثال.com' },
+  authEmailPlaceholder: { en: 'you@example.com', ar: 'you@example.com' },
   authPasswordPlaceholder: { en: '••••••••', ar: '••••••••' },
   authCreateAccount: { en: 'Create Account', ar: 'إنشاء حساب' },
   authExploreGuest: { en: 'Continue as Guest', ar: 'متابعة كضيف' },

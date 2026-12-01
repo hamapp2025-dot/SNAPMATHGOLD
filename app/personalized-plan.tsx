@@ -10,6 +10,7 @@ import { LearningCard, LearningHeader, LearningPrimaryAction, LearningScreen } f
 import { CLIP_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
+import { firstRecordedClip } from '../src/media/teacherMediaConfig';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 import { auth } from '../firebaseConfig';
 import { Halo, PopIn, ProjectionChart, RiseIn } from '../src/onboarding/motion';
@@ -110,7 +111,7 @@ export default function PersonalizedPlanScreen() {
       </View>
 
       <RiseIn delay={420}>
-        <TeacherVideoPanel clipId="planReveal" isAr={isAr} compact voice />
+        <TeacherVideoPanel clipId={firstRecordedClip('planRevealPersonal', 'planReveal') ?? 'planReveal'} isAr={isAr} compact voice />
       </RiseIn>
 
       <RiseIn delay={560}>

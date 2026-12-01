@@ -10,6 +10,7 @@ import { useAppTheme } from '../theme/ThemeContext';
 import { withAlpha } from '../theme/colorUtils';
 import {
   TEACHER_CLIPS,
+  hasTeacherClip,
   type TeacherClipId,
 } from './teacherMediaConfig';
 import { useTeacherMuted } from './teacherSound';
@@ -23,6 +24,8 @@ type TeacherVideoPanelProps = React.ComponentProps<typeof TeacherVideoPanelInner
  * rendering, the panel falls back to the teacher's still frame and caption.
  */
 export default function TeacherVideoPanel(props: TeacherVideoPanelProps) {
+  // Empty slot (clip not recorded yet): show nothing rather than a placeholder.
+  if (!hasTeacherClip(props.clipId)) return null;
   return (
     <RecoverableBoundary name={`teacher-video-${props.clipId}`} fallback={<TeacherStill clipId={props.clipId} isAr={props.isAr} />}>
       <TeacherVideoPanelInner {...props} />
@@ -35,7 +38,7 @@ function TeacherStill({ clipId, isAr }: { clipId: TeacherClipId; isAr: boolean }
   const clip = TEACHER_CLIPS[clipId];
   return (
     <View testID={`teacher-video-${clipId}`} style={[styles.frame, { height: 260, backgroundColor: theme.midnight[0], borderColor: withAlpha(theme.accent, 0.3) }]}>
-      <Image source={clip.poster} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      {clip.poster ? <Image source={clip.poster} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
       <View style={[styles.captionBar, { backgroundColor: withAlpha(theme.bg, 0.86), borderColor: withAlpha(theme.accent, 0.25) }]}>
         <TurnlyText style={[styles.captionText, { color: theme.text, alignSelf: 'stretch' }, isAr ? styles.textRtl : styles.textLtr]}>
           {isAr ? clip.captionAr : clip.captionEn}
@@ -155,13 +158,25 @@ function TeacherVideoPanelInner({
   const panelHeight = coach
     ? Math.min(520, Math.max(340, screenHeight * 0.52))
     : compact
-      ? Math.min(210, Math.max(145, screenHeight * 0.22))
+      ? Math.min(300, Math.max(230, screenHeight * 0.32))
       : Math.min(350, Math.max(235, screenHeight * 0.42));
-  // Clips are vertical (9:16) talking heads. Anchor the frame near the top so the
-  // teacher's face stays visible instead of a centre crop of the chest.
-  const mediaHeight = frameWidth > 0 ? Math.max(panelHeight, frameWidth * (16 / 9)) : 0;
+  // Clips are vertical (9:16) face close-ups. Size the clip so the whole head,
+  // from hair to chin, sits above the caption bar; when that makes the clip
+  // narrower than the card, a blurred copy of the poster fills the sides.
+  const captionReserve = coach ? 118 : 62;
+  const coverHeight = frameWidth * (16 / 9);
+  const fitHeight = (panelHeight - captionReserve) / FACE_SPAN;
+  const mediaHeight = frameWidth > 0 ? Math.max(panelHeight, Math.min(coverHeight, fitHeight)) : 0;
+  const mediaWidth = mediaHeight * (9 / 16);
+  const letterboxed = frameWidth > 0 && mediaWidth < frameWidth - 1;
   const mediaStyle = mediaHeight > 0
-    ? { position: 'absolute' as const, left: 0, right: 0, top: -Math.min(mediaHeight * 0.04, mediaHeight - panelHeight), height: mediaHeight }
+    ? {
+      position: 'absolute' as const,
+      top: -Math.min(mediaHeight - panelHeight, mediaHeight * HEAD_TOP),
+      left: letterboxed ? (frameWidth - mediaWidth) / 2 : 0,
+      width: letterboxed ? mediaWidth : frameWidth,
+      height: mediaHeight,
+    }
     : StyleSheet.absoluteFillObject;
   return (
     <View
@@ -176,11 +191,19 @@ function TeacherVideoPanelInner({
         },
       ]}
     >
-      <Image
-        source={clip.poster}
-        resizeMode="cover"
-        style={mediaStyle}
-      />
+      {clip.poster && letterboxed ? (
+        <>
+          <Image source={clip.poster} resizeMode="cover" blurRadius={28} style={StyleSheet.absoluteFill} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(theme.midnight[0], 0.45) }]} />
+        </>
+      ) : null}
+      {clip.poster ? (
+        <Image
+          source={clip.poster}
+          resizeMode="cover"
+          style={mediaStyle}
+        />
+      ) : null}
       {!videoFailed ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoFadeStyle]}>
           <VideoView
@@ -270,6 +293,11 @@ function TeacherVideoPanelInner({
     </View>
   );
 }
+
+/** Just above the top of the teacher's hair in the cropped clips (fraction of frame height). */
+const HEAD_TOP = 0.05;
+/** Share of the frame height from HEAD_TOP to just below the chin. */
+const FACE_SPAN = 0.62;
 
 /** Coach clips speak once per app session; afterwards they wait for a replay tap. */
 const coachPlayedThisSession = new Set<TeacherClipId>();

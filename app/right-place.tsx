@@ -61,8 +61,8 @@ export default function RightPlaceScreen() {
           </TurnlyText>
           <TurnlyText style={[styles.subtitle, { color: theme.muted }, isAr && styles.rtl]}>
             {isAr
-              ? 'سنساعدك على بناء فهم أقوى للرياضيات، خطوة بعد خطوة.'
-              : 'We’ll help you build stronger math understanding, one step at a time.'}
+              ? 'خلّينا نرفع علامتك سوا، خطوة بخطوة.'
+              : 'Let’s raise your grade together, one step at a time.'}
           </TurnlyText>
         </RiseIn>
 

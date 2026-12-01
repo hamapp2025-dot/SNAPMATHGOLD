@@ -15,6 +15,7 @@ import { RiseIn } from '../src/onboarding/motion';
 import { FeatureList, PlanPop, ReviewsRow, TrialTimeline } from '../src/onboarding/PaywallParts';
 import { PAYWALL_REVIEWS } from '../src/config/paywallReviews';
 import { haptic } from '../src/utils/haptics';
+import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 
 const DURATION_ORDER: SubscriptionDuration[] = ['monthly', 'semester', 'annual'];
 
@@ -199,6 +200,9 @@ export default function SubscriptionScreen() {
               : 'Focused lessons, worked examples, and practice for a steadier exam day.'}
           </Text>
         </RiseIn>
+
+        {/* Empty until the owner records the paywall clip; renders nothing meanwhile. */}
+        <TeacherVideoPanel clipId="paywall" isAr={isAr} compact voice />
 
         <View style={[styles.featureCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <FeatureList items={features} isAr={isAr} delay={260} />

@@ -44,6 +44,7 @@ async function main() {
       };
       const shot = async (name, note = '', fullPage = false) => {
         await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(1600); // let entrance animations finish
         const filename = `${lang}-${name}.jpg`;
         await page.screenshot({
           path: path.join(output, 'screenshots', filename),
@@ -80,15 +81,19 @@ async function main() {
         await shot('welcome', 'Existing SnapMath welcome screen in the current theme.');
         await page.getByText(labels.welcomeContinue, { exact: true }).last().click();
         await page.waitForURL(/onboarding/);
+        // Onboarding auto-advances after a single choice; step 2 has a Continue button.
+        const picks = ['exam-score', null, 'developing', 'not-sure', '10'];
         for (let step = 1; step <= 5; step++) {
-          if (step === 1) await page.getByText(labels.studyGoal, { exact: true }).click();
-          if (step === 3) await page.getByText(labels.level, { exact: true }).click();
-          if (step === 5) await page.getByText(labels.goal, { exact: true }).click();
-          await shot(`onboarding-${step}`, 'Isolated guest profile; goal and starting level were explicitly selected.');
-          await page.getByText(step === 5 ? labels.start : labels.continue, { exact: true }).last().click();
-          await page.waitForTimeout(450);
+          await page.waitForTimeout(700);
+          await shot(`onboarding-${step}`, 'Onboarding step with its teacher clip slot.');
+          if (picks[step - 1]) await page.getByTestId(`onboarding-option-${picks[step - 1]}`).click();
+          else await page.getByTestId('onboarding-continue').click();
+          await page.waitForTimeout(900);
         }
-
+        await page.waitForURL(/right-place/, { timeout: 15000 });
+        await page.waitForTimeout(900);
+        await shot('right-place', 'Softened claim; trimmed hook clip.', true);
+        await page.getByTestId('right-place-great').click();
         await page.waitForURL(/placement/);
         await shot('placement-intro');
         await page.getByTestId('placement-begin').click();
@@ -97,7 +102,6 @@ async function main() {
           const question = catalog.QUESTION_BY_ID.get(placementIds[index]);
           if (index === 0) await shot('placement-question');
           await page.getByTestId(`learning-option-${question.correct}`).click();
-          await page.getByTestId('placement-save-answer').click();
           await page.waitForFunction(
             ({ key, count }) => Object.keys(JSON.parse(localStorage.getItem(key))?.placement?.answers || {}).length === count,
             { key: storageKey, count: index + 1 },
@@ -105,14 +109,18 @@ async function main() {
           );
         }
         await page.waitForURL(/placement-analyzing/);
-        await page.getByText(labels.analyzing, { exact: true }).waitFor({ state: 'visible', timeout: 12000 });
-        await shot('placement-analyzing', 'The submitted answers are summarized from saved responses.');
+        await page.waitForTimeout(600);
+        if (/placement-analyzing/.test(page.url())) await shot('placement-analyzing', 'Analyzing screen with its teacher clip.');
         await page.waitForURL(/placement-result/, { timeout: 15000 });
         await shot('placement-result', 'Topic breakdown is derived from the saved assessment answers.');
         await page.getByTestId('placement-results-plan').click();
         await page.waitForURL(/personalized-plan/);
         await shot('personalized-plan');
         await page.getByTestId('personalized-plan-start').click();
+        await page.waitForURL(/auth/);
+        await page.waitForTimeout(700);
+        await shot('signup-after-plan', 'Sign-up after the plan reveal, with the guest option.', true);
+        await page.getByTestId('auth-guest').click();
         await page.waitForURL(/subscription/);
         await shot('onboarding-paywall', 'Onboarding paywall follows the plan reveal; billing is not purchased in screenshot QA.', true);
         if (await page.getByTestId('paywall-continue-free').count()) {
@@ -149,11 +157,11 @@ async function main() {
         await go(`/daily-plan?day=${day}`);
         await shot('lesson-poster', 'Selected curriculum clip poster, before playback.');
         await page.getByTestId('daily-plan-play').click();
-        const video = page.locator('video').first();
+        const video = page.locator('video:not([src*="teacher-videos"])').first();
         await video.waitFor({ state: 'visible', timeout: 20000 });
         await page.waitForFunction(
           () => {
-            const item = document.querySelector('video');
+            const item = document.querySelector('video:not([src*="teacher-videos"])');
             return !!item && item.readyState >= 2 && !item.paused && item.currentTime > 0;
           },
           null,

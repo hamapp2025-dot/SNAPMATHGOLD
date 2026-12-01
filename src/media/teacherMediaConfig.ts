@@ -9,8 +9,8 @@ export const TEACHER_CLIPS = {
   welcome: {
     source: require('../../assets/media/teacher-videos/clip-01-e2953788-aa1e-46f0-877e-9ca9c7bcb029.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-01-e2953788-aa1e-46f0-877e-9ca9c7bcb029.jpg'),
-    captionAr: 'أهلاً! أنا أستاذك في سناب ماث...',
-    captionEn: 'Hi! I’m your teacher at SnapMath…',
+    captionAr: 'أهلاً، أنا أستاذك في سناب ماث، خلّينا نبني خطتك للتوجيهي سوا.',
+    captionEn: 'Hi, I’m your teacher at SnapMath. Let’s build your Tawjihi plan together.',
     labelAr: 'ترحيب المعلم',
     labelEn: 'Teacher welcome',
   },
@@ -41,8 +41,9 @@ export const TEACHER_CLIPS = {
   hook: {
     source: require('../../assets/media/teacher-videos/clip-07-f4a21855-33c5-42fe-8da4-4befa2b34a24.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-07-f4a21855-33c5-42fe-8da4-4befa2b34a24.jpg'),
-    captionAr: 'إنت بالمكان الصح، طلابنا رفعوا علاماتهم بشكل واضح.',
-    captionEn: 'You’re in the right place. Our students have improved their scores.',
+    // Trimmed to the first sentence: the recorded second sentence made an unproven claim about grades.
+    captionAr: 'إنت بالمكان الصح.',
+    captionEn: 'You’re in the right place.',
     labelAr: 'أنت في المكان الصحيح',
     labelEn: 'You’re in the right place',
   },
@@ -73,59 +74,111 @@ export const TEACHER_CLIPS = {
   todayPlan: {
     source: require('../../assets/media/teacher-videos/clip-11-533b4cc1-848c-4033-a066-8f335c3a5a7a.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-11-533b4cc1-848c-4033-a066-8f335c3a5a7a.jpg'),
-    captionAr: 'صباح الخير! هاي مهمات اليوم اللي اخترتلك إياها.',
-    captionEn: 'Good morning! These are the tasks I picked for you today.',
+    // "صباح الخير" was trimmed from the recording; Home shows a greeting for the time of day instead.
+    captionAr: 'هاي مهمات اليوم اللي اخترتلك إياها.',
+    captionEn: 'These are the tasks I picked for you today.',
     labelAr: 'خطة اليوم',
     labelEn: 'Today’s plan',
   },
   remainderTheorem: {
     source: require('../../assets/media/teacher-videos/clip-12-44f5f24b-82cc-4efe-a20d-b7ed643d58cc.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-12-44f5f24b-82cc-4efe-a20d-b7ed643d58cc.jpg'),
-    captionAr: 'نظرية الباقي',
-    captionEn: 'Remainder theorem',
+    captionAr: 'بهاد الدرس رح نتعلم نظرية الباقي، ورح تشوف إنها أسهل مما بتتخيل.',
+    captionEn: 'In this lesson we’ll learn the remainder theorem, and you’ll see it’s easier than you think.',
     labelAr: 'نظرية الباقي',
     labelEn: 'Remainder theorem',
   },
   factorTheorem: {
     source: require('../../assets/media/teacher-videos/clip-13-f485e1c5-e784-4937-93b3-32ced3b37509.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-13-f485e1c5-e784-4937-93b3-32ced3b37509.jpg'),
-    captionAr: 'نظرية العامل',
-    captionEn: 'Factor theorem',
+    captionAr: 'نظرية العامل، خلّيني أورّيك كيف تحلل أي كثير حدود بسرعة.',
+    captionEn: 'The factor theorem: let me show you how to factor any polynomial quickly.',
     labelAr: 'نظرية العامل',
     labelEn: 'Factor theorem',
   },
   polynomialDivision: {
     source: require('../../assets/media/teacher-videos/clip-14-92981270-ecce-458c-bc9f-e45de941c9f3.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-14-92981270-ecce-458c-bc9f-e45de941c9f3.jpg'),
-    captionAr: 'القسمة المطولة لكثيرات الحدود',
-    captionEn: 'Polynomial long division',
+    captionAr: 'القسمة الطويلة لكثيرات الحدود، خطوة خطوة مع بعض.',
+    captionEn: 'Polynomial long division, step by step together.',
     labelAr: 'القسمة المطولة',
     labelEn: 'Long division',
   },
   syntheticDivision: {
     source: require('../../assets/media/teacher-videos/clip-15-258de35c-61c2-41ee-9faf-c882485ab954.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-15-258de35c-61c2-41ee-9faf-c882485ab954.jpg'),
-    captionAr: 'القسمة التركيبية',
-    captionEn: 'Synthetic division',
+    captionAr: 'القسمة التركيبية، طريقة مختصرة رح توفّر عليك وقت بالامتحان.',
+    captionEn: 'Synthetic division: a shortcut that saves you time in the exam.',
     labelAr: 'القسمة التركيبية',
     labelEn: 'Synthetic division',
   },
   tawjihiPractice: {
     source: require('../../assets/media/teacher-videos/clip-16-3284aa1b-8f3b-4658-b0a2-9bf33e2e30d5.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-16-3284aa1b-8f3b-4658-b0a2-9bf33e2e30d5.jpg'),
-    captionAr: 'أسئلة تدريبية على نمط التوجيهي',
-    captionEn: 'Tawjihi-style practice questions',
+    captionAr: 'يلا نحل أسئلة توجيهي حقيقية ونشوف قدّيش صرت قوي.',
+    captionEn: 'Let’s solve real Tawjihi questions and see how strong you’ve become.',
     labelAr: 'تدريب التوجيهي',
     labelEn: 'Tawjihi practice',
   },
+  /*
+   * Slots for clips the owner will record. Leave source/poster as null until the
+   * file is added; a screen with an empty slot shows no teacher video at all.
+   * To fill one: add the .mp4 and a poster .jpg here (portrait, face close-up,
+   * 5–7 s, no padding) and set the captions to the exact spoken words.
+   */
+  howItWorks: {
+    // Onboarding step 2. Suggested line: how a SnapMath day works (short lesson, practice, review).
+    source: null,
+    poster: null,
+    captionAr: '',
+    captionEn: '',
+    labelAr: 'كيف نتعلم معاً',
+    labelEn: 'How it works',
+  },
+  yourLevel: {
+    // Onboarding step 3. Suggested line: ask how the student would describe their level.
+    source: null,
+    poster: null,
+    captionAr: '',
+    captionEn: '',
+    labelAr: 'مستواك',
+    labelEn: 'Your level',
+  },
+  planRevealPersonal: {
+    // Plan reveal. Suggested line: names the goal and the weak area chosen in onboarding.
+    source: null,
+    poster: null,
+    captionAr: '',
+    captionEn: '',
+    labelAr: 'خطتك الشخصية',
+    labelEn: 'Your personal plan',
+  },
+  paywall: {
+    // Paywall. Suggested line: what Premium unlocks; no claims about results.
+    source: null,
+    poster: null,
+    captionAr: '',
+    captionEn: '',
+    labelAr: 'بريميوم',
+    labelEn: 'Premium',
+  },
 } as const;
+
+export function hasTeacherClip(id: TeacherClipId): boolean {
+  return TEACHER_CLIPS[id].source != null;
+}
+
+/** The first of the given clips that has a recording, or null when none does. */
+export function firstRecordedClip(...ids: TeacherClipId[]): TeacherClipId | null {
+  return ids.find(hasTeacherClip) ?? null;
+}
 
 export const TEACHER_POSTER = TEACHER_CLIPS.welcome.poster;
 
 export const ONBOARDING_TEACHER_CLIPS = {
   goal: TEACHER_CLIPS.goal,
-  motivation: TEACHER_CLIPS.welcome,
-  level: TEACHER_CLIPS.placementIntro,
+  motivation: TEACHER_CLIPS.howItWorks,
+  level: TEACHER_CLIPS.yourLevel,
   weakAreas: TEACHER_CLIPS.weakAreas,
   founder: TEACHER_CLIPS.welcome,
   dailyTime: TEACHER_CLIPS.dailyTime,

@@ -4,6 +4,7 @@ import { TurnlyText as Text } from '../src/components/TurnlyText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 
 const ACCENT = '#EFBC45';
 const BG = '#F6FAFF';
@@ -43,6 +44,12 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   retry = () => this.setState({ hasError: false, error: null, errorInfo: null });
+
+  /** Escape route: if retrying keeps failing, the student can still leave this screen. */
+  goHome = () => {
+    this.setState({ hasError: false, error: null, errorInfo: null });
+    try { router.replace('/(tabs)'); } catch { /* router not mounted yet; the reset alone re-renders */ }
+  };
 
   render() {
     if (this.state.hasError && this.state.error) {
@@ -89,6 +96,9 @@ export default class ErrorBoundary extends Component<Props, State> {
               <Text style={styles.retryText}>{isAr ? 'إعادة المحاولة' : 'Retry'}</Text>
             </LinearGradient>
           </Pressable>
+          <Pressable onPress={this.goHome} accessibilityRole="button" style={styles.homeBtn}>
+            <Text style={styles.homeText}>{isAr ? 'العودة للرئيسية' : 'Go to Home'}</Text>
+          </Pressable>
         </View>
       );
     }
@@ -133,6 +143,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: { borderRadius: 27, overflow: 'hidden', marginTop: 8 },
+  homeBtn: { marginTop: 14, paddingVertical: 10, paddingHorizontal: 18 },
+  homeText: { color: MUTED, fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' },
   retryGrad: {
     flexDirection: 'row',
     alignItems: 'center',

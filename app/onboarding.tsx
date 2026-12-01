@@ -50,7 +50,8 @@ const DAILY_GOALS: Option[] = [
   { id: '60', labelEn: '1 hour / day', labelAr: 'ساعة / يوم', icon: 'trophy-outline' },
 ];
 
-const CLIPS = ['goal', 'welcome', 'placementIntro', 'weakAreas', 'dailyTime'] as const;
+// Steps 2 and 3 have their own slots so they never replay the welcome or placement lines.
+const CLIPS = ['goal', 'howItWorks', 'yourLevel', 'weakAreas', 'dailyTime'] as const;
 
 function Heading({ title, sub, isAr }: { title: string; sub: string; isAr: boolean }) {
   const { theme } = useAppTheme();

@@ -22,6 +22,15 @@ import { useSubscription } from '../../src/subscriptions/SubscriptionContext';
 import TeacherVideoPanel from '../../src/media/TeacherVideoPanel';
 import { withAlpha } from '../../src/theme/colorUtils';
 
+/** صباح الخير before noon, مساء الخير after; the coach clip no longer says a fixed "good morning". */
+function timeOfDayGreeting(isAr: boolean, name: string | null | undefined, now = new Date()): string {
+  const hour = now.getHours();
+  const morning = hour >= 4 && hour < 12;
+  const who = name?.trim();
+  if (isAr) return `${morning ? 'صباح الخير' : 'مساء الخير'}${who ? `، ${who}` : ''}!`;
+  return `${morning ? 'Good morning' : 'Good evening'}${who ? `, ${who}` : ''}!`;
+}
+
 export default function ForYouScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
@@ -149,7 +158,7 @@ export default function ForYouScreen() {
           isAr={isAr}
           coach
           active={homeFocused}
-          greeting={isAr ? `أهلاً ${studentName || 'بك'}!` : `Hey ${studentName || 'there'}!`}
+          greeting={timeOfDayGreeting(isAr, studentName)}
         />
 
         <LearningCard style={[styles.goalSummary, isAr && styles.rtl]}>
