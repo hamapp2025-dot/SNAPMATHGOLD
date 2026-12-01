@@ -11,7 +11,7 @@ import { TurnlyButton } from '../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { MAX_FEEDBACK_COMMENT, submitLessonFeedback } from '../src/feedback/lessonFeedback';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 
@@ -228,22 +228,17 @@ export default function LessonFeedbackScreen() {
   const checkScale = useRef(new Animated.Value(0)).current;
 
   const handleSubmit = async () => {
-    const entry = {
+    // Saved on the device first; delivery to the team is retried if offline.
+    void submitLessonFeedback({
       lessonId: params.lessonId ?? null,
       unitId: params.unitId ?? null,
       lessonTitle: params.lessonTitle ?? 'Unknown',
       lessonTitleAr: params.lessonTitleAr ?? params.lessonTitle ?? 'غير معروف',
       rating,
       comment,
+      locale: isAr ? 'ar' : 'en',
       date: new Date().toISOString(),
-    };
-
-    try {
-      const existing = await AsyncStorage.getItem('@snapmath_feedback');
-      const list = existing ? JSON.parse(existing) : [];
-      list.unshift(entry);
-      await AsyncStorage.setItem('@snapmath_feedback', JSON.stringify(list.slice(0, 50)));
-    } catch (_) {}
+    });
 
     setSubmitted(true);
     Animated.spring(checkScale, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 16 }).start(() => {
@@ -330,6 +325,7 @@ export default function LessonFeedbackScreen() {
         multiline
         value={comment}
         onChangeText={setComment}
+        maxLength={MAX_FEEDBACK_COMMENT}
         placeholder={isAr ? 'أخبرنا برأيك...' : 'Let us know what you thought…'}
         placeholderTextColor={theme.muted}
         style={[

@@ -37,3 +37,6 @@ no additional source handoff is needed.
    working support address (`app.json` → `extra.supportEmail`), host the
    `landing-page` site, and set its `/privacy` URL in App Store Connect. See
    `docs/LEGAL_REVIEW.md` for the remaining legal decisions.
+8. **Lesson ratings:** publish the Firestore rule in
+   `docs/FIRESTORE_RULES_LESSON_FEEDBACK.md`. Ratings then appear in the Firebase
+   console under `lessonFeedback`; until then they wait on students' devices.

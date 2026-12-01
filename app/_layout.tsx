@@ -31,7 +31,9 @@ import { useFirestoreSync } from '../src/hooks/useFirestoreSync';
 import { SubscriptionProvider } from '../src/subscriptions/SubscriptionContext';
 import { withAlpha } from '../src/theme/colorUtils';
 
-import { db } from '../firebaseConfig';
+import { auth, db } from '../firebaseConfig';
+import { onAuthStateChanged } from 'firebase/auth';
+import { flushPendingLessonFeedback } from '../src/feedback/lessonFeedback';
 import SnapMathLogo from '../components/SnapMathLogo';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -59,6 +61,11 @@ function RootLayoutInner() {
 
   // Sync user progress to/from Firestore when auth state changes
   useFirestoreSync();
+
+  // Send lesson ratings that could not be delivered earlier (offline or signed out).
+  useEffect(() => onAuthStateChanged(auth, user => {
+    if (user) void flushPendingLessonFeedback().catch(() => {});
+  }), []);
 
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
