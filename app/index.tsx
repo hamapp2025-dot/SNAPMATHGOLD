@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, type Href } from 'expo-router';
 import { onAuthStateChanged } from 'firebase/auth';
 
 import { auth } from '../firebaseConfig';
-import SnapMathLogo from '../components/SnapMathLogo';
-import { useAppTheme } from '../src/theme/ThemeContext';
+import LaunchMark, { LAUNCH_BACKGROUND } from '../src/onboarding/LaunchMark';
 import { switchLocalDataOwner } from '../src/utils/accountLocalData';
 import { journeyStageKey } from '../src/learning/journeyFlow';
 
@@ -22,6 +21,11 @@ const PENDING_JOURNEY_ROUTES: Record<string, Href> = {
   paywall: { pathname: '/subscription', params: { source: 'onboarding' } },
   notifications: '/notifications-prompt',
 };
+
+/** A guest only goes straight to Home after finishing the whole onboarding journey. */
+function guestJourneyComplete(stage: string | null | undefined): boolean {
+  return stage === 'complete';
+}
 
 function buildEntryHref(
   nextRoute: NextRoute,
@@ -43,7 +47,6 @@ function buildEntryHref(
 
 export default function Index() {
   const [entryHref, setEntryHref] = useState<Href | null>(null);
-  const { theme } = useAppTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -64,7 +67,6 @@ export default function Index() {
 
         const map = Object.fromEntries(values.map(([key, value]) => [key, value ?? '']));
         const onboardingDone = map['@snapmath_onboarding_done'] === '1';
-        const hasLocalProfile = !!map['@snapmath_name'];
         const welcomeSeen = map['@snapmath_seen_welcome'] === '1';
         const introSeen = map['@snapmath_seen_intro'] === '1';
         const pendingJourneyRoute = PENDING_JOURNEY_ROUTES[map[stageKey]];
@@ -74,14 +76,20 @@ export default function Index() {
           return;
         }
 
+        if (!user && !guestJourneyComplete(map[stageKey])) {
+          // Fresh installs and guests who never finished the full journey always
+          // get the whole experience: intro → teacher welcome → questions →
+          // analysis → plan. Older builds let a guest name skip straight to Home.
+          setEntryHref({ pathname: '/intro', params: { next: '/auth' } });
+          return;
+        }
+
         let nextRoute: NextRoute;
 
         if (user) {
           nextRoute = onboardingDone ? '/(tabs)' : '/onboarding';
-        } else if (hasLocalProfile && onboardingDone) {
-          nextRoute = '/(tabs)';
         } else {
-          nextRoute = hasLocalProfile ? '/onboarding' : '/auth';
+          nextRoute = '/(tabs)';
         }
 
         setEntryHref(buildEntryHref(nextRoute, { welcomeSeen, introSeen }));
@@ -100,9 +108,8 @@ export default function Index() {
 
   if (!entryHref) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.bg }}>
-        <SnapMathLogo size={90} showLabel={false} />
-        <ActivityIndicator color={theme.accent} style={{ marginTop: 20 }} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: LAUNCH_BACKGROUND }}>
+        <LaunchMark />
       </View>
     );
   }

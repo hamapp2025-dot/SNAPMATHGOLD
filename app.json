@@ -7,7 +7,15 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 132,
+          "resizeMode": "contain",
+          "backgroundColor": "#070B17"
+        }
+      ],
       [
         "expo-camera",
         {
@@ -33,8 +41,8 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.hamzaacademy.app",
-      "buildNumber": "67",
-      "backgroundColor": "#0B0D22",
+      "buildNumber": "68",
+      "backgroundColor": "#070B17",
       "infoPlist": {
         "NSCameraUsageDescription": "SnapMath uses your camera to scan math problems and provide instant step-by-step solutions.",
         "NSUserNotificationsUsageDescription": "SnapMath sends daily practice reminders to help you stay on track for Tawjihi.",
@@ -107,13 +115,15 @@
       },
       "eas": {
         "projectId": "9f363367-d8bf-4a8a-a825-1a31ff2603dc"
-      }
+      },
+      "appleSignInEnabled": false
     },
     "owner": "hamzeh-dev",
     "runtimeVersion": "1.0.0",
     "updates": {
       "enabled": false,
       "url": "https://u.expo.dev/9f363367-d8bf-4a8a-a825-1a31ff2603dc"
-    }
+    },
+    "backgroundColor": "#070B17"
   }
 }

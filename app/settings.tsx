@@ -180,7 +180,7 @@ export default function SettingsScreen() {
             await switchLocalDataOwner(null, auth.currentUser?.uid);
             await signOut(auth);
             await AsyncStorage.setItem('@snapmath_seen_welcome', '1');
-            router.replace('/auth');
+            router.replace({ pathname: '/auth', params: { mode: 'login', next: '/auth' } });
           } catch {
             Alert.alert(
               t('settingsLogoutErrorTitle'),

@@ -26,3 +26,8 @@ test('System tracks light/dark changes with a safe unspecified fallback', () => 
   assert.equal(resolveAppearance('system', 'dark'), 'midnight');
   assert.equal(resolveAppearance('system', null), 'midnight');
 });
+test('first run ignores the legacy appearance key and defaults to the premium dark theme', () => {
+  const { APPEARANCE_STORAGE_KEY, LEGACY_APPEARANCE_STORAGE_KEY } = loaded.exports;
+  assert.notEqual(APPEARANCE_STORAGE_KEY, LEGACY_APPEARANCE_STORAGE_KEY);
+  assert.equal(resolveAppearance(migrateAppearance(null), 'light'), 'midnight');
+});

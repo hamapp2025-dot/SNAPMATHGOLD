@@ -16,6 +16,7 @@ import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -39,7 +40,7 @@ import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
 
 import { switchLocalDataOwner } from '../src/utils/accountLocalData';
-import { captureGuestJourney, claimGuestJourney, saveJourneyStage, type GuestJourneySnapshot } from '../src/learning/journeyFlow';
+import { captureGuestJourney, claimGuestJourney, journeyStageKey, saveJourneyStage, type GuestJourneySnapshot } from '../src/learning/journeyFlow';
 
 const BG = '#070A17';
 const SURFACE = 'rgba(20,26,54,0.84)';
@@ -54,6 +55,11 @@ const INK = '#121626';
 const WELCOME_KEY = '@snapmath_seen_welcome';
 const GOOGLE_IOS_CLIENT_ID = (Constants.expoConfig?.extra?.googleIosClientId ?? '').trim();
 const GOOGLE_WEB_CLIENT_ID = (Constants.expoConfig?.extra?.googleWebClientId ?? '').trim();
+/**
+ * Sign in with Apple needs the Apple provider enabled in Firebase Authentication.
+ * Until the owner enables it, the button stays hidden instead of failing.
+ */
+const APPLE_SIGN_IN_ENABLED = Constants.expoConfig?.extra?.appleSignInEnabled === true;
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -325,7 +331,7 @@ type AppleProviderButtonProps = {
   disabled: boolean;
   loading: boolean;
   onLoadingChange: (value: boolean) => void;
-  onAppleCredential: (identityToken: string, fullName?: string | null) => Promise<void>;
+  onAppleCredential: (identityToken: string, rawNonce: string, fullName?: string | null) => Promise<void>;
   mapProviderError: (err: any) => string;
   setError: (value: string | null) => void;
 };
@@ -344,7 +350,11 @@ function AppleProviderButton({
     setError(null);
     onLoadingChange(true);
     try {
+      // Firebase verifies the Apple token against this nonce.
+      const rawNonce = Crypto.randomUUID();
+      const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
       const result = await AppleAuthentication.signInAsync({
+        nonce: hashedNonce,
         requestedScopes: [
           AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
           AppleAuthentication.AppleAuthenticationScope.EMAIL,
@@ -361,7 +371,7 @@ function AppleProviderButton({
         .join(' ')
         .trim();
 
-      await onAppleCredential(result.identityToken, appleName || null);
+      await onAppleCredential(result.identityToken, rawNonce, appleName || null);
     } catch (error: any) {
       if (error?.code === 'ERR_REQUEST_CANCELED') {
         return;
@@ -421,7 +431,7 @@ export default function AuthScreen() {
   const hasGoogleConfig = !!(GOOGLE_IOS_CLIENT_ID || GOOGLE_WEB_CLIENT_ID);
   const canUseGoogleProvider = hasGoogleConfig;
   const showGoogleProvider = canUseGoogleProvider;
-  const showAppleProvider = Platform.OS === 'ios' && appleSignInAvailable;
+  const showAppleProvider = Platform.OS === 'ios' && APPLE_SIGN_IN_ENABLED && appleSignInAvailable;
   const showFacebookProvider = false;
   const showProviderSection = showGoogleProvider || showAppleProvider || showFacebookProvider;
 
@@ -525,7 +535,10 @@ export default function AuthScreen() {
     if (code === 'auth/network-request-failed') {
       return t('authNetworkError');
     }
-    return isAr ? 'تعذر تسجيل الدخول حالياً. حاول مرة أخرى.' : 'Unable to sign in right now. Please try again.';
+    if (__DEV__) console.warn('[auth] provider sign-in failed', code, err?.message);
+    return isAr
+      ? 'تعذر تسجيل الدخول بهذه الطريقة. استخدم البريد الإلكتروني وكلمة المرور.'
+      : 'That sign-in option did not work. Use your email and password instead.';
   };
 
   const handleProviderCredential = async (credential: any, providedName?: string) => {
@@ -549,9 +562,9 @@ export default function AuthScreen() {
     await handleProviderCredential(GoogleAuthProvider.credential(idToken));
   };
 
-  const handleAppleCredential = async (identityToken: string, fullName?: string | null) => {
+  const handleAppleCredential = async (identityToken: string, rawNonce: string, fullName?: string | null) => {
     const provider = new OAuthProvider('apple.com');
-    await handleProviderCredential(provider.credential({ idToken: identityToken }), fullName ?? undefined);
+    await handleProviderCredential(provider.credential({ idToken: identityToken, rawNonce }), fullName ?? undefined);
   };
 
   const showProviderAlert = (provider: 'google' | 'facebook') => {
@@ -617,6 +630,10 @@ export default function AuthScreen() {
         router.replace(nextRoute === '/placement' ? '/placement' : '/onboarding');
       } else {
         const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+        // Restore this account's saved progress before deciding where to go. After a
+        // log out the guest's data is active, and reading it here would send a
+        // returning student back through onboarding.
+        if (!fromPlan) await switchLocalDataOwner(cred.user.uid).catch(() => {});
         const displayName = cred.user.displayName ?? cred.user.email?.split('@')[0] ?? 'Student';
         const existingName = await AsyncStorage.getItem('@snapmath_name');
         if (!existingName) {
@@ -689,23 +706,8 @@ export default function AuthScreen() {
       return;
     }
     try {
-      const [savedName, onboardingDone] = await Promise.all([
-        AsyncStorage.getItem('@snapmath_name'),
-        AsyncStorage.getItem('@snapmath_onboarding_done'),
-      ]);
-
       if (nextRoute === '/placement') {
         router.replace('/placement');
-        return;
-      }
-
-      if (savedName && onboardingDone) {
-        router.replace('/(tabs)');
-        return;
-      }
-
-      if (savedName) {
-        router.replace('/onboarding');
         return;
       }
 
@@ -714,14 +716,24 @@ export default function AuthScreen() {
         await signOut(auth);
       }
 
-      await AsyncStorage.multiSet([
-        [WELCOME_KEY, '1'],
-        ['@snapmath_name', isAr ? 'ضيف' : 'Guest'],
-        ['@snapmath_grade', 'g12'],
+      const [savedName, guestStage] = await Promise.all([
+        AsyncStorage.getItem('@snapmath_name'),
+        AsyncStorage.getItem(journeyStageKey(null)),
       ]);
-      router.replace('/onboarding');
+
+      // Guests reach Home only after the whole journey; otherwise they get the
+      // teacher welcome and the questions, analysis and plan reveal.
+      if (guestStage === 'complete') {
+        router.replace('/(tabs)');
+        return;
+      }
+
+      const writes: [string, string][] = [['@snapmath_grade', 'g12']];
+      if (!savedName) writes.push(['@snapmath_name', isAr ? 'ضيف' : 'Guest']);
+      await AsyncStorage.multiSet(writes);
+      router.replace({ pathname: '/welcome', params: { next: '/auth' } });
     } catch {
-      router.replace('/onboarding');
+      router.replace({ pathname: '/welcome', params: { next: '/auth' } });
     }
   };
 
@@ -903,11 +915,12 @@ export default function AuthScreen() {
               {error ? (
                 <View style={[s.errorBanner, isAr && s.rowReverse, { borderColor: withAlpha(theme.danger, 0.22), backgroundColor: ui.dangerSoft }]}>
                   <Ionicons name="alert-circle-outline" size={16} color={theme.danger} />
-                  <Text style={[s.errorText, { color: theme.danger }, isAr && s.textRight]}>{error}</Text>
+                  <Text testID="auth-error" style={[s.errorText, { color: theme.danger }, isAr && s.textRight]}>{error}</Text>
                 </View>
               ) : null}
 
               <TurnlyButton
+                testID="auth-submit"
                 label={mode === 'login' ? t('authSignInTab') : t('authCreateAccount')}
                 style={[s.ctaWrap, s.cta]}
                 onPress={enterApp}
@@ -931,6 +944,7 @@ export default function AuthScreen() {
             </View>
 
             <TouchableOpacity
+              testID="auth-guest"
               onPress={enterAsGuest}
               activeOpacity={0.8}
               style={s.guestWrap}>

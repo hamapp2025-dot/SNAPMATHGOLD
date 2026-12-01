@@ -19,7 +19,6 @@ import { DailyGoalRing } from '../../src/learning/DailyGoalRing';
 import { LearningCard, LearningNotice, LearningPrimaryAction } from '../../src/learning/LearningUI';
 import { useXP } from '../../src/hooks/useXP';
 import { useSubscription } from '../../src/subscriptions/SubscriptionContext';
-import TeacherAvatar from '../../src/media/TeacherAvatar';
 import TeacherVideoPanel from '../../src/media/TeacherVideoPanel';
 import { withAlpha } from '../../src/theme/colorUtils';
 
@@ -36,6 +35,12 @@ export default function ForYouScreen() {
   const [studentName, setStudentName] = useState('');
   const completed = useMemo(() => buildCompletedLessonIdSet(lessonHistory), [lessonHistory]);
   const unitRailRef = useRef<ScrollView>(null);
+
+  const [homeFocused, setHomeFocused] = useState(false);
+  useFocusEffect(useCallback(() => {
+    setHomeFocused(true);
+    return () => setHomeFocused(false);
+  }, []));
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -138,6 +143,14 @@ export default function ForYouScreen() {
           })}
         </View>
 
+        <TeacherVideoPanel
+          clipId="todayPlan"
+          isAr={isAr}
+          coach
+          active={homeFocused}
+          greeting={isAr ? `أهلاً ${studentName || 'بك'}!` : `Hey ${studentName || 'there'}!`}
+        />
+
         <LearningCard style={[styles.goalSummary, isAr && styles.rtl]}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <DailyGoalRing
@@ -163,21 +176,6 @@ export default function ForYouScreen() {
             </View>
           </View>
         </LearningCard>
-
-        <LearningCard style={[styles.coachCard, isAr && styles.rtl]}>
-          <TeacherAvatar size={48} />
-          <View style={{ flex: 1 }}>
-            <TurnlyText style={[styles.coachGreeting, { color: theme.text }, isAr && { textAlign: 'right' }]}>
-              {isAr ? `أهلاً ${studentName || 'بك'}!` : `Hey ${studentName || 'there'}!`}
-            </TurnlyText>
-            <TurnlyText style={[styles.coachMessage, { color: theme.muted }, isAr && { textAlign: 'right' }]}>
-              {isAr
-                ? 'اخترت لك الأنشطة التالية اليوم. ابدأ بخطوة قصيرة، ثم تابع بالتمرين والمراجعة.'
-                : 'Below are the activities I’ve picked out for you today. Start with one short lesson, then practice and review.'}
-            </TurnlyText>
-          </View>
-        </LearningCard>
-        <TeacherVideoPanel clipId="todayPlan" isAr={isAr} compact />
 
         {learning.error ? (
           <LearningCard>
@@ -543,9 +541,6 @@ const styles = StyleSheet.create({
   streakSummary: { minHeight: 40, borderWidth: 1, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10 },
   streakNumber: { fontSize: 17, lineHeight: 22 },
   streakLabel: { fontSize: 12 },
-  coachCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  coachGreeting: { fontSize: 16, fontWeight: '700' },
-  coachMessage: { fontSize: 13, lineHeight: 20, marginTop: 3 },
   todayPlan: { gap: 12 },
   todayPlanHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   planDuration: { fontSize: 13, fontWeight: '700' },

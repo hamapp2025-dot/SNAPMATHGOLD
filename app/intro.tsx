@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -11,11 +11,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import SnapMathLogo from '../components/SnapMathLogo';
+import LaunchMark, { LAUNCH_BACKGROUND, LAUNCH_MARK_SIZE } from '../src/onboarding/LaunchMark';
+import { founderMedia } from '../src/media/founderMedia';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
@@ -25,9 +25,16 @@ import { EASE_OUT } from '../src/onboarding/motion';
 
 type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
 
-/** Total on-screen time before the intro hands off, matching a short brand sting. */
-const INTRO_HOLD_MS = 1750;
-const INTRO_EXIT_MS = 320;
+/**
+ * Brand sting, then a cinematic handoff into the teacher:
+ * the native splash mark (same image, size and position) pulses, a gold halo
+ * opens, the wordmark rises, and then the mark pushes towards the viewer while
+ * the teacher's welcome frame fades up behind it. The welcome screen opens on
+ * that same frame, so the video seems to start out of the logo.
+ */
+const INTRO_HOLD_MS = 1650;
+const INTRO_EXIT_MS = 620;
+const WELCOME_POSTER = founderMedia.welcomePosterSource;
 
 function normalizeNextRoute(value: string | string[] | undefined): NextRoute {
   const route = Array.isArray(value) ? value[0] : value;
@@ -59,11 +66,11 @@ export default function IntroScreen() {
   const nextRoute = useMemo(() => normalizeNextRoute(params.next), [params.next]);
   const returnTo = useMemo(() => normalizeReturnTo(params.returnTo), [params.returnTo]);
   const didNavigateRef = useRef(false);
+  const goesToWelcome = !returnTo && nextRoute === '/auth';
 
-  const logo = useSharedValue(0);
+  const pulse = useSharedValue(1);
   const halo = useSharedValue(0);
   const word = useSharedValue(0);
-  const tagline = useSharedValue(0);
   const exit = useSharedValue(0);
 
   const navigate = useCallback(async () => {
@@ -82,22 +89,23 @@ export default function IntroScreen() {
   }, [nextRoute, returnTo, router]);
 
   const finish = useCallback(() => {
-    if (didNavigateRef.current) return;
-    exit.value = withTiming(1, { duration: INTRO_EXIT_MS, easing: Easing.in(Easing.quad) }, done => {
+    if (exit.value > 0) return;
+    exit.value = withTiming(1, { duration: INTRO_EXIT_MS, easing: Easing.inOut(Easing.cubic) }, done => {
       if (done) runOnJS(navigate)();
     });
   }, [exit, navigate]);
 
   useEffect(() => {
-    logo.value = withSpring(1, { damping: 12, stiffness: 150, mass: 0.8 });
-    halo.value = withDelay(180, withTiming(1, { duration: 900, easing: EASE_OUT }));
-    word.value = withDelay(320, withTiming(1, { duration: 520, easing: EASE_OUT }));
-    tagline.value = withDelay(560, withTiming(1, { duration: 520, easing: EASE_OUT }));
-    // The "landing" beat: a tiny logo settle plus a success haptic as the brand locks in.
-    const landTimer = setTimeout(() => {
-      haptic.success();
-      logo.value = withSequence(withTiming(1.06, { duration: 120 }), withSpring(1, { damping: 10, stiffness: 220 }));
-    }, 980);
+    // The mark is already on screen (it matches the native splash), so the
+    // sting starts with a breath rather than an entrance.
+    halo.value = withDelay(220, withTiming(1, { duration: 1000, easing: EASE_OUT }));
+    word.value = withDelay(420, withTiming(1, { duration: 560, easing: EASE_OUT }));
+    pulse.value = withDelay(220, withSequence(
+      withTiming(0.94, { duration: 180, easing: Easing.out(Easing.quad) }),
+      withSpring(1.05, { damping: 9, stiffness: 180 }),
+      withSpring(1, { damping: 12, stiffness: 160 }),
+    ));
+    const landTimer = setTimeout(() => haptic.success(), 520);
     const holdTimer = setTimeout(finish, INTRO_HOLD_MS);
     return () => {
       clearTimeout(landTimer);
@@ -106,63 +114,60 @@ export default function IntroScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const logoStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, logo.value * 1.5),
-    transform: [{ scale: interpolate(logo.value, [0, 1], [0.62, 1]) }],
+  const markStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(exit.value, [0, 0.55, 1], [1, 0.9, 0]),
+    transform: [
+      { translateY: interpolate(word.value, [0, 1], [0, -46]) },
+      { scale: pulse.value * interpolate(exit.value, [0, 1], [1, 2.4]) },
+    ] as const,
   }));
   const haloStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(halo.value, [0, 0.3, 1], [0, 0.6, 0]),
-    transform: [{ scale: interpolate(halo.value, [0, 1], [0.7, 1.9]) }],
+    opacity: interpolate(halo.value, [0, 0.25, 1], [0, 0.7, 0]),
+    transform: [
+      { translateY: interpolate(word.value, [0, 1], [0, -46]) },
+      { scale: interpolate(halo.value, [0, 1], [0.9, 2.1]) },
+    ] as const,
   }));
   const glowStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(halo.value, [0, 1], [0, 1]),
+    opacity: interpolate(halo.value, [0, 1], [0, 1]) * (1 - exit.value),
   }));
   const wordStyle = useAnimatedStyle(() => ({
-    opacity: word.value,
-    transform: [{ translateY: interpolate(word.value, [0, 1], [12, 0]) }],
+    opacity: word.value * (1 - Math.min(1, exit.value * 2.2)),
+    transform: [{ translateY: interpolate(word.value, [0, 1], [18, 0]) }],
   }));
-  const taglineStyle = useAnimatedStyle(() => ({
-    opacity: tagline.value,
-    transform: [{ translateY: interpolate(tagline.value, [0, 1], [10, 0]) }],
+  const posterStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(exit.value, [0.15, 1], [0, 1], 'clamp'),
+    transform: [{ scale: interpolate(exit.value, [0, 1], [1.08, 1]) }],
   }));
-  const exitStyle = useAnimatedStyle(() => ({
-    opacity: 1 - exit.value,
-    transform: [{ scale: interpolate(exit.value, [0, 1], [1, 1.04]) }],
-  }));
+  const fadeOutStyle = useAnimatedStyle(() => ({ opacity: goesToWelcome ? 1 : 1 - exit.value }));
 
   return (
-    <View testID="intro-screen" style={[s.container, { backgroundColor: theme.bg }]}>
+    <View testID="intro-screen" style={[s.container, { backgroundColor: LAUNCH_BACKGROUND }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isAr ? 'تخطي المقدمة' : 'Skip introduction'}
         style={StyleSheet.absoluteFill}
         onPress={finish}
       >
-        <Animated.View style={[StyleSheet.absoluteFill, exitStyle]}>
-          <LinearGradient
-            colors={[theme.bg, withAlpha(theme.surface, 0.9), theme.bg]}
-            style={StyleSheet.absoluteFill}
-          />
-          <Animated.View
-            pointerEvents="none"
-            style={[s.glow, { backgroundColor: withAlpha(theme.accent, 0.12), shadowColor: theme.logoShadow }, glowStyle]}
-          />
-          <View style={s.center}>
-            <View style={s.logoWrap}>
-              <Animated.View style={[s.halo, { borderColor: withAlpha(theme.accent, 0.7) }, haloStyle]} />
-              <Animated.View style={[s.logoShell, { backgroundColor: withAlpha(theme.surface, 0.9), borderColor: withAlpha(theme.accent, 0.3), shadowColor: theme.logoShadow }, logoStyle]}>
-                <SnapMathLogo size={86} showLabel={false} />
-              </Animated.View>
-            </View>
-            <Animated.View style={wordStyle}>
-              <Text style={[s.word, { color: theme.text, fontFamily: isAr ? 'Cairo_800ExtraBold' : 'CormorantGaramond_700Bold' }]}>
-                {isAr ? 'سناب ماث' : 'SnapMath'}
-              </Text>
+        <Animated.View style={[StyleSheet.absoluteFill, fadeOutStyle]}>
+          <Animated.View pointerEvents="none" style={[s.glow, { backgroundColor: withAlpha(theme.gold, 0.1), shadowColor: theme.gold }, glowStyle]} />
+          {goesToWelcome && WELCOME_POSTER ? (
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, posterStyle]}>
+              <Image source={WELCOME_POSTER} style={StyleSheet.absoluteFill} resizeMode="cover" />
             </Animated.View>
-            <Animated.View style={taglineStyle}>
-              <Text style={[s.tagline, { color: theme.muted }, isAr && s.rtl]}>{t('launchTagline')}</Text>
+          ) : null}
+          <View pointerEvents="none" style={s.center}>
+            <Animated.View style={[s.halo, { borderColor: withAlpha(theme.gold, 0.75) }, haloStyle]} />
+            <Animated.View style={markStyle}>
+              <LaunchMark />
             </Animated.View>
           </View>
+          <Animated.View pointerEvents="none" style={[s.words, wordStyle]}>
+            <Text style={[s.word, { color: '#F1EDE2', fontFamily: isAr ? 'Cairo_800ExtraBold' : 'CormorantGaramond_700Bold' }]}>
+              {isAr ? 'سناب ماث' : 'SnapMath'}
+            </Text>
+            <Text style={[s.tagline, { color: '#969CAE' }, isAr && s.rtl]}>{t('launchTagline')}</Text>
+          </Animated.View>
         </Animated.View>
       </Pressable>
     </View>
@@ -174,27 +179,31 @@ const s = StyleSheet.create({
   glow: {
     position: 'absolute',
     alignSelf: 'center',
-    top: '22%',
+    top: '30%',
     width: 340,
     height: 340,
     borderRadius: 170,
-    shadowOpacity: 0.5,
-    shadowRadius: 80,
+    shadowOpacity: 0.55,
+    shadowRadius: 90,
     shadowOffset: { width: 0, height: 0 },
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 14 },
-  logoWrap: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  halo: { position: 'absolute', width: 128, height: 128, borderRadius: 64, borderWidth: 2 },
-  logoShell: {
-    width: 122,
-    height: 122,
-    borderRadius: 36,
-    borderWidth: 1,
+  // Centred exactly like the native launch screen.
+  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  halo: {
+    position: 'absolute',
+    width: LAUNCH_MARK_SIZE,
+    height: LAUNCH_MARK_SIZE,
+    borderRadius: LAUNCH_MARK_SIZE / 2,
+    borderWidth: 2,
+  },
+  words: {
+    position: 'absolute',
+    left: 28,
+    right: 28,
+    top: '50%',
+    marginTop: LAUNCH_MARK_SIZE / 2 - 14,
     alignItems: 'center',
-    justifyContent: 'center',
-    shadowOpacity: 0.35,
-    shadowRadius: 26,
-    shadowOffset: { width: 0, height: 10 },
+    gap: 8,
   },
   word: { fontSize: 38, lineHeight: 48, textAlign: 'center' },
   tagline: { fontSize: 15, lineHeight: 23, textAlign: 'center', maxWidth: 300 },

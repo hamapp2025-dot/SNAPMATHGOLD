@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useEventListener } from 'expo';
@@ -17,11 +18,24 @@ export default function TeacherVideoPanel({
   isAr,
   compact = false,
   voice = false,
+  coach = false,
+  active = true,
+  greeting,
   onEnded,
 }: {
   clipId: TeacherClipId;
   isAr: boolean;
   compact?: boolean;
+  /**
+   * Home "coach" mode (BoldVoice style): a large card that plays the teacher once
+   * with sound and captions the first time Home is shown in a session, then
+   * rests on the poster with a replay button. Pauses while Home is not visible.
+   */
+  coach?: boolean;
+  /** Whether the screen hosting the panel is focused; coach mode pauses otherwise. */
+  active?: boolean;
+  /** Optional headline shown above the caption in coach mode. */
+  greeting?: string;
   /** Onboarding mode: play once with the teacher's voice (subject to the session mute preference). */
   voice?: boolean;
   onEnded?: () => void;
@@ -29,27 +43,37 @@ export default function TeacherVideoPanel({
   const { theme } = useAppTheme();
   const { height: screenHeight } = useWindowDimensions();
   const clip = TEACHER_CLIPS[clipId];
+  const speaks = voice || coach;
   const [sessionMuted, setSessionMuted] = useTeacherMuted();
   const [localMuted, setLocalMuted] = useState(true);
-  const muted = voice ? sessionMuted : localMuted;
+  const muted = speaks ? sessionMuted : localMuted;
   const setMuted = (update: (value: boolean) => boolean) => {
-    if (voice) setSessionMuted(update(sessionMuted));
+    if (speaks) setSessionMuted(update(sessionMuted));
     else setLocalMuted(update);
   };
-  const [ended, setEnded] = useState(false);
+  const [ended, setEnded] = useState(coach && coachPlayedThisSession.has(clipId));
   const [videoFailed, setVideoFailed] = useState(false);
   const [frameWidth, setFrameWidth] = useState(0);
   // Captions default to the app language; students can flip to the other language.
   const [captionArabic, setCaptionArabic] = useState(isAr);
   useEffect(() => { setCaptionArabic(isAr); }, [isAr]);
   const player = useVideoPlayer(clip.source, instance => {
-    instance.loop = !voice;
-    instance.muted = voice ? sessionMuted : true;
-    instance.audioMixingMode = voice ? 'duckOthers' : 'mixWithOthers';
+    instance.loop = !speaks;
+    instance.muted = speaks ? sessionMuted : true;
+    instance.audioMixingMode = speaks ? 'duckOthers' : 'mixWithOthers';
   });
 
+  // The video fades up over its poster once the first frame is ready, so it
+  // never pops in or flashes black.
+  const videoOpacity = useSharedValue(0);
+  const videoFadeStyle = useAnimatedStyle(() => ({ opacity: videoOpacity.value }));
+  const showVideo = () => {
+    videoOpacity.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
+  };
+
   useEventListener(player, 'playToEnd', () => {
-    if (!voice) return;
+    if (!speaks) return;
+    if (coach) coachPlayedThisSession.add(clipId);
     setEnded(true);
     onEnded?.();
   });
@@ -63,20 +87,40 @@ export default function TeacherVideoPanel({
 
   useEventListener(player, 'statusChange', ({ status }) => {
     setVideoFailed(status === 'error');
+    if (status === 'readyToPlay') showVideo();
   });
 
   useEffect(() => {
     player.muted = muted;
   }, [muted, player]);
 
+  const startedRef = useRef(false);
   useEffect(() => {
-    player.play();
+    if (!coach) {
+      player.play();
+      return () => player.pause();
+    }
+    if (!active) {
+      player.pause();
+      return undefined;
+    }
+    // Coach: speak once per session; later visits rest on the poster with replay.
+    if (!coachPlayedThisSession.has(clipId)) {
+      if (startedRef.current) player.play();
+      else {
+        startedRef.current = true;
+        player.currentTime = 0;
+        player.play();
+      }
+    }
     return () => player.pause();
-  }, [player]);
+  }, [active, clipId, coach, player]);
 
-  const panelHeight = compact
-    ? Math.min(210, Math.max(145, screenHeight * 0.22))
-    : Math.min(350, Math.max(235, screenHeight * 0.42));
+  const panelHeight = coach
+    ? Math.min(520, Math.max(340, screenHeight * 0.52))
+    : compact
+      ? Math.min(210, Math.max(145, screenHeight * 0.22))
+      : Math.min(350, Math.max(235, screenHeight * 0.42));
   // Clips are vertical (9:16) talking heads. Anchor the frame near the top so the
   // teacher's face stays visible instead of a centre crop of the chest.
   const mediaHeight = frameWidth > 0 ? Math.max(panelHeight, frameWidth * (16 / 9)) : 0;
@@ -102,15 +146,30 @@ export default function TeacherVideoPanel({
         style={mediaStyle}
       />
       {!videoFailed ? (
-        <VideoView
-          testID="teacher-video-player"
-          player={player}
-          contentFit="cover"
-          nativeControls={false}
-          style={mediaStyle}
-        />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoFadeStyle]}>
+          <VideoView
+            testID="teacher-video-player"
+            player={player}
+            contentFit="cover"
+            nativeControls={false}
+            style={mediaStyle}
+            onFirstFrameRender={showVideo}
+          />
+        </Animated.View>
       ) : null}
       <View pointerEvents="none" style={styles.imageScrim} />
+      {coach ? <View pointerEvents="none" style={[styles.coachShade, { backgroundColor: withAlpha(theme.bg, 0.5) }]} /> : null}
+      {coach && ended ? (
+        <Pressable
+          testID="teacher-video-replay-center"
+          accessibilityRole="button"
+          accessibilityLabel={isAr ? 'تشغيل رسالة المعلم' : 'Play teacher message'}
+          onPress={replay}
+          style={[styles.bigPlay, { backgroundColor: withAlpha(theme.gold, 0.92), shadowColor: theme.gold }]}
+        >
+          <Ionicons name="play" size={30} color={theme.onPrimary} style={{ marginLeft: 4 }} />
+        </Pressable>
+      ) : null}
 
       <View style={[styles.topControls, isAr && styles.rowRtl]}>
         <View style={[styles.placeholderBadge, { backgroundColor: withAlpha(theme.bg, 0.76), borderColor: withAlpha(theme.accent, 0.42) }]}>
@@ -140,7 +199,7 @@ export default function TeacherVideoPanel({
         >
           <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={17} color={theme.text} />
         </Pressable>
-        {voice && ended ? (
+        {speaks && ended ? (
           <Pressable
             testID="teacher-video-replay"
             accessibilityRole="button"
@@ -154,17 +213,43 @@ export default function TeacherVideoPanel({
         </View>
       </View>
 
-      <View style={[styles.captionBar, { backgroundColor: withAlpha(theme.bg, 0.86), borderColor: withAlpha(theme.accent, 0.25) }, isAr && styles.rowRtl]}>
-        <Ionicons name="chatbubble-ellipses-outline" size={16} color={theme.goldLight} />
-        <TurnlyText style={[styles.captionText, { color: theme.text }, captionArabic ? styles.textRtl : styles.textLtr]}>
-          {captionArabic ? clip.captionAr : clip.captionEn}
-        </TurnlyText>
+      <View style={[styles.captionBar, coach && styles.captionBarCoach, { backgroundColor: withAlpha(theme.bg, 0.86), borderColor: withAlpha(theme.accent, 0.25) }]}>
+        {coach && greeting ? (
+          <TurnlyText style={[styles.coachGreeting, { color: theme.text }, isAr ? styles.textRtl : styles.textLtr]}>{greeting}</TurnlyText>
+        ) : null}
+        <View style={[styles.captionRow, isAr && styles.rowRtl]}>
+          <Ionicons name="chatbubble-ellipses-outline" size={16} color={theme.goldLight} />
+          <TurnlyText style={[styles.captionText, coach && styles.captionTextCoach, { color: theme.text }, captionArabic ? styles.textRtl : styles.textLtr]}>
+            {captionArabic ? clip.captionAr : clip.captionEn}
+          </TurnlyText>
+        </View>
       </View>
     </View>
   );
 }
 
+/** Coach clips speak once per app session; afterwards they wait for a replay tap. */
+const coachPlayedThisSession = new Set<TeacherClipId>();
+
 const styles = StyleSheet.create({
+  coachShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '34%' },
+  bigPlay: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: '38%',
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  captionBarCoach: { left: 12, right: 12, bottom: 12, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 6 },
+  captionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
+  coachGreeting: { fontSize: 18, lineHeight: 26, fontWeight: '700', alignSelf: 'stretch' },
+  captionTextCoach: { fontSize: 15, lineHeight: 22 },
   controlGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   captionToggleText: { fontSize: 13, fontWeight: '700' },
   textLtr: { textAlign: 'left', writingDirection: 'ltr' },
@@ -220,7 +305,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     alignItems: 'center',
-    flexDirection: 'row',
     gap: 8,
   },
   captionText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '500' },

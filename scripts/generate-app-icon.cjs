@@ -16,6 +16,7 @@ const { chromium } = require('/mnt/pid2/node_modules/playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const SIZE = 1024;
+const SPLASH_OUTPUT = path.join(ROOT, 'assets/splash-logo.png');
 const OUTPUTS = [
   path.join(ROOT, 'assets/icon.png'),
   path.join(ROOT, 'ios/SnapMathAcademy/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png'),
@@ -54,6 +55,17 @@ html, body { margin: 0; width: ${SIZE}px; height: ${SIZE}px; overflow: hidden; }
   await page.setContent(html);
   await page.evaluate(() => document.fonts.ready);
   const shot = await page.screenshot({ type: 'png', omitBackground: false });
+
+  // Launch mark: the same disc, round and on a transparent background. Used by
+  // the native launch screen and the in-app launch handoff so they line up.
+  await page.setContent(
+    html
+      .replace('<div class="bg">', '<div class="bg disc">')
+      .replace('</style>', '.disc { border-radius: 50%; overflow: hidden; } html, body { background: transparent; }</style>'),
+  );
+  await page.evaluate(() => document.fonts.ready);
+  fs.writeFileSync(SPLASH_OUTPUT, await page.screenshot({ type: 'png', omitBackground: true }));
+  console.log('wrote', path.relative(ROOT, SPLASH_OUTPUT));
   await browser.close();
 
   const src = PNG.sync.read(shot);

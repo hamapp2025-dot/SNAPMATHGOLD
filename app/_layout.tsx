@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import 'react-native-reanimated';
@@ -19,8 +19,8 @@ import {
   IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 
@@ -29,12 +29,11 @@ import { AppThemeProvider, useAppTheme } from '../src/theme/ThemeContext';
 import { LanguageProvider, useT } from '../src/config/LanguageContext';
 import { useFirestoreSync } from '../src/hooks/useFirestoreSync';
 import { SubscriptionProvider } from '../src/subscriptions/SubscriptionContext';
-import { withAlpha } from '../src/theme/colorUtils';
 
 import { auth, db } from '../firebaseConfig';
 import { onAuthStateChanged } from 'firebase/auth';
 import { flushPendingLessonFeedback } from '../src/feedback/lessonFeedback';
-import SnapMathLogo from '../components/SnapMathLogo';
+import LaunchMark, { LAUNCH_BACKGROUND } from '../src/onboarding/LaunchMark';
 import ErrorBoundary from './ErrorBoundary';
 
 export const unstable_settings = {
@@ -190,126 +189,32 @@ function RootLayoutInner() {
   );
 }
 
+/**
+ * Launch handoff. The native splash shows the launch mark on #070B17; this
+ * overlay repeats it at the same size and position, then fades away to reveal
+ * the first screen. Students starting onboarding land on the intro, which
+ * begins from the same mark, so the change is invisible.
+ */
 function LaunchOverlay({ onDone }: { onDone: () => void }) {
-  const { theme } = useAppTheme();
-  const { t, isAr } = useT();
-  const backdropOpacity = useRef(new Animated.Value(1)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.88)).current;
-  const translateY = useRef(new Animated.Value(14)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
-      if (enabled && mounted) onDone();
-    }).catch(() => {});
     const animation = Animated.sequence([
-      Animated.parallel([
-        Animated.timing(contentOpacity, {
-          toValue: 1,
-          duration: 320,
-          useNativeDriver: true,
-        }),
-        Animated.spring(scale, {
-          toValue: 1,
-          friction: 7,
-          tension: 58,
-          useNativeDriver: true,
-        }),
-        Animated.timing(translateY, {
-          toValue: 0,
-          duration: 320,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.delay(420),
-      Animated.parallel([
-        Animated.timing(backdropOpacity, {
-          toValue: 0,
-          duration: 360,
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentOpacity, {
-          toValue: 0,
-          duration: 280,
-          useNativeDriver: true,
-        }),
-        Animated.timing(scale, {
-          toValue: 1.06,
-          duration: 320,
-          useNativeDriver: true,
-        }),
-        Animated.timing(translateY, {
-          toValue: -10,
-          duration: 320,
-          useNativeDriver: true,
-        }),
-      ]),
+      Animated.delay(160),
+      Animated.timing(opacity, { toValue: 0, duration: 340, useNativeDriver: true }),
     ]);
-
     animation.start(({ finished }) => {
-      if (finished) {
-        onDone();
-      }
+      if (finished) onDone();
     });
-
-    return () => {
-      mounted = false;
-      animation.stop();
-    };
-  }, [backdropOpacity, contentOpacity, onDone, scale, translateY]);
+    return () => animation.stop();
+  }, [onDone, opacity]);
 
   return (
     <Animated.View
       testID="app-launch-overlay"
       pointerEvents="none"
-      style={[
-        styles.launchOverlay,
-        {
-          backgroundColor: theme.bg,
-          opacity: backdropOpacity,
-        },
-      ]}>
-      <Animated.View
-        style={[
-          styles.launchLogoShell,
-          {
-            backgroundColor: withAlpha(theme.surface, theme.id === 'light' ? 0.94 : 0.86),
-            borderColor: withAlpha(theme.accent, 0.18),
-            opacity: contentOpacity,
-            transform: [{ translateY }, { scale }],
-          },
-        ]}>
-        <LinearGradient
-          colors={[withAlpha(theme.primary, 0.18), withAlpha(theme.accent, 0.08), 'transparent']}
-          style={StyleSheet.absoluteFillObject}
-        />
-        <SnapMathLogo size={92} showLabel={false} />
-      </Animated.View>
-      <Animated.Text
-        style={[
-          styles.launchTitle,
-          {
-            color: theme.text,
-        fontFamily: isAr ? 'Cairo_700Bold' : 'CormorantGaramond_600SemiBold',
-            opacity: contentOpacity,
-            transform: [{ translateY }],
-          },
-        ]}>
-        {t('appName')}
-      </Animated.Text>
-      <Animated.Text
-        style={[
-          styles.launchSubtitle,
-          {
-            color: withAlpha(theme.text, 0.72),
-        fontFamily: 'IBMPlexSansArabic_400Regular',
-            opacity: contentOpacity,
-            transform: [{ translateY }],
-          },
-        ]}>
-        {t('launchTagline')}
-      </Animated.Text>
+      style={[styles.launchOverlay, { backgroundColor: LAUNCH_BACKGROUND, opacity }]}>
+      <LaunchMark />
     </Animated.View>
   );
 }
@@ -325,6 +230,12 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
     SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
+  // The native window behind every screen matches the theme, so transitions and
+  // keyboard/modal animations never flash white.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {});
+  }, [theme.bg]);
+
   useEffect(() => {
     if (!ready || !showLaunchOverlay) return;
     // Animation completion can be interrupted; it must never strand the app
@@ -335,9 +246,8 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   if (!ready) {
     return (
-      <View testID="app-font-loading" style={[styles.fontLoading, { backgroundColor: theme.bg }]}>
-        <SnapMathLogo size={88} showLabel={false} />
-        <ActivityIndicator color={theme.accent} />
+      <View testID="app-font-loading" style={[styles.fontLoading, { backgroundColor: LAUNCH_BACKGROUND }]}>
+        <LaunchMark />
       </View>
     );
   }
@@ -394,32 +304,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 20,
   },
   launchOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
     zIndex: 20,
-  },
-  launchLogoShell: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    borderWidth: 1,
-  },
-  launchTitle: {
-    fontSize: 22,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    letterSpacing: 0.4,
-  },
-  launchSubtitle: {
-    fontSize: 13,
-    fontFamily: 'IBMPlexSansArabic_400Regular',
-    letterSpacing: 0.2,
   },
 });
