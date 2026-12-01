@@ -1,11 +1,11 @@
 import { auth } from '../../firebaseConfig';
-import { requestManagedAiChat, requestManagedVisionSolve } from '../ai/managedAi';
+import { requestManagedAiChat, requestManagedVisionSolve, wasLastManagedAiPremiumRequired } from '../ai/managedAi';
 import { parseWorkFeedback, validateStudentWork } from './workFeedbackSchema';
 export type { WorkFeedback, WorkStepFeedback } from './workFeedbackSchema';
 export { MAX_STUDENT_STEPS } from './workFeedbackSchema';
 
 export class WorkFeedbackError extends Error {
-  constructor(public code: 'sign-in' | 'invalid-input' | 'unavailable' | 'uncertain-response') {
+  constructor(public code: 'sign-in' | 'premium-required' | 'invalid-input' | 'unavailable' | 'uncertain-response') {
     super(code);
     this.name = 'WorkFeedbackError';
   }
@@ -28,7 +28,7 @@ Reasons must explain the actual issue, not generic encouragement. Keep each reas
 Write the reasons, hint and summary in ${isAr ? 'Arabic' : 'English'}; preserve mathematical notation.`,
     messages: [{ role: 'user', content: JSON.stringify({ question: questionText.trim(), studentLines: lines.map((text, i) => ({ index: i + 1, text: text.trim() })) }) }],
   });
-  if (!reply) throw new WorkFeedbackError('unavailable');
+  if (!reply) throw new WorkFeedbackError(wasLastManagedAiPremiumRequired() ? 'premium-required' : 'unavailable');
   try { return parseWorkFeedback(reply, lines.length); } catch { throw new WorkFeedbackError('uncertain-response'); }
 }
 
@@ -46,7 +46,7 @@ Return JSON with this exact existing transport schema:
 {"question":"literal printed or handwritten problem statement","questionAr":"same original statement","steps":[{"label":"1","body":"literal first student-written step"}],"stepsAr":[{"label":"1","body":"same original step"}]}.
 Preserve original language, numbers, mathematical symbols, mistakes and line order. steps and stepsAr must contain the SAME original student lines, not an explanation or generated solution. Mark illegible characters as [unclear]. If no student working is visible, return empty steps arrays. At most 12 lines. The student will EDIT AND CONFIRM this transcription before any grading.`,
   });
-  if (!result) throw new WorkFeedbackError('unavailable');
+  if (!result) throw new WorkFeedbackError(wasLastManagedAiPremiumRequired() ? 'premium-required' : 'unavailable');
   const source = result.steps.length ? result.steps : result.stepsAr;
   if (!source.length || source.length > 12 || source.some(step => !step.body.trim())) throw new WorkFeedbackError('uncertain-response');
   return {

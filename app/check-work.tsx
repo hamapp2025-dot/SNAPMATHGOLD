@@ -31,7 +31,7 @@ export default function CheckWorkScreen() {
   const [lines, setLines] = useState<string[]>(['']);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState<'grading' | 'photo' | null>(null);
-  const [error, setError] = useState<'grade' | 'photo' | 'permission' | 'sign-in' | 'invalid-input' | 'uncertain-response' | null>(null);
+  const [error, setError] = useState<'grade' | 'photo' | 'permission' | 'sign-in' | 'premium-required' | 'invalid-input' | 'uncertain-response' | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [ocrLines, setOcrLines] = useState<OcrLine[] | null>(null);
   const [ocrConfirmed, setOcrConfirmed] = useState(false);
@@ -80,7 +80,7 @@ export default function CheckWorkScreen() {
       setFeedback(result);
     } catch (failure) {
       const code = (failure as { code?: string })?.code;
-      setError(code === 'sign-in' || code === 'invalid-input' || code === 'uncertain-response' ? code : 'grade');
+      setError(code === 'sign-in' || code === 'premium-required' || code === 'invalid-input' || code === 'uncertain-response' ? code : 'grade');
     } finally {
       setBusy(null);
     }
@@ -124,7 +124,8 @@ export default function CheckWorkScreen() {
       setBusy(null);
     } catch (failure) {
       setBusy(null);
-      setError((failure as { code?: string })?.code === 'sign-in' ? 'sign-in' : 'photo');
+      const code = (failure as { code?: string })?.code;
+      setError(code === 'sign-in' || code === 'premium-required' ? code : 'photo');
     }
   };
 
@@ -225,6 +226,8 @@ export default function CheckWorkScreen() {
         <LearningNotice tone="danger">
           {error === 'sign-in'
             ? (isAr ? 'سجّل الدخول للتحقق من خطواتك.' : 'Sign in to check your working.')
+            : error === 'premium-required'
+              ? (isAr ? 'تصحيح الحل جزء من اشتراك Premium، ولم نجد اشتراكاً فعّالاً لهذا الحساب. استعد مشترياتك أو اشترك ثم حاول مرة أخرى.' : 'Checking work is part of Premium, and we could not find an active subscription for this account. Restore purchases or subscribe, then try again.')
             : error === 'invalid-input'
               ? (isAr ? 'اكتب السؤال وما يصل إلى 12 خطوة واضحة، وصحّح أي نص غير مقروء.' : 'Enter the question and up to 12 clear steps; correct any unreadable text.')
               : error === 'uncertain-response'

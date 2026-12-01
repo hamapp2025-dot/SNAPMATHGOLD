@@ -19,7 +19,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppTheme } from '../../src/theme/ThemeContext';
 import { useT } from '../../src/config/LanguageContext';
 import { useScoreHistory, type ScoreEntry } from '../../src/hooks/useScoreHistory';
-import { hasManagedAiBackend, requestManagedAiChat } from '../../src/ai/managedAi';
+import { hasManagedAiBackend, requestManagedAiChat, wasLastManagedAiPremiumRequired } from '../../src/ai/managedAi';
 import { useSubscription } from '../../src/subscriptions/SubscriptionContext';
 import { canAccessFeature } from '../../src/subscriptions/subscriptionAccess';
 import { withAlpha } from '../../src/theme/colorUtils';
@@ -119,6 +119,12 @@ async function getAIResponse(
     });
     if (managedReply) {
       return managedReply;
+    }
+
+    if (wasLastManagedAiPremiumRequired()) {
+      return isAr
+        ? 'المدرب الذكي جزء من اشتراك Premium، ولم نجد اشتراكاً فعّالاً لهذا الحساب. افتح الاشتراك أو استعد مشترياتك ثم حاول مرة أخرى.'
+        : 'The AI tutor is part of Premium, and we could not find an active subscription for this account. Open Premium or restore purchases, then try again.';
     }
 
     return isAr

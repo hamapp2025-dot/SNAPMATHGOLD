@@ -24,8 +24,9 @@ no additional source handoff is needed.
    enabling Android purchases.
 5. **Render dashboard:** the existing AI proxy at
    `snapmath-ai-proxy.onrender.com` still needs a server-side RevenueCat
-   entitlement check. Configure a RevenueCat secret API key as a Render secret
-   before that check is implemented and deployed; do not place it in app config.
+   entitlement check. The check is now in the code (off until configured): add
+   `REVENUECAT_SECRET_API_KEY` as a Render secret and redeploy the proxy; do not
+   place it in app config. Then confirm `/health` shows `premiumRequired: true`.
 6. **Native test devices:** verify email, Google, and Apple sign-in; MathScan
    camera use; purchases and restore; expiration/refund; logout/account
    switching; and paid AI access. Do not treat browser preview or Test Store as

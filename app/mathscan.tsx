@@ -30,7 +30,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
-import { hasManagedAiBackend, requestManagedVisionSolve } from '../src/ai/managedAi';
+import { hasManagedAiBackend, requestManagedVisionSolve, wasLastManagedAiPremiumRequired } from '../src/ai/managedAi';
 import { useXP, XP_CORRECT_ANSWER } from '../src/hooks/useXP';
 import { useSubscription } from '../src/subscriptions/SubscriptionContext';
 import { canAccessFeature } from '../src/subscriptions/subscriptionAccess';
@@ -542,6 +542,17 @@ function MathScanContent() {
         }
       }
     } catch (_) {}
+
+    if (MANAGED_AI_ENABLED && wasLastManagedAiPremiumRequired()) {
+      Alert.alert(
+        isAr ? 'يتطلب اشتراك Premium' : 'Premium required',
+        isAr
+          ? 'MathScan جزء من اشتراك Premium، ولم نجد اشتراكاً فعّالاً لهذا الحساب. افتح الاشتراك أو استعد مشترياتك ثم حاول مرة أخرى.'
+          : 'MathScan is part of Premium, and we could not find an active subscription for this account. Open Premium or restore purchases, then try again.',
+      );
+      setPhase('camera');
+      return;
+    }
 
     if (MANAGED_AI_ENABLED) {
       Alert.alert(

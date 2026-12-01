@@ -12,6 +12,15 @@ const RATE_LIMIT_MAX_REQUESTS = readNumberEnv('AI_RATE_LIMIT_MAX_REQUESTS', 12);
 const MAX_MESSAGES = readNumberEnv('AI_MAX_MESSAGES', 20);
 const MAX_IMAGE_BASE64_LENGTH = readNumberEnv('AI_MAX_IMAGE_BASE64_LENGTH', 6_000_000);
 const ALLOW_ANONYMOUS_AI = readBooleanEnv('ALLOW_ANONYMOUS_AI', false);
+// Premium check: RevenueCat secret key (server-only, never in the app).
+const REVENUECAT_SECRET_API_KEY = readString(process.env.REVENUECAT_SECRET_API_KEY);
+const REVENUECAT_ENTITLEMENT_ID = readString(process.env.REVENUECAT_ENTITLEMENT_ID, 'premium');
+// Defaults to on whenever the secret is configured. Setting it to true without
+// the secret makes paid AI fail closed with entitlement_check_unavailable.
+const REQUIRE_PREMIUM_AI = readBooleanEnv('REQUIRE_PREMIUM_AI', !!REVENUECAT_SECRET_API_KEY);
+const PREMIUM_CACHE_ACTIVE_MS = readNumberEnv('PREMIUM_CACHE_ACTIVE_MS', 5 * 60_000);
+const PREMIUM_CACHE_INACTIVE_MS = readNumberEnv('PREMIUM_CACHE_INACTIVE_MS', 30_000);
+const premiumCache = new Map();
 
 const rateLimitBuckets = new Map();
 const app = express();
@@ -175,6 +184,74 @@ function applyRateLimit(req, res, next) {
   return next();
 }
 
+function isEntitlementActive(entitlement, nowMs) {
+  if (!entitlement || typeof entitlement !== 'object') return false;
+  // null expires_date means a non-expiring (lifetime) entitlement.
+  if (entitlement.expires_date == null) return true;
+  const expiresMs = Date.parse(entitlement.expires_date);
+  const graceMs = entitlement.grace_period_expires_date
+    ? Date.parse(entitlement.grace_period_expires_date)
+    : NaN;
+  const effective = Math.max(
+    Number.isFinite(expiresMs) ? expiresMs : 0,
+    Number.isFinite(graceMs) ? graceMs : 0,
+  );
+  return effective > nowMs;
+}
+
+async function fetchPremiumStatus(uid) {
+  const response = await fetch(
+    `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(uid)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${REVENUECAT_SECRET_API_KEY}`,
+        Accept: 'application/json',
+      },
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`revenuecat_status_${response.status}`);
+  }
+  const data = await response.json();
+  const entitlement = data?.subscriber?.entitlements?.[REVENUECAT_ENTITLEMENT_ID];
+  return isEntitlementActive(entitlement, Date.now());
+}
+
+async function requirePremium(req, res, next) {
+  if (!REQUIRE_PREMIUM_AI) return next();
+
+  const uid = req.aiUser?.uid;
+  if (!uid || uid.startsWith('anon:')) {
+    return res.status(401).json({ error: 'missing_auth_token' });
+  }
+  if (!REVENUECAT_SECRET_API_KEY) {
+    return res.status(503).json({ error: 'entitlement_check_unavailable' });
+  }
+
+  const now = Date.now();
+  const cached = premiumCache.get(uid);
+  let active;
+  if (cached && cached.expiresAt > now) {
+    active = cached.active;
+  } else {
+    try {
+      active = await fetchPremiumStatus(uid);
+    } catch (error) {
+      console.error('[ai-proxy] Premium check failed:', error.message || error);
+      return res.status(503).json({ error: 'entitlement_check_unavailable' });
+    }
+    premiumCache.set(uid, {
+      active,
+      expiresAt: now + (active ? PREMIUM_CACHE_ACTIVE_MS : PREMIUM_CACHE_INACTIVE_MS),
+    });
+  }
+
+  if (!active) {
+    return res.status(402).json({ error: 'premium_required' });
+  }
+  return next();
+}
+
 function sanitizeMessages(raw) {
   if (!Array.isArray(raw)) return [];
 
@@ -332,13 +409,15 @@ app.get('/health', (_req, res) => {
     service: 'snapmath-ai-proxy',
     hasOpenAiKey: !!OPENAI_API_KEY,
     allowAnonymousAi: ALLOW_ANONYMOUS_AI,
+    premiumRequired: REQUIRE_PREMIUM_AI,
+    premiumCheckConfigured: !!REVENUECAT_SECRET_API_KEY,
     firebaseAuthReady: ALLOW_ANONYMOUS_AI || ensureFirebaseApp(),
     chatModel: OPENAI_CHAT_MODEL,
     visionModel: OPENAI_VISION_MODEL,
   });
 });
 
-app.post('/ai/chat', authenticateRequest, applyRateLimit, async (req, res) => {
+app.post('/ai/chat', authenticateRequest, applyRateLimit, requirePremium, async (req, res) => {
   const messages = buildChatMessages(req.body);
   if (!messages.some((message) => message.role === 'user')) {
     return res.status(400).json({ error: 'missing_user_message' });
@@ -364,7 +443,7 @@ app.post('/ai/chat', authenticateRequest, applyRateLimit, async (req, res) => {
   return res.json({ reply });
 });
 
-app.post('/ai/vision', authenticateRequest, applyRateLimit, async (req, res) => {
+app.post('/ai/vision', authenticateRequest, applyRateLimit, requirePremium, async (req, res) => {
   const imageBase64 = readString(req.body?.imageBase64).replace(
     /^data:image\/[a-zA-Z0-9.+-]+;base64,/,
     '',
@@ -433,8 +512,15 @@ app.use((error, _req, res, _next) => {
   return res.status(500).json({ error: 'internal_server_error' });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`[ai-proxy] Listening on 0.0.0.0:${PORT}`);
-});
+if (!REQUIRE_PREMIUM_AI && require.main === module) {
+  console.warn('[ai-proxy] Premium check is OFF: set REVENUECAT_SECRET_API_KEY to require Premium for AI.');
+}
+
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`[ai-proxy] Listening on 0.0.0.0:${PORT}`);
+  });
+}
 
 module.exports = app;
+module.exports.premiumInternals = { isEntitlementActive, requirePremium, premiumCache };

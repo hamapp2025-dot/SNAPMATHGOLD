@@ -39,6 +39,21 @@ or all three:
 
 `ALLOW_ANONYMOUS_AI=true` is only for temporary testing. Keep it `false` in production.
 
+## Premium check
+
+`/ai/chat` and `/ai/vision` require an active RevenueCat `premium` entitlement
+for the signed-in Firebase user once this is set as a Render secret:
+
+- `REVENUECAT_SECRET_API_KEY` — RevenueCat **secret** API key (server only, never in the app)
+- `REVENUECAT_ENTITLEMENT_ID=premium` (optional)
+- `REQUIRE_PREMIUM_AI` (optional) — defaults to `true` when the secret is set
+
+Without the secret the check is off and a warning is logged at startup. Refusals:
+`402 premium_required` (no active entitlement) and `503 entitlement_check_unavailable`
+(RevenueCat unreachable; fails closed). Results are cached per user for 5 minutes
+(active) or 30 seconds (inactive). `/health` reports `premiumRequired`.
+Tests: `node --test services/ai-proxy/test`.
+
 ## Local run
 
 ```bash

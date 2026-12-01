@@ -22,6 +22,14 @@ const MANAGED_AI_TIMEOUT_MS = 18000;
 const MANAGED_AI_MAX_ATTEMPTS = 2;
 const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
 
+// Set when the AI proxy refuses a request because the account has no active
+// Premium entitlement (HTTP 402), so screens can say why instead of "unreachable".
+let lastPremiumRequired = false;
+
+export function wasLastManagedAiPremiumRequired(): boolean {
+  return lastPremiumRequired;
+}
+
 function buildManagedAiUrl(path: string): string | null {
   const baseUrl = runtimeConfig.managedAiEnabled ? runtimeConfig.managedAiBaseUrl : null;
   if (!baseUrl) return null;
@@ -53,6 +61,7 @@ function wait(ms: number) {
 }
 
 async function postManagedAiJson(url: string, body: Record<string, unknown>) {
+  lastPremiumRequired = false;
   for (let attempt = 1; attempt <= MANAGED_AI_MAX_ATTEMPTS; attempt += 1) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = controller
@@ -69,6 +78,11 @@ async function postManagedAiJson(url: string, body: Record<string, unknown>) {
 
       if (response.ok) {
         return await response.json();
+      }
+
+      if (response.status === 402) {
+        lastPremiumRequired = true;
+        return null;
       }
 
       if (attempt >= MANAGED_AI_MAX_ATTEMPTS || !RETRYABLE_STATUS_CODES.has(response.status)) {
