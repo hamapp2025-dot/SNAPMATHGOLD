@@ -4,7 +4,8 @@ import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Audio, AVPlaybackStatus, ResizeMode, Video } from 'expo-av';
+import { useEventListener } from 'expo';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -69,8 +70,12 @@ export default function IntroScreen() {
   const orbitAnim = useRef(new Animated.Value(0)).current;
   const shimmerAnim = useRef(new Animated.Value(-1)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
-  const introVideoRef = useRef<Video | null>(null);
   const [muted, setMuted] = useState(true);
+  const introPlayer = useVideoPlayer(INTRO_VIDEO_SOURCE ?? null, (player) => {
+    player.loop = false;
+    player.muted = true;
+    player.timeUpdateEventInterval = 0.25;
+  });
 
   const didNavigateRef = useRef(false);
   const minReachedRef = useRef(false);
@@ -78,16 +83,8 @@ export default function IntroScreen() {
   const [canSkip, setCanSkip] = useState(false);
 
   useEffect(() => {
-    if (!INTRO_VIDEO_SOURCE) return;
-
-    Audio.setAudioModeAsync({
-      allowsRecordingIOS: false,
-      playsInSilentModeIOS: true,
-      staysActiveInBackground: false,
-      shouldDuckAndroid: true,
-      playThroughEarpieceAndroid: false,
-    }).catch(() => {});
-  }, []);
+    introPlayer.muted = muted;
+  }, [introPlayer, muted]);
 
   const advance = useCallback(async () => {
     if (didNavigateRef.current) return;
@@ -227,38 +224,36 @@ export default function IntroScreen() {
     titleAnim,
   ]);
 
-  const onVideoLoad = useCallback(async () => {
-    if (!introVideoRef.current) return;
-    videoFinishedRef.current = false;
-    progressAnim.setValue(0);
-    try {
-      await introVideoRef.current.setPositionAsync(0);
-      await introVideoRef.current.playAsync();
-    } catch {
-      // Let the video continue with its default playback state if resetting fails.
-    }
-  }, [progressAnim]);
+  const finishIntroVideo = useCallback(() => {
+    videoFinishedRef.current = true;
+    progressAnim.setValue(1);
+    if (minReachedRef.current) advance();
+  }, [advance, progressAnim]);
 
-  const onVideoStatusUpdate = useCallback((status: AVPlaybackStatus) => {
-    if (!status.isLoaded) {
-      const loadError = (status as { error?: string }).error;
-      if (loadError) {
-        videoFinishedRef.current = true;
-        if (minReachedRef.current) advance();
-      }
+  const startedIntroRef = useRef(false);
+  useEventListener(introPlayer, 'statusChange', ({ status }) => {
+    if (!INTRO_VIDEO_SOURCE) return;
+    if (status === 'error') {
+      finishIntroVideo();
       return;
     }
-    if (status.durationMillis && status.positionMillis != null) {
-      progressAnim.setValue(Math.min(status.positionMillis / status.durationMillis, 1));
+    if (status === 'readyToPlay' && !startedIntroRef.current) {
+      startedIntroRef.current = true;
+      videoFinishedRef.current = false;
+      progressAnim.setValue(0);
+      introPlayer.currentTime = 0;
+      introPlayer.play();
     }
-    if (status.didJustFinish) {
-      videoFinishedRef.current = true;
-      progressAnim.setValue(1);
-      if (minReachedRef.current) {
-        advance();
-      }
-    }
-  }, [advance, progressAnim]);
+  });
+
+  useEventListener(introPlayer, 'timeUpdate', ({ currentTime }) => {
+    const duration = introPlayer.duration;
+    if (duration > 0) progressAnim.setValue(Math.min(currentTime / duration, 1));
+  });
+
+  useEventListener(introPlayer, 'playToEnd', () => {
+    finishIntroVideo();
+  });
 
   const hasIntroVideo = !!INTRO_VIDEO_SOURCE;
   const appName = 'SnapMath Academy';
@@ -342,21 +337,11 @@ export default function IntroScreen() {
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
       {INTRO_VIDEO_SOURCE ? (
-        <Video
-          ref={introVideoRef}
-          source={INTRO_VIDEO_SOURCE}
+        <VideoView
+          player={introPlayer}
           style={StyleSheet.absoluteFillObject}
-          resizeMode={ResizeMode.COVER}
-          shouldPlay
-          isLooping={false}
-          isMuted={muted}
-          progressUpdateIntervalMillis={250}
-          onLoad={onVideoLoad}
-          onPlaybackStatusUpdate={onVideoStatusUpdate}
-          onError={() => {
-            videoFinishedRef.current = true;
-            if (minReachedRef.current) advance();
-          }}
+          contentFit="cover"
+          nativeControls={false}
         />
       ) : (
         <>

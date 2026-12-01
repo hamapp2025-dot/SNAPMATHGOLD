@@ -11,7 +11,7 @@ import LanguageToggle from '../components/LanguageToggle';
 import { useT } from '../config/LanguageContext';
 import { BG, SURFACE as CARD, SURFACE_BORDER as BORDER, GOLD, GOLD_LIGHT as GOLD_L, GOLD_MUTED as GOLD_D, TEXT_PRIMARY as WHITE, TEXT_SECONDARY as MUTED, GOLD_BTN_TEXT, FONTS } from '../config/theme';
 
-// Lazy load VideoPlayer so expo-av crash in Expo Go doesn't break the app
+// Lazy load VideoPlayer so a native module crash in Expo Go does not break the app
 let VideoPlayerComponent = null;
 try {
   VideoPlayerComponent = require('../components/VideoPlayer').default;

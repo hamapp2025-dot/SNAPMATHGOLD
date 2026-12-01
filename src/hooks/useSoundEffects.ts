@@ -21,29 +21,28 @@ const TONE_PRESETS: Record<SoundEffectName, TonePreset> = {
   complete: { frequencies: [523, 659, 784], durationMs: 260, volume: 0.3 },
 };
 
-const loadedSounds: Partial<Record<SoundEffectName, any>> = {};
+const loadedSounds: Partial<Record<SoundEffectName, import('expo-audio').AudioPlayer>> = {};
 const loadedUris: Partial<Record<SoundEffectName, string>> = {};
 let preloadPromise: Promise<void> | null = null;
 let audioModeReady = false;
-let expoAvCache: any | null | undefined;
+let expoAudioCache: typeof import('expo-audio') | null | undefined;
 
-function getExpoAV() {
-  const hasNativeAv = Boolean(requireOptionalNativeModule('ExponentAV'));
+function getExpoAudio() {
+  if (expoAudioCache !== undefined) return expoAudioCache;
   const isExpoGo =
     Constants.appOwnership === 'expo' ||
     Constants.executionEnvironment === 'storeClient';
-  if (isExpoGo || !hasNativeAv) {
-    // Expo Go may not ship with the native ExponentAV module.
+  if (Platform.OS !== 'web' && (isExpoGo || !requireOptionalNativeModule('ExpoAudio'))) {
+    // Builds without the native audio module keep sound effects optional.
+    expoAudioCache = null;
     return null;
   }
-  if (expoAvCache !== undefined) return expoAvCache;
   try {
-    // Expo Go may not include ExponentAV; keep audio optional.
-    expoAvCache = require('expo-av');
+    expoAudioCache = require('expo-audio') as typeof import('expo-audio');
   } catch {
-    expoAvCache = null;
+    expoAudioCache = null;
   }
-  return expoAvCache;
+  return expoAudioCache;
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -133,16 +132,13 @@ function createToneBase64(preset: TonePreset) {
 
 async function ensureAudioMode() {
   if (audioModeReady) return;
-  const av = getExpoAV();
-  if (!av?.Audio) return;
-  await av.Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    staysActiveInBackground: false,
-    shouldDuckAndroid: true,
-    playThroughEarpieceAndroid: false,
-    interruptionModeIOS: av.InterruptionModeIOS?.MixWithOthers,
-    interruptionModeAndroid: av.InterruptionModeAndroid?.DuckOthers,
+  const audio = getExpoAudio();
+  if (!audio) return;
+  await audio.setAudioModeAsync({
+    playsInSilentMode: true,
+    shouldPlayInBackground: false,
+    interruptionMode: 'mixWithOthers',
+    allowsRecording: false,
   });
   audioModeReady = true;
 }
@@ -179,18 +175,16 @@ async function preloadSoundEffects() {
   if (preloadPromise) return preloadPromise;
 
   preloadPromise = (async () => {
-    const av = getExpoAV();
-    if (!av?.Audio) return;
+    const audio = getExpoAudio();
+    if (!audio) return;
     await ensureAudioMode();
 
     for (const name of Object.keys(TONE_PRESETS) as SoundEffectName[]) {
       if (loadedSounds[name]) continue;
       const uri = await getSoundUri(name);
-      const { sound } = await av.Audio.Sound.createAsync(
-        { uri },
-        { shouldPlay: false, volume: TONE_PRESETS[name].volume },
-      );
-      loadedSounds[name] = sound;
+      const player = audio.createAudioPlayer({ uri });
+      player.volume = TONE_PRESETS[name].volume;
+      loadedSounds[name] = player;
     }
   })().catch((error) => {
     preloadPromise = null;
@@ -203,9 +197,10 @@ async function preloadSoundEffects() {
 async function playEffect(name: SoundEffectName) {
   try {
     await preloadSoundEffects();
-    const sound = loadedSounds[name];
-    if (!sound) return;
-    await sound.replayAsync();
+    const player = loadedSounds[name];
+    if (!player) return;
+    await player.seekTo(0);
+    player.play();
   } catch {
     // Sound should never block the user flow.
   }

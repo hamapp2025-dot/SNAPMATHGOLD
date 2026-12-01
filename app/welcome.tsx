@@ -11,7 +11,7 @@ import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Audio, ResizeMode, Video } from 'expo-av';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -342,17 +342,15 @@ export default function WelcomeScreen() {
     [theme.accent, theme.primary],
   );
 
-  useEffect(() => {
-    if (!showWelcomeVideo) return;
+  const welcomePlayer = useVideoPlayer(showWelcomeVideo ? WELCOME_VIDEO_SOURCE : null, (player) => {
+    player.loop = false;
+    player.muted = true;
+    player.play();
+  });
 
-    Audio.setAudioModeAsync({
-      allowsRecordingIOS: false,
-      playsInSilentModeIOS: true,
-      staysActiveInBackground: false,
-      shouldDuckAndroid: true,
-      playThroughEarpieceAndroid: false,
-    }).catch(() => {});
-  }, [showWelcomeVideo]);
+  useEffect(() => {
+    welcomePlayer.muted = welcomeMuted;
+  }, [welcomePlayer, welcomeMuted]);
 
   const markWelcomeSeen = async () => {
     try {
@@ -379,13 +377,11 @@ export default function WelcomeScreen() {
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
       {showWelcomeVideo ? (
-        <Video
-          source={WELCOME_VIDEO_SOURCE}
+        <VideoView
+          player={welcomePlayer}
           style={StyleSheet.absoluteFillObject}
-          resizeMode={ResizeMode.COVER}
-          isLooping={false}
-          isMuted={welcomeMuted}
-          shouldPlay
+          contentFit="cover"
+          nativeControls={false}
         />
       ) : welcomeHeroImageSource ? (
         <Image source={welcomeHeroImageSource} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
