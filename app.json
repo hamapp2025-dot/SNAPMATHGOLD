@@ -51,8 +51,7 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "icon": "./assets/icon.png",
-      "usesAppleSignIn": true
+      "icon": "./assets/icon.png"
     },
     "android": {
       "package": "com.hamzaacademy.app",
@@ -117,7 +116,7 @@
       "eas": {
         "projectId": "9f363367-d8bf-4a8a-a825-1a31ff2603dc"
       },
-      "appleSignInEnabled": true
+      "appleSignInEnabled": false
     },
     "owner": "hamzeh-dev",
     "runtimeVersion": "1.0.0",
