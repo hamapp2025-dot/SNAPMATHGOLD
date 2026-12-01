@@ -14,7 +14,7 @@ import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components
 import { TurnlyButton } from '../../src/components/TurnlyUI';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppTheme } from '../../src/theme/ThemeContext';
 import { useT } from '../../src/config/LanguageContext';
@@ -502,6 +502,7 @@ export default function AIChatScreen() {
 
 function AIChatContent() {
   const router = useRouter();
+  const routeParams = useLocalSearchParams<{ prompt?: string | string[] }>();
   const { theme } = useAppTheme();
   const { isAr } = useT() as any;
   const ui = useMemo(() => getThemeSemantics(theme), [theme]);
@@ -522,6 +523,7 @@ function AIChatContent() {
     { id: '0', text: defaultGreeting, from: 'ai' },
   ]);
   const [inputText, setInputText] = useState('');
+  const appliedRoutePrompt = useRef<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [aiSourceMode, setAiSourceMode] = useState<AiSourceMode>(MANAGED_AI_ENABLED ? 'managed' : 'guided');
   const chatScrollRef = useRef<ScrollView>(null);
@@ -574,6 +576,17 @@ function AIChatContent() {
     setMessages([{ id: `intro-${Date.now()}`, text: introText ?? defaultGreeting, from: 'ai' }]);
     requestAnimationFrame(() => chatScrollRef.current?.scrollToEnd({ animated: false }));
   }, [defaultGreeting]);
+
+  useEffect(() => {
+    const prompt = Array.isArray(routeParams.prompt) ? routeParams.prompt[0] : routeParams.prompt;
+    if (!prompt || appliedRoutePrompt.current === prompt) return;
+    appliedRoutePrompt.current = prompt;
+    setActiveChat(isAr ? 'مجموعة تدريب بالذكاء الاصطناعي' : 'AI practice set');
+    setActiveContextLabel(isAr ? 'إنشاء مجموعة تدريب للرياضيات' : 'Create a math practice set');
+    setMessages([{ id: `practice-set-${Date.now()}`, text: defaultGreeting, from: 'ai' }]);
+    setInputText(prompt);
+    setShowHistory(false);
+  }, [defaultGreeting, isAr, routeParams.prompt]);
 
   const handlePathPress = useCallback((path: CoachPath) => {
     openChat(

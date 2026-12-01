@@ -10,6 +10,7 @@ import { LearningCard, LearningHeader, LearningPrimaryAction, LearningScreen } f
 import { CLIP_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
+import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 
 const LEVELS: Record<string, { en: string; ar: string }> = {
   foundation: { en: 'Build the foundations', ar: 'ثبّت الأساسيات' },
@@ -65,6 +66,7 @@ export default function PersonalizedPlanScreen() {
   return (
     <LearningScreen>
       <LearningHeader title={isAr ? 'خطتك الشخصية' : 'Your personalized plan'} onBack={() => router.back()} />
+      <TeacherVideoPanel clipId="planReveal" isAr={isAr} compact />
       <LearningCard style={{ gap: 14, paddingVertical: 24 }}>
         <ViewIcon color={theme.accent} />
         <TurnlyText variant="kicker" style={{ color: theme.accent }}>

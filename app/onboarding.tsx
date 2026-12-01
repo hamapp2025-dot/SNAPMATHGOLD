@@ -17,7 +17,6 @@ import { useT } from '../src/config/LanguageContext';
 import type { AppTheme } from '../src/theme/themes';
 import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
-import { runtimeConfig } from '../src/config/runtimeConfig';
 import { journeyStageKey } from '../src/learning/journeyFlow';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 
@@ -251,33 +250,65 @@ function Step3({
   );
 }
 
-// ─── Step 4: First unit picker ────────────────────────────────────────────────
+const WEAK_AREAS = [
+  { id: 'polynomials', labelEn: 'Polynomials and factors', labelAr: 'كثيرات الحدود والتحليل', icon: 'git-branch-outline' },
+  { id: 'calculus', labelEn: 'Differentiation and integration', labelAr: 'التفاضل والتكامل', icon: 'trending-up-outline' },
+  { id: 'trigonometry', labelEn: 'Trigonometry', labelAr: 'حساب المثلثات', icon: 'triangle-outline' },
+  { id: 'statistics', labelEn: 'Probability and statistics', labelAr: 'الاحتمالات والإحصاء', icon: 'bar-chart-outline' },
+  { id: 'not-sure', labelEn: 'I’m not sure yet', labelAr: 'لست متأكداً بعد', icon: 'help-circle-outline' },
+] as const;
+
+// ─── Step 4: Weak areas ───────────────────────────────────────────────────────
 function Step4({
+  selected,
+  onSelect,
   isAr,
   theme,
 }: {
+  selected: string | null;
+  onSelect: (id: string) => void;
   isAr: boolean;
   theme: AppTheme;
 }) {
   return (
-    <View style={[s.stepWrap, s.interstitial]}>
+    <View style={s.stepWrap}>
       <View style={[s.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.25) }]}>
         <Ionicons name="chatbubble-ellipses-outline" size={38} color={theme.accent} />
       </View>
       <Text style={[s.stepTitle, { color: theme.text }]}>
-        {isAr ? 'بُنيت سناب ماث لرحلتك في التوجيهي' : 'Made for your Tawjihi journey'}
+        {isAr ? 'أي المواضيع تحتاج فيها إلى دعم؟' : 'Where would you like more support?'}
       </Text>
       <Text style={[s.stepSub, { color: theme.muted }]}>
-        {runtimeConfig.founderMessageAr && isAr ? runtimeConfig.founderMessageAr : runtimeConfig.founderMessageEn}
+        {isAr ? 'اختر الأقرب إليك الآن؛ تقييم المستوى سيحدد خطتك بدقة.' : 'Choose what feels closest. Your placement check will refine the plan.'}
       </Text>
-      <View style={[s.interstitialCard, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && s.goalCardRtl]}>
-        <Ionicons name="school-outline" size={22} color={theme.accent} />
-        <View style={{ flex: 1 }}>
-          <Text style={[s.founderName, { color: theme.text }, isAr && s.textRtl]}>{runtimeConfig.founderName}</Text>
-          <Text style={[s.founderTitle, { color: theme.accent }, isAr && s.textRtl]}>
-            {isAr ? runtimeConfig.founderTitleAr : runtimeConfig.founderTitleEn}
-          </Text>
-        </View>
+      <View style={s.cardList}>
+        {WEAK_AREAS.map((area) => {
+          const active = selected === area.id;
+          return (
+            <TouchableOpacity
+              key={area.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[
+                s.goalCard,
+                isAr && s.goalCardRtl,
+                {
+                  backgroundColor: active ? withAlpha(theme.accent, 0.18) : theme.surface,
+                  borderColor: active ? theme.accent : theme.border,
+                },
+              ]}
+              onPress={() => onSelect(area.id)}
+              activeOpacity={0.85}>
+              <View style={[s.goalIcon, { backgroundColor: active ? theme.accent : theme.surfaceSoft }]}>
+                <Ionicons name={area.icon as any} size={19} color={active ? theme.primaryInk : theme.muted} />
+              </View>
+              <Text style={[s.goalLabel, { flex: 1, color: active ? theme.accent : theme.text }, isAr && s.textRtl]}>
+                {isAr ? area.labelAr : area.labelEn}
+              </Text>
+              {active ? <Ionicons name="checkmark-circle" size={20} color={theme.accent} /> : null}
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
@@ -347,6 +378,7 @@ export default function OnboardingScreen() {
   const [goal, setGoal] = useState<string | null>(null);
   const [startUnit, setStartUnit] = useState<string | null>('u1');
   const [startingLevel, setStartingLevel] = useState<string | null>(null);
+  const [weakArea, setWeakArea] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -362,6 +394,7 @@ export default function OnboardingScreen() {
         '@snapmath_study_goal',
         '@snapmath_start_unit',
         '@snapmath_starting_level',
+        '@snapmath_weak_area',
       ]);
 
       if (!active) return;
@@ -372,6 +405,7 @@ export default function OnboardingScreen() {
       if (saved['@snapmath_study_goal']) setStudyGoal(saved['@snapmath_study_goal']);
       if (saved['@snapmath_start_unit']) setStartUnit(saved['@snapmath_start_unit']);
       if (saved['@snapmath_starting_level']) setStartingLevel(saved['@snapmath_starting_level']);
+      if (saved['@snapmath_weak_area']) setWeakArea(saved['@snapmath_weak_area']);
     })();
 
     return () => {
@@ -381,8 +415,9 @@ export default function OnboardingScreen() {
 
   const canContinue = () => {
     if (step === 1) return !!studyGoal;
-    if (step === 2 || step === 4) return true;
+    if (step === 2) return true;
     if (step === 3) return !!startingLevel;
+    if (step === 4) return !!weakArea;
     if (step === 5) return !!goal;
     return false;
   };
@@ -413,6 +448,7 @@ export default function OnboardingScreen() {
         ['@snapmath_start_unit', startUnit ?? 'u1'],
         ['@snapmath_study_goal', studyGoal ?? 'exam-score'],
         ['@snapmath_starting_level', startingLevel],
+        ['@snapmath_weak_area', weakArea ?? 'not-sure'],
         [journeyStageKey(), 'right-place'],
       ]);
     } catch {
@@ -431,7 +467,7 @@ export default function OnboardingScreen() {
     isAr ? 'الهدف' : 'Your goal',
     isAr ? 'مسارك' : 'Your path',
     isAr ? 'المستوى' : 'Your level',
-    isAr ? 'رسالة المؤسس' : 'A note from the founder',
+    isAr ? 'نقاط الدعم' : 'Support areas',
     isAr ? 'الوقت اليومي' : 'Daily time',
   ];
 
@@ -469,13 +505,13 @@ export default function OnboardingScreen() {
           <Animated.View style={{ transform: [{ translateX: slideAnim }] }}>
             <TeacherVideoPanel
               key={`coach-${step}`}
-              clipId={(['goal', 'motivation', 'level', 'founder', 'dailyTime'] as const)[step - 1]}
+              clipId={(['goal', 'welcome', 'placementIntro', 'weakAreas', 'dailyTime'] as const)[step - 1]}
               isAr={isAr}
             />
             {step === 1 && <Step1 selected={studyGoal} onSelect={setStudyGoal} isAr={isAr} theme={theme} />}
             {step === 2 && <Step2 goal={studyGoal} isAr={isAr} theme={theme} />}
             {step === 3 && <Step3 selected={startingLevel} onSelect={setStartingLevel} isAr={isAr} theme={theme} />}
-            {step === 4 && <Step4 isAr={isAr} theme={theme} />}
+            {step === 4 && <Step4 selected={weakArea} onSelect={setWeakArea} isAr={isAr} theme={theme} />}
             {step === 5 && <Step5 selected={goal ?? ''} onSelect={setGoal} isAr={isAr} theme={theme} />}
           </Animated.View>
         </ScrollView>

@@ -11,6 +11,7 @@ import { useT } from '../src/config/LanguageContext';
 import { withAlpha } from '../src/theme/colorUtils';
 import { ALL_UNITS } from '../src/data/grade12';
 import TeacherAvatar from '../src/media/TeacherAvatar';
+import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
 
 export default function RightPlaceScreen() {
@@ -50,6 +51,7 @@ export default function RightPlaceScreen() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <TeacherVideoPanel clipId="hook" isAr={isAr} compact />
         <View style={styles.top}>
           <TeacherAvatar size={62} />
           <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.accent }]}>

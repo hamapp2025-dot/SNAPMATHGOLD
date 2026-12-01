@@ -7,20 +7,22 @@ import { TurnlyText } from '../components/TurnlyText';
 import { useAppTheme } from '../theme/ThemeContext';
 import { withAlpha } from '../theme/colorUtils';
 import {
-  ONBOARDING_TEACHER_CLIPS,
-  type OnboardingTeacherClipId,
+  TEACHER_CLIPS,
+  type TeacherClipId,
 } from './teacherMediaConfig';
 
 export default function TeacherVideoPanel({
   clipId,
   isAr,
+  compact = false,
 }: {
-  clipId: OnboardingTeacherClipId;
+  clipId: TeacherClipId;
   isAr: boolean;
+  compact?: boolean;
 }) {
   const { theme } = useAppTheme();
   const { height: screenHeight } = useWindowDimensions();
-  const clip = ONBOARDING_TEACHER_CLIPS[clipId];
+  const clip = TEACHER_CLIPS[clipId];
   const [muted, setMuted] = useState(true);
   const [videoFailed, setVideoFailed] = useState(false);
   const player = useVideoPlayer(clip.source, instance => {
@@ -43,7 +45,9 @@ export default function TeacherVideoPanel({
     return () => player.pause();
   }, [player]);
 
-  const panelHeight = Math.min(350, Math.max(235, screenHeight * 0.42));
+  const panelHeight = compact
+    ? Math.min(210, Math.max(145, screenHeight * 0.22))
+    : Math.min(350, Math.max(235, screenHeight * 0.42));
   return (
     <View
       testID={`teacher-video-${clipId}`}
@@ -76,7 +80,7 @@ export default function TeacherVideoPanel({
         <View style={[styles.placeholderBadge, { backgroundColor: withAlpha(theme.bg, 0.76), borderColor: withAlpha(theme.accent, 0.42) }]}>
           <View style={[styles.liveDot, { backgroundColor: theme.success }]} />
           <TurnlyText style={[styles.badgeText, { color: theme.text }]}>
-            {isAr ? 'فيديو تمهيدي' : 'Coach introduction'}
+            {isAr ? clip.labelAr : clip.labelEn}
           </TurnlyText>
         </View>
         <Pressable

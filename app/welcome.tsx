@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -22,6 +22,7 @@ import type { AppTheme } from '../src/theme/themes';
 import { useT } from '../src/config/LanguageContext';
 import { getInitials, runtimeConfig } from '../src/config/runtimeConfig';
 import { founderMedia } from '../src/media/founderMedia';
+import { TEACHER_CLIPS } from '../src/media/teacherMediaConfig';
 import { withAlpha } from '../src/theme/colorUtils';
 
 const { width: SW, height: SH } = Dimensions.get('window');
@@ -271,6 +272,7 @@ export default function WelcomeScreen() {
   const params = useLocalSearchParams<{ next?: string | string[] }>();
   const { theme } = useAppTheme();
   const { t, isAr } = useT();
+  const [welcomeMuted, setWelcomeMuted] = useState(true);
   const nextRoute = normalizeNextRoute(params.next);
   const isFreshAuthFlow = nextRoute === '/auth';
 
@@ -382,7 +384,7 @@ export default function WelcomeScreen() {
           style={StyleSheet.absoluteFillObject}
           resizeMode={ResizeMode.COVER}
           isLooping={false}
-          isMuted={false}
+          isMuted={welcomeMuted}
           shouldPlay
         />
       ) : welcomeHeroImageSource ? (
@@ -426,6 +428,15 @@ export default function WelcomeScreen() {
           ]}>
           <Text style={[s.skipText, { color: theme.text }, isAr && s.skipTextRtl]}>{t('skip')}</Text>
         </TouchableOpacity>
+        {showWelcomeVideo ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={welcomeMuted ? (isAr ? 'تشغيل الصوت' : 'Unmute teacher video') : (isAr ? 'كتم الصوت' : 'Mute teacher video')}
+            onPress={() => setWelcomeMuted(value => !value)}
+            style={[s.welcomeMute, { borderColor: theme.border, backgroundColor: withAlpha(theme.surface, 0.84) }]}>
+            <Ionicons name={welcomeMuted ? 'volume-mute' : 'volume-high'} size={17} color={theme.text} />
+          </TouchableOpacity>
+        ) : null}
 
         <View style={[s.content, hasWelcomeHeroMedia && s.contentWithVideo]}>
           <View style={[s.heroStage, hasWelcomeHeroMedia && s.heroStageVideo]}>
@@ -491,6 +502,14 @@ export default function WelcomeScreen() {
               <Text style={[s.subtitle, { color: theme.muted }, hasWelcomeHeroMedia && s.subtitleVideo, isAr && s.subtitleAr]}>
                 {subtitleText}
               </Text>
+              {showWelcomeVideo ? (
+                <View style={[s.welcomeCaptionBar, { backgroundColor: withAlpha(theme.bg, 0.78), borderColor: withAlpha(theme.accent, 0.24) }, isAr && s.rowReverse]}>
+                  <Ionicons name="chatbubble-ellipses-outline" size={15} color={theme.accent} />
+                  <Text style={[s.welcomeCaptionText, { color: theme.text }, isAr && s.textRight]}>
+                    {isAr ? TEACHER_CLIPS.welcome.captionAr : TEACHER_CLIPS.welcome.captionEn}
+                  </Text>
+                </View>
+              ) : null}
 
               <View style={[s.ctaWrap, hasWelcomeHeroMedia && s.ctaWrapVideo]}>
                 <TouchableOpacity
@@ -601,6 +620,37 @@ const s = StyleSheet.create({
   skipTextRtl: {
     writingDirection: 'rtl',
   },
+  welcomeMute: {
+    position: 'absolute',
+    top: 6,
+    left: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  welcomeCaptionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  welcomeCaptionText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: 'IBMPlexSansArabic_500Medium',
+    textAlign: 'left',
+  },
+  textRight: { textAlign: 'right' },
   content: {
     flex: 1,
     paddingTop: 4,

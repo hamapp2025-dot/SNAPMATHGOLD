@@ -21,15 +21,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="practice"
-        options={{
-          title: t('tabPractice'),
-        }}
-      />
-      <Tabs.Screen
         name="ai-chat"
         options={{
           title: t('tabCoach'),
+        }}
+      />
+      <Tabs.Screen
+        name="practice"
+        options={{
+          title: t('tabPractice'),
         }}
       />
       <Tabs.Screen
@@ -37,6 +37,7 @@ export default function TabsLayout() {
         options={{
           title: isAr ? 'التقدم' : 'Progress',
           tabBarAccessibilityLabel: isAr ? 'فتح التقدم' : 'Open progress',
+          href: null,
         }}
       />
       <Tabs.Screen

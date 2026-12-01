@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
@@ -82,6 +82,7 @@ export default function LessonSummaryScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
   const { isAr } = useT() as any;
+  const [summaryTab, setSummaryTab] = useState<'key-points' | 'details'>('key-points');
   const params = useLocalSearchParams<{
     lessonId?: string;
     lessonTitle?: string;
@@ -177,22 +178,73 @@ export default function LessonSummaryScreen() {
         <Ionicons name="checkmark-circle" size={22} color="#2ED573" />
       </LinearGradient>
 
-      {/* Key takeaways — real data */}
-      <Text style={[s.section, isAr && s.textRtl, { color: theme.text }]}>
-        {isAr ? 'النقاط الرئيسية' : 'Key Takeaways'}
-      </Text>
-      <View style={[s.summaryCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        {bullets.map((b, i) => (
-          <View key={i} style={[s.bulletRow, isAr && { flexDirection: 'row-reverse' }, i > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
-            <View style={s.bulletDot}>
-              <Ionicons name="checkmark-circle" size={16} color={theme.accent} />
-            </View>
-            <Text style={[s.bullet, { color: theme.text }, isAr && s.textRtl]} numberOfLines={3}>
-              {stabilizeMixedMathText(isAr ? b.ar : b.en, isAr)}
+      <View style={[s.summaryTabs, { backgroundColor: theme.surfaceSoft, borderColor: theme.border }, isAr && { flexDirection: 'row-reverse' }]}>
+        {([
+          { id: 'key-points' as const, en: 'Key points', ar: 'النقاط الرئيسية' },
+          { id: 'details' as const, en: 'Details', ar: 'التفاصيل' },
+        ]).map(tab => (
+          <TouchableOpacity
+            key={tab.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: summaryTab === tab.id }}
+            onPress={() => setSummaryTab(tab.id)}
+            style={[
+              s.summaryTab,
+              summaryTab === tab.id && { backgroundColor: theme.surface, borderColor: theme.accent },
+            ]}>
+            <Text style={[s.summaryTabText, { color: summaryTab === tab.id ? theme.accent : theme.muted }]}>
+              {isAr ? tab.ar : tab.en}
             </Text>
-          </View>
+          </TouchableOpacity>
         ))}
       </View>
+      {summaryTab === 'key-points' ? (
+        <>
+          <Text style={[s.section, isAr && s.textRtl, { color: theme.text }]}>
+            {isAr ? 'النقاط الرئيسية' : 'Key Takeaways'}
+          </Text>
+          <View style={[s.summaryCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            {bullets.map((b, i) => (
+              <View key={i} style={[s.bulletRow, isAr && { flexDirection: 'row-reverse' }, i > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
+                <View style={s.bulletDot}>
+                  <Ionicons name="checkmark-circle" size={16} color={theme.accent} />
+                </View>
+                <Text style={[s.bullet, { color: theme.text }, isAr && s.textRtl]} numberOfLines={3}>
+                  {stabilizeMixedMathText(isAr ? b.ar : b.en, isAr)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={[s.section, isAr && s.textRtl, { color: theme.text }]}>
+            {isAr ? 'أمثلة من الدرس' : 'Lesson Details'}
+          </Text>
+          <View style={[s.summaryCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            {(found?.lesson.examples ?? []).map((example, index) => (
+              <View key={`${found?.lesson.id ?? 'lesson'}-detail-${index}`} style={[s.detailBlock, index > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
+                <Text style={[s.detailLabel, { color: theme.accent }, isAr && s.textRtl]}>
+                  {isAr ? `مثال ${index + 1}` : `Example ${index + 1}`}
+                </Text>
+                <Text style={[s.bullet, { color: theme.text }, isAr && s.textRtl]}>
+                  {stabilizeMixedMathText(isAr ? example.qAr : example.qEn, isAr)}
+                </Text>
+                {(isAr ? example.answerAr ?? example.answer : example.answerEn ?? example.answer) ? (
+                  <Text style={[s.detailAnswer, { color: theme.muted }, isAr && s.textRtl]}>
+                    {stabilizeMixedMathText((isAr ? example.answerAr ?? example.answer : example.answerEn ?? example.answer)!, isAr)}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+            {(!found || found.lesson.examples.length === 0) ? (
+              <Text style={[s.bullet, { color: theme.muted }, isAr && s.textRtl]}>
+                {isAr ? 'لا توجد أمثلة إضافية لهذا الدرس بعد.' : 'No additional examples are available for this lesson yet.'}
+              </Text>
+            ) : null}
+          </View>
+        </>
+      )}
 
       {/* Practice questions count if available */}
       {found && found.lesson.practiceQ.length > 0 && (
@@ -334,6 +386,12 @@ const s = StyleSheet.create({
   xpBannerText: { fontSize: 16, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   section: { fontSize: 17, fontWeight: '700', marginTop: 4, marginBottom: 10, fontFamily: 'Amiri_700Bold' },
   summaryCard: { borderRadius: 18, borderWidth: 1, overflow: 'hidden', marginBottom: 16 },
+  summaryTabs: { borderWidth: 1, borderRadius: 16, padding: 4, flexDirection: 'row', gap: 4, marginBottom: 12 },
+  summaryTab: { flex: 1, minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  summaryTabText: { fontSize: 13, fontWeight: '700' },
+  detailBlock: { padding: 12, gap: 7 },
+  detailLabel: { fontSize: 12, fontWeight: '700' },
+  detailAnswer: { fontSize: 14, lineHeight: 22 },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12 },
   bulletDot: { marginTop: 2, flexShrink: 0 },
   bullet: { flex: 1, fontSize: 14, lineHeight: 22, fontFamily: 'Amiri_400Regular' },

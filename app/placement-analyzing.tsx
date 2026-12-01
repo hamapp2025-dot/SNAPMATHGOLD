@@ -8,6 +8,7 @@ import { LearningCard, LearningHeader, LearningScreen } from '../src/learning/Le
 import { summarizePlacement } from '../src/learning/placementSummary';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
 import { useLearning } from '../src/learning/useLearning';
+import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 
 export default function PlacementAnalyzingScreen() {
   const router = useRouter();
@@ -31,7 +32,7 @@ export default function PlacementAnalyzingScreen() {
       void saveJourneyStage('placement-result')
         .catch(() => {})
         .finally(() => router.replace('/placement-result'));
-    }, 1100);
+    }, 9200);
 
     return () => clearTimeout(timer);
   }, [learning.loading, router, summary]);
@@ -39,6 +40,7 @@ export default function PlacementAnalyzingScreen() {
   return (
     <LearningScreen>
       <LearningHeader title={isAr ? 'تحليل إجاباتك' : 'Your results'} />
+      <TeacherVideoPanel clipId="analyzing" isAr={isAr} compact />
       <LearningCard style={{ alignItems: 'center', paddingVertical: 34, gap: 18 }}>
         <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accentSurface }}>
           <ActivityIndicator color={theme.accent} size="large" />

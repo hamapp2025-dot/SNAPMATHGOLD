@@ -48,7 +48,7 @@ type PracticeQuestion = {
   hintBodyAr: string;
 };
 
-function buildPool(unitId?: string): PracticeQuestion[] {
+function buildPool(unitId?: string, set?: string): PracticeQuestion[] {
   const unit = unitId ? findUnitById(unitId) : null;
   const units = unit ? [unit] : ALL_UNITS;
 
@@ -87,7 +87,9 @@ function buildPool(unitId?: string): PracticeQuestion[] {
     }
   }
 
-  return pool;
+  if (set !== '1' && set !== '2') return pool;
+  const splitAt = Math.ceil(pool.length / 2);
+  return set === '1' ? pool.slice(0, splitAt) : pool.slice(splitAt);
 }
 
 function shuffleSeeded<T>(arr: T[], seed: number): T[] {
@@ -142,7 +144,7 @@ function useFreeDailyQuestionQuota(enabled: boolean) {
 
 export default function PracticeSessionScreen() {
   const { currentTier } = useSubscription();
-  const { unitId } = useLocalSearchParams<{ unitId?: string }>();
+  const { unitId } = useLocalSearchParams<{ unitId?: string; set?: string }>();
   const { theme } = useAppTheme();
   const isFreeContent = canOpenUnit(currentTier, unitId);
   const quota = useFreeDailyQuestionQuota(!isFreeContent);
@@ -176,7 +178,7 @@ function PracticeSessionContent({
   onConsumeFreeQuestions?: (n: number) => void;
 }) {
   const router = useRouter();
-  const { unitId } = useLocalSearchParams<{ unitId?: string }>();
+  const { unitId, set: practiceSet } = useLocalSearchParams<{ unitId?: string; set?: string }>();
   const { theme } = useAppTheme();
   const { isAr } = useT();
   const ui = getThemeSemantics(theme);
@@ -186,12 +188,12 @@ function PracticeSessionContent({
   const [sessionSeed, setSessionSeed] = useState(() => Date.now());
 
   const questions = useMemo(() => {
-    const pool = buildPool(unitId);
-    const fallback = buildPool();
+    const pool = buildPool(unitId, practiceSet);
+    const fallback = buildPool(undefined, practiceSet);
     const selectedPool = pool.length ? pool : fallback;
     const cap = typeof maxFreeQuestions === 'number' ? Math.max(0, Math.min(6, maxFreeQuestions)) : 6;
     return shuffleSeeded(selectedPool, sessionSeed).slice(0, cap);
-  }, [sessionSeed, unitId, maxFreeQuestions]);
+  }, [sessionSeed, unitId, practiceSet, maxFreeQuestions]);
 
   const hasConsumedFreeRef = useRef(false);
   useEffect(() => {
@@ -230,7 +232,7 @@ function PracticeSessionContent({
     setCompleted(false);
     setHintOpen(false);
     setResultXp(0);
-  }, [unitId]);
+  }, [unitId, practiceSet]);
 
   const question = questions[currentIndex];
   useEffect(() => {

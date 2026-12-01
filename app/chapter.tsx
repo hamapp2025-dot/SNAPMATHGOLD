@@ -1,8 +1,8 @@
 /**
  * Chapter — premium lesson timeline for a unit.
  */
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { TurnlyButton } from '../src/components/TurnlyUI';
@@ -19,6 +19,10 @@ import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { withAlpha } from '../src/theme/colorUtils';
 import { buildCompletedLessonIdSet, countCompletedLessonsInUnit } from '../src/utils/lessonProgress';
+import { useLearning } from '../src/learning/useLearning';
+import { summarizePlacement } from '../src/learning/placementSummary';
+import { TEACHER_AVATAR, TEACHER_LESSON_INTROS, type TeacherClipId } from '../src/media/teacherMediaConfig';
+import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 
 function LessonMedal({
   level,
@@ -74,16 +78,12 @@ function LessonMedal({
               color={theme.primaryInk}
             />
           ) : (
-            <Text
-              style={[
-                styles.medalNumber,
-                {
-                  color: accentColor,
-                  fontSize: size * 0.25,
-                },
-              ]}>
-              {index + 1}
-            </Text>
+            <View style={styles.medalPhotoWrap}>
+              <Image source={TEACHER_AVATAR} style={styles.medalPhoto} />
+              <View style={[styles.medalIndexBadge, { backgroundColor: theme.bg, borderColor: accentColor }]}>
+                <Text style={[styles.medalNumber, { color: accentColor, fontSize: 10 }]}>{index + 1}</Text>
+              </View>
+            </View>
           )}
         </View>
       </LinearGradient>
@@ -128,6 +128,8 @@ function ChapterContent() {
   const { theme } = useAppTheme();
   const { isAr } = useT();
   const { lessonHistory } = useScoreHistory();
+  const learning = useLearning();
+  const [selectedTeacherClip, setSelectedTeacherClip] = useState<TeacherClipId>('remainderTheorem');
 
   const unit = useMemo(() => findUnitById(unitId), [unitId]);
   const lessonIds = useMemo(() => unit?.lessons.map((lesson) => lesson.id) ?? [], [unit]);
@@ -137,6 +139,16 @@ function ChapterContent() {
     () => (unit ? countCompletedLessonsInUnit(completedLessonIds, unit) : 0),
     [completedLessonIds, unit],
   );
+  const placement = learning.state.placement;
+  const placementTopic = useMemo(
+    () => unit && placement?.completedAt
+      ? summarizePlacement(placement).topics.find(topic => topic.id === unit.id) ?? null
+      : null,
+    [placement, unit],
+  );
+  const placementDate = placement?.completedAt
+    ? new Date(placement.completedAt).toLocaleDateString(isAr ? 'ar-JO' : 'en-US', { month: 'short', day: 'numeric' })
+    : '';
 
   const progressPct = useMemo(() => {
     if (!unit) return 0;
@@ -190,6 +202,41 @@ function ChapterContent() {
         </Text>
       </View>
 
+      {placement?.completedAt ? (
+        <View style={[styles.placementNode, { backgroundColor: theme.surface, borderColor: withAlpha(theme.accent, 0.28) }, isAr && styles.lessonRowRtl]}>
+          <Image source={TEACHER_AVATAR} style={styles.placementAvatar} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.placementTitle, { color: theme.text }, isAr && styles.lessonTitleRtl]}>
+              {isAr ? 'تقييم تحديد المستوى' : 'Placement check'}
+            </Text>
+            <Text style={[styles.placementMeta, { color: theme.muted }, isAr && styles.lessonTitleRtl]}>
+              {isAr ? `النتيجة ${placement.accuracy ?? 0}% · ${placementDate}` : `${placement.accuracy ?? 0}% · ${placementDate}`}
+            </Text>
+          </View>
+          <Ionicons name="checkmark-circle" size={22} color={theme.success} />
+        </View>
+      ) : null}
+
+      <View style={[styles.placementInsight, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={[styles.placementInsightIcon, { backgroundColor: withAlpha(theme.accent, 0.14) }]}>
+          <Ionicons name="sparkles-outline" size={18} color={theme.accent} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.placementTitle, { color: theme.text }, isAr && styles.lessonTitleRtl]}>
+            {isAr ? 'لماذا أتعلم هذا؟' : 'Why am I learning this?'}
+          </Text>
+          <Text style={[styles.placementMeta, { color: theme.muted }, isAr && styles.lessonTitleRtl]}>
+            {placementTopic?.percentage !== null && placementTopic?.percentage !== undefined
+              ? (isAr
+                ? `أجبت بشكل صحيح عن ${placementTopic.percentage}% من أسئلة ${unitTitle} في تقييم تحديد المستوى.`
+                : `You scored ${placementTopic.percentage}% on ${unitTitle} in your placement check.`)
+              : (isAr
+                ? 'ستساعدنا إجاباتك في التدريب على اختيار الخطوة المناسبة لك.'
+                : 'Your practice answers will help shape the right next step for you.')}
+          </Text>
+        </View>
+      </View>
+
       <View style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <LinearGradient
             colors={[withAlpha(theme.accent, 0.14), withAlpha(theme.primary, 0.04)]}
@@ -231,6 +278,37 @@ function ChapterContent() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {unit.id === 'u1' ? (
+          <View style={styles.teacherClipSection}>
+            <Text style={[styles.sectionTitle, { color: theme.text }, isAr && styles.lessonTitleRtl]}>
+              {isAr ? 'شروحات قصيرة من معلمك' : 'Short lessons with your teacher'}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.clipRail}>
+              {TEACHER_LESSON_INTROS.map((intro) => {
+                const active = selectedTeacherClip === intro.id;
+                return (
+                  <TouchableOpacity
+                    key={intro.id}
+                    onPress={() => setSelectedTeacherClip(intro.id)}
+                    style={[
+                      styles.clipChip,
+                      {
+                        backgroundColor: active ? withAlpha(theme.accent, 0.18) : theme.surface,
+                        borderColor: active ? theme.accent : theme.border,
+                      },
+                    ]}>
+                    <Image source={TEACHER_AVATAR} style={styles.clipAvatar} />
+                    <Text numberOfLines={1} style={[styles.clipChipText, { color: active ? theme.accent : theme.text }]}>
+                      {isAr ? intro.labelAr : intro.labelEn}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+            <TeacherVideoPanel clipId={selectedTeacherClip} isAr={isAr} compact />
+          </View>
+        ) : null}
+
         {unit.lessons.map((lesson, index) => {
           const mastery = masteryMap[lesson.id] ?? 0;
           const masteryPct = Math.round(MASTERY_FILL[mastery] * 100);
@@ -380,6 +458,38 @@ function ChapterContent() {
             </View>
           );
         })}
+
+        <View style={styles.practiceSets}>
+          <View style={[styles.practiceSetHeader, isAr && styles.lessonRowRtl]}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>
+              {isAr ? 'مجموعات التدريب' : 'Practice sets'}
+            </Text>
+            {unit.id === 'u1' ? (
+              <View style={[styles.freePreviewBadge, { backgroundColor: withAlpha(theme.success, 0.13), borderColor: withAlpha(theme.success, 0.28) }]}>
+                <Text style={[styles.freePreviewText, { color: theme.success }]}>{isAr ? 'معاينة مجانية' : 'FREE PREVIEW'}</Text>
+              </View>
+            ) : null}
+          </View>
+          {[1, 2].map((setNumber) => (
+            <TouchableOpacity
+              key={setNumber}
+              onPress={() => router.push({ pathname: '/practice-session', params: { unitId: unit.id, set: String(setNumber) } })}
+              style={[styles.practiceSetCard, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && styles.lessonRowRtl]}>
+              <View style={[styles.practiceSetIcon, { backgroundColor: withAlpha(theme.accent, 0.14) }]}>
+                <Ionicons name="checkmark-done-outline" size={19} color={theme.accent} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.placementTitle, { color: theme.text }, isAr && styles.lessonTitleRtl]}>
+                  {isAr ? `مجموعة التدريب ${setNumber}` : `Practice Set ${setNumber}`}
+                </Text>
+                <Text style={[styles.placementMeta, { color: theme.muted }, isAr && styles.lessonTitleRtl]}>
+                  {isAr ? 'أسئلة من هذه الوحدة' : 'Questions from this unit'}
+                </Text>
+              </View>
+              <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={theme.muted} />
+            </TouchableOpacity>
+          ))}
+        </View>
       </ScrollView>
     </View>
   );
@@ -488,6 +598,9 @@ const styles = StyleSheet.create({
   medalShell: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   medalCore: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   medalNumber: { fontFamily: 'Amiri_700Bold' },
+  medalPhotoWrap: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
+  medalPhoto: { width: '100%', height: '100%', borderRadius: 999 },
+  medalIndexBadge: { position: 'absolute', right: -1, bottom: -1, width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   medalProgressDot: {
     position: 'absolute',
     right: -2,
@@ -549,4 +662,22 @@ const styles = StyleSheet.create({
   infoChipText: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
   masteryTrack: { height: 6, borderRadius: 999, overflow: 'hidden' },
   masteryFill: { height: '100%', borderRadius: 999 },
+  placementNode: { marginHorizontal: 20, marginBottom: 12, borderRadius: 18, borderWidth: 1, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  placementAvatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: '#BFA044' },
+  placementTitle: { fontSize: 14, lineHeight: 21, fontFamily: 'Amiri_700Bold' },
+  placementMeta: { fontSize: 12, lineHeight: 18, fontFamily: 'Amiri_400Regular', marginTop: 2 },
+  placementInsight: { marginHorizontal: 20, marginBottom: 14, padding: 13, borderRadius: 18, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  placementInsightIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  sectionTitle: { fontSize: 18, lineHeight: 26, fontFamily: 'Amiri_700Bold' },
+  teacherClipSection: { gap: 10, marginBottom: 16 },
+  clipRail: { gap: 8, paddingVertical: 2 },
+  clipChip: { maxWidth: 190, minHeight: 44, borderRadius: 999, borderWidth: 1, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  clipAvatar: { width: 28, height: 28, borderRadius: 14 },
+  clipChipText: { fontSize: 12, maxWidth: 140, fontFamily: 'Amiri_700Bold' },
+  practiceSets: { gap: 9, paddingTop: 10 },
+  practiceSetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 3 },
+  freePreviewBadge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 5 },
+  freePreviewText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  practiceSetCard: { minHeight: 68, borderRadius: 17, borderWidth: 1, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  practiceSetIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
 });

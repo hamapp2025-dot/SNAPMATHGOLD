@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 import { runtimeConfig } from '../config/runtimeConfig';
+import { TEACHER_AVATAR, TEACHER_CLIPS } from './teacherMediaConfig';
 
 export type AppVideoSource = number | { uri: string };
 
@@ -12,10 +13,10 @@ type FounderMediaSource = {
 };
 
 const LOCAL_FOUNDER_MEDIA: FounderMediaSource = {
-  founderImage: require('../../assets/media/founder/founder-portrait.jpg'),
-  introVideo: require('../../assets/media/founder/founder-intro-v3.mp4'),
-  welcomeVideo: require('../../assets/media/founder/founder-welcome.mp4'),
-  welcomePoster: require('../../assets/media/founder/founder-welcome-poster-v3.jpg'),
+  founderImage: TEACHER_AVATAR,
+  introVideo: TEACHER_CLIPS.welcome.source,
+  welcomeVideo: TEACHER_CLIPS.welcome.source,
+  welcomePoster: TEACHER_CLIPS.welcome.poster,
 };
 
 function toRemoteVideoSource(url: string | null): AppVideoSource | null {

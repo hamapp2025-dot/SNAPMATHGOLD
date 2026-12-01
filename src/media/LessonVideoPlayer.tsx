@@ -20,6 +20,12 @@ type LessonVideoPlayerProps = {
   endPositionSec?: number;
   onProgress?: (currentTime: number) => void;
   nativeControls?: boolean;
+  onControlsReady?: (controls: LessonVideoControls | null) => void;
+};
+
+export type LessonVideoControls = {
+  seekBySeconds: (delta: number) => void;
+  setPlaybackRate: (rate: number) => void;
 };
 
 export default function LessonVideoPlayer({
@@ -34,6 +40,7 @@ export default function LessonVideoPlayer({
   endPositionSec,
   onProgress,
   nativeControls = true,
+  onControlsReady,
 }: LessonVideoPlayerProps) {
   const player = useVideoPlayer(source, (videoPlayer) => {
     videoPlayer.loop = false;
@@ -48,6 +55,19 @@ export default function LessonVideoPlayer({
   const clipEndedRef = useRef(false);
 
   requestedPlayingRef.current = shouldPlay;
+
+  useEffect(() => {
+    onControlsReady?.({
+      seekBySeconds: (delta) => {
+        const duration = player.duration > 0 ? player.duration : Number.POSITIVE_INFINITY;
+        player.currentTime = Math.max(0, Math.min(player.currentTime + delta, duration));
+      },
+      setPlaybackRate: (rate) => {
+        player.playbackRate = rate;
+      },
+    });
+    return () => onControlsReady?.(null);
+  }, [onControlsReady, player]);
 
   useEffect(() => {
     initialSeekAppliedRef.current = false;

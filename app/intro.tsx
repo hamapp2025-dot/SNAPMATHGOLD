@@ -13,6 +13,7 @@ import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { runtimeConfig } from '../src/config/runtimeConfig';
 import { founderMedia } from '../src/media/founderMedia';
+import { TEACHER_CLIPS } from '../src/media/teacherMediaConfig';
 import { withAlpha } from '../src/theme/colorUtils';
 
 const { width: SW, height: SH } = Dimensions.get('window');
@@ -69,6 +70,7 @@ export default function IntroScreen() {
   const shimmerAnim = useRef(new Animated.Value(-1)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
   const introVideoRef = useRef<Video | null>(null);
+  const [muted, setMuted] = useState(true);
 
   const didNavigateRef = useRef(false);
   const minReachedRef = useRef(false);
@@ -347,7 +349,7 @@ export default function IntroScreen() {
           resizeMode={ResizeMode.COVER}
           shouldPlay
           isLooping={false}
-          isMuted={false}
+          isMuted={muted}
           progressUpdateIntervalMillis={250}
           onLoad={onVideoLoad}
           onPlaybackStatusUpdate={onVideoStatusUpdate}
@@ -412,7 +414,24 @@ export default function IntroScreen() {
 
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.topRow}>
-          <View style={s.skipSpacer} />
+          {hasIntroVideo ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={muted ? (isAr ? 'تشغيل الصوت' : 'Unmute teacher video') : (isAr ? 'كتم الصوت' : 'Mute teacher video')}
+              onPress={() => setMuted(value => !value)}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: 1,
+                borderColor: withAlpha(theme.accent, 0.28),
+                backgroundColor: withAlpha(theme.surface, 0.78),
+              }}>
+              <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={17} color={theme.text} />
+            </Pressable>
+          ) : <View style={s.skipSpacer} />}
           {canSkip ? (
             <Pressable
               onPress={advance}
@@ -623,6 +642,9 @@ export default function IntroScreen() {
               >
                 {subtitleText}
               </Animated.Text>
+              <Text style={[s.prepText, { color: withAlpha(theme.text, 0.86), fontFamily: 'IBMPlexSansArabic_500Medium' }, isAr && { textAlign: 'right', writingDirection: 'rtl' }]}>
+                {isAr ? TEACHER_CLIPS.welcome.captionAr : TEACHER_CLIPS.welcome.captionEn}
+              </Text>
 
               {prepText ? (
                 <Animated.Text

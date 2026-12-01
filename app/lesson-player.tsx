@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
@@ -23,7 +23,7 @@ import { canOpenUnit } from '../src/subscriptions/subscriptionAccess';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { getLocalizedQuestionOption } from '../src/utils/questionOptions';
 import { withAlpha } from '../src/theme/colorUtils';
-import LessonVideoPlayer from '../src/media/LessonVideoPlayer';
+import LessonVideoPlayer, { type LessonVideoControls } from '../src/media/LessonVideoPlayer';
 
 const { width: SW } = Dimensions.get('window');
 const WHITE = '#FFFFFF';
@@ -57,7 +57,7 @@ function LessonPlayerContent() {
   const navigation = useNavigation();
   const params = useLocalSearchParams<{ unitId?: string; lessonId?: string; lessonTitle?: string; startAtSec?: string }>();
   const { theme } = useAppTheme();
-  const { isAr, t } = useT();
+  const { isAr } = useT();
   const [activeStage, setActiveStage] = useState(0);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [videoStarted, setVideoStarted] = useState(false);
@@ -65,6 +65,9 @@ function LessonPlayerContent() {
   const [revealedAnswers, setRevealedAnswers] = useState<Set<number>>(new Set());
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [showModal, setShowModal] = useState(false);
+  const [captionInfoVisible, setCaptionInfoVisible] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const videoControlsRef = useRef<LessonVideoControls | null>(null);
   const [completed, setCompleted] = useState(false);
   const [xpEarned, setXpEarned] = useState(0);
   const celebrateAnim = useRef(new Animated.Value(0)).current;
@@ -115,6 +118,10 @@ function LessonPlayerContent() {
   const showSampleManimPreview = !lessonVideoSource && !lesson.videoId;
 
   const bookmarked = isBookmarked(lesson.id);
+  const setVideoControls = useCallback((controls: LessonVideoControls | null) => {
+    videoControlsRef.current = controls;
+  }, []);
+  const playbackRates = [1, 1.25, 1.5, 0.75];
 
   useEffect(() => {
     setVideoPlaying(false);
@@ -145,6 +152,7 @@ function LessonPlayerContent() {
   };
   const startOrResumeVideo = () => {
     setVideoError(null);
+    setShowModal(false);
     setVideoStarted(true);
     setVideoPlaying(true);
   };
@@ -175,9 +183,9 @@ function LessonPlayerContent() {
         <Ionicons name="play-circle" size={18} color={theme.accent} />
         <Text style={[s.videoHeaderText, { color: theme.accent }]}>
           {lessonVideoSource
-            ? (isAr ? 'فيديو الدرس' : 'Lesson Video')
+            ? (isAr ? 'أنت تشاهد الآن' : 'You’re watching…')
             : lesson.videoId
-              ? (isAr ? 'فيديو الدرس' : 'Lesson Video')
+              ? (isAr ? 'أنت تشاهد الآن' : 'You’re watching…')
               : (isAr ? 'لوحة الدرس البصرية' : 'Lesson Visual Board')}
         </Text>
       </View>
@@ -194,11 +202,14 @@ function LessonPlayerContent() {
             onPlaybackEnd={() => {
               setVideoPlaying(false);
               setVideoStarted(false);
+              setShowModal(true);
             }}
             onPlaybackError={() => {
               setVideoPlaying(false);
               setVideoError('media');
             }}
+            nativeControls={false}
+            onControlsReady={setVideoControls}
           />
         ) : (lesson.videoId && videoStarted && !videoError) ? (
           <YoutubePlayer
@@ -212,6 +223,7 @@ function LessonPlayerContent() {
               if (state === 'ended') {
                 setVideoPlaying(false);
                 setVideoStarted(false);
+                setShowModal(true);
               } else if (state === 'paused') setVideoPlaying(false);
               if (state === 'playing') setVideoPlaying(true);
             }}
@@ -281,6 +293,76 @@ function LessonPlayerContent() {
           </TouchableOpacity>
         ) : null}
       </View>
+      {lessonVideoSource ? (
+        <>
+          <View style={[s.videoControlRow, isAr && s.rowRtl]}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'ارجع 10 ثوانٍ' : 'Back 10 seconds'}
+              onPress={() => videoControlsRef.current?.seekBySeconds(-10)}
+              style={[s.videoControl, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Ionicons name="play-back-outline" size={18} color={theme.text} />
+              <Text style={[s.videoControlSmall, { color: theme.text }]}>10</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'تقدم 10 ثوانٍ' : 'Forward 10 seconds'}
+              onPress={() => videoControlsRef.current?.seekBySeconds(10)}
+              style={[s.videoControl, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Ionicons name="play-forward-outline" size={18} color={theme.text} />
+              <Text style={[s.videoControlSmall, { color: theme.text }]}>10</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'سرعة التشغيل' : 'Playback speed'}
+              onPress={() => {
+                const nextRate = playbackRates[(playbackRates.indexOf(playbackRate) + 1) % playbackRates.length];
+                setPlaybackRate(nextRate);
+                videoControlsRef.current?.setPlaybackRate(nextRate);
+              }}
+              style={[s.videoControl, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Text style={[s.speedLabel, { color: theme.text }]}>{playbackRate}×</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'معلومات الترجمة' : 'Caption availability'}
+              onPress={() => setCaptionInfoVisible(value => !value)}
+              style={[s.videoControl, { backgroundColor: captionInfoVisible ? theme.accentSurface : theme.surface, borderColor: captionInfoVisible ? theme.accent : theme.border }]}>
+              <Ionicons name="closed-caption-outline" size={19} color={captionInfoVisible ? theme.accent : theme.text} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'الإبلاغ عن مشكلة في الفيديو' : 'Report a video issue'}
+              onPress={() => {
+                const subject = isAr ? `مشكلة في فيديو ${lesson.titleAr}` : `Video issue: ${lesson.titleEn}`;
+                const body = isAr
+                  ? `الوحدة: ${unit.titleAr}\nالدرس: ${lesson.titleAr}\n\nاكتب ما حدث:`
+                  : `Unit: ${unit.titleEn}\nLesson: ${lesson.titleEn}\n\nDescribe what happened:`;
+                void Linking.openURL(`mailto:support@snapmathacademy.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`)
+                  .catch(() => router.push('/support'));
+              }}
+              style={[s.videoControl, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Ionicons name="flag-outline" size={18} color={theme.text} />
+            </TouchableOpacity>
+          </View>
+          {captionInfoVisible ? (
+            <View style={[s.captionInfo, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Text style={[s.captionInfoText, { color: theme.muted }, isAr && { textAlign: 'right' }]}>
+                {lessonMedia.captionAvailability === 'embedded-arabic'
+                  ? (isAr ? 'الترجمة العربية مدمجة داخل الفيديو ولا يمكن إخفاؤها.' : 'Arabic captions are embedded in this video and cannot be hidden.')
+                  : (isAr ? 'لا يتوفر تعليق صوتي أو ترجمة لهذا الدرس بعد.' : 'Narration and subtitles are not available for this lesson yet.')}
+              </Text>
+            </View>
+          ) : null}
+          {!videoStarted ? (
+            <TouchableOpacity onPress={() => setShowModal(true)} style={s.skipVideoLink}>
+              <Text style={{ color: theme.muted, fontSize: 13 }}>
+                {isAr ? 'تخطي الفيديو والانتقال للتدريب' : 'Skip video and go to practice'}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </>
+      ) : null}
       {showSampleManimPreview ? (
         <View style={s.sampleBoardSummary}>
           <SampleManimLesson theme={theme} isAr={isAr} lessonId={lesson.id} lessonTitle={lessonTitle} />
@@ -670,33 +752,26 @@ function LessonPlayerContent() {
 
       </ScrollView>
 
-      {/* Skip modal */}
+      {/* Ready-to-practice interstitial */}
       {showModal && (
         <View style={s.modalBackdrop}>
           <View style={[s.modal, { backgroundColor: theme.surface }]}>
-            <Ionicons name="albums-outline" size={48} color="#E6E6E6" style={{ alignSelf: 'center', marginBottom: 12 }} />
+            <Ionicons name="checkmark-circle" size={48} color={theme.accent} style={{ alignSelf: 'center', marginBottom: 12 }} />
             <Text style={[s.modalTitle, { color: theme.text }, isAr && { textAlign: 'right' }]}>
-              {isAr ? 'هل ننتقل إلى التدريب؟' : 'Move to practice?'}
+              {isAr ? 'هل أنت جاهز للتدريب؟' : 'Ready to practice?'}
+            </Text>
+            <Text style={[s.modalSubtitle, { color: theme.muted }, isAr && { textAlign: 'right' }]}>
+              {isAr ? 'طبّق الفكرة الآن في تدريب موجّه مع تغذية راجعة فورية.' : 'Use what you just watched in guided practice with instant feedback.'}
             </Text>
             <View style={[s.modalActions, isAr && s.rowRtl]}>
-              <TouchableOpacity style={s.exitBtn} onPress={() => setShowModal(false)}>
+              <TouchableOpacity style={s.exitBtn} onPress={handleBack}>
                 <Text style={s.exitText}>{isAr ? 'خروج' : 'Exit'}</Text>
               </TouchableOpacity>
               <TurnlyButton
-                label={t('skip')}
+                label={isAr ? 'ابدأ التدريب' : 'Start practice'}
                 style={{ flex: 1, ...s.skipBtn }}
-                onPress={() =>
-                  router.push({
-                    pathname: '/lesson-summary',
-                    params: {
-                      lessonId: lesson.id,
-                      unitId: unit.id,
-                      lessonTitle: lesson.titleEn,
-                      lessonTitleAr: lesson.titleAr,
-                    },
-                  })
-                }>
-                <Text style={[s.skipText, { color: theme.primaryButtonInk }]}>{t('skip')}</Text>
+                onPress={() => { setShowModal(false); setActiveStage(2); }}>
+                <Text style={[s.skipText, { color: theme.primaryButtonInk }]}>{isAr ? 'ابدأ التدريب' : 'Start practice'}</Text>
               </TurnlyButton>
             </View>
           </View>
@@ -884,6 +959,13 @@ const s = StyleSheet.create({
   videoHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10 },
   videoHeaderText: { fontSize: 13, fontWeight: '700', fontFamily: 'Amiri_700Bold', letterSpacing: 0.3 },
   videoPlayer: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#111A30', borderRadius: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  videoControlRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 9 },
+  videoControl: { width: 46, height: 42, borderRadius: 13, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  videoControlSmall: { fontSize: 9, fontWeight: '700' },
+  speedLabel: { fontSize: 12, fontWeight: '700' },
+  captionInfo: { borderWidth: 1, borderRadius: 13, marginHorizontal: 10, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 9 },
+  captionInfoText: { fontSize: 12, lineHeight: 18 },
+  skipVideoLink: { alignSelf: 'center', paddingVertical: 8 },
   hostedVideo: { width: '100%', height: Math.round((SW - 40) * 9 / 16), alignSelf: 'center' },
   posterFrame: { width: '100%', height: '100%', position: 'relative', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   posterFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
@@ -972,6 +1054,7 @@ const s = StyleSheet.create({
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(2,4,15,0.55)', justifyContent: 'flex-end', padding: 16, paddingBottom: 34 },
   modal: { borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', padding: 16 },
   modalTitle: { color: WHITE, fontSize: 22, fontWeight: '700', textAlign: 'center', fontFamily: 'Amiri_700Bold', marginBottom: 16 },
+  modalSubtitle: { fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: -8, marginBottom: 18 },
   modalActions: { flexDirection: 'row', gap: 10 },
   exitBtn: { flex: 1, height: 54, borderRadius: 27, backgroundColor: '#3B4262', alignItems: 'center', justifyContent: 'center' },
   exitText: { color: WHITE, fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold' },

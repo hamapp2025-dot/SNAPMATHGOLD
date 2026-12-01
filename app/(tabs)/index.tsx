@@ -20,6 +20,8 @@ import { LearningCard, LearningNotice, LearningPrimaryAction } from '../../src/l
 import { useXP } from '../../src/hooks/useXP';
 import { useSubscription } from '../../src/subscriptions/SubscriptionContext';
 import TeacherAvatar from '../../src/media/TeacherAvatar';
+import TeacherVideoPanel from '../../src/media/TeacherVideoPanel';
+import { withAlpha } from '../../src/theme/colorUtils';
 
 export default function ForYouScreen() {
   const router = useRouter();
@@ -173,6 +175,7 @@ export default function ForYouScreen() {
             </TurnlyText>
           </View>
         </LearningCard>
+        <TeacherVideoPanel clipId="todayPlan" isAr={isAr} compact />
 
         {learning.error ? (
           <LearningCard>

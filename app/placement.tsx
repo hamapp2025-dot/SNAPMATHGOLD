@@ -10,6 +10,7 @@ import { LearningCard, LearningHeader, LearningNotice, LearningPrimaryAction, Le
 import { QUESTION_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
+import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 
 export default function PlacementScreen() {
   const router = useRouter();
@@ -97,17 +98,20 @@ export default function PlacementScreen() {
           />
         </>
       ) : !placement ? (
-        <LearningCard>
-          <View style={[styles.resultIcon, { backgroundColor: theme.accentSurface }]}>
-            <Ionicons name="compass-outline" color={theme.accent} size={26} />
-          </View>
-          <TurnlyText variant="heading" style={[styles.resultTitle, { color: theme.text }, isAr && styles.rtl]}>{isAr ? 'ابدأ من المكان المناسب' : 'Start at the right place'}</TurnlyText>
-          <TurnlyText style={[styles.resultSub, { color: theme.muted }, isAr && styles.rtl]}>
-            {isAr ? '10 أسئلة قصيرة تساعدنا على ترتيب تدريبك. لن نعرض صحة الإجابات أثناء التقييم.' : 'Ten quick questions shape your practice. Answers stay unrevealed until the check is complete.'}
-          </TurnlyText>
-          {saveFailed || learning.error ? <LearningNotice tone="danger">{isAr ? 'تعذر حفظ التقييم. أعد المحاولة.' : 'The assessment could not be saved. Try again.'}</LearningNotice> : null}
-          <LearningPrimaryAction testID="placement-begin" label={starting ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (isAr ? 'ابدأ التقييم' : 'Begin 10-question check')} onPress={begin} disabled={starting} icon="arrow-forward" />
-        </LearningCard>
+        <>
+          <TeacherVideoPanel clipId="placementIntro" isAr={isAr} compact />
+          <LearningCard>
+            <View style={[styles.resultIcon, { backgroundColor: theme.accentSurface }]}>
+              <Ionicons name="compass-outline" color={theme.accent} size={26} />
+            </View>
+            <TurnlyText variant="heading" style={[styles.resultTitle, { color: theme.text }, isAr && styles.rtl]}>{isAr ? 'ابدأ من المكان المناسب' : 'Start at the right place'}</TurnlyText>
+            <TurnlyText style={[styles.resultSub, { color: theme.muted }, isAr && styles.rtl]}>
+              {isAr ? '10 أسئلة قصيرة تساعدنا على ترتيب تدريبك. لن نعرض صحة الإجابات أثناء التقييم.' : 'Ten quick questions shape your practice. Answers stay unrevealed until the check is complete.'}
+            </TurnlyText>
+            {saveFailed || learning.error ? <LearningNotice tone="danger">{isAr ? 'تعذر حفظ التقييم. أعد المحاولة.' : 'The assessment could not be saved. Try again.'}</LearningNotice> : null}
+            <LearningPrimaryAction testID="placement-begin" label={starting ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (isAr ? 'ابدأ التقييم' : 'Begin 10-question check')} onPress={begin} disabled={starting} icon="arrow-forward" />
+          </LearningCard>
+        </>
       ) : question ? (
         <>
           <LearningProgress value={(Object.keys(placement.answers).length / placement.questionIds.length) * 100} label={isAr

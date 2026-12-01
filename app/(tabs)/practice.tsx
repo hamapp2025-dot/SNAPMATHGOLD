@@ -146,12 +146,45 @@ function PracticeContent() {
           </View>
         </View>
 
-        <MenuRow icon="create-outline" colors={theme.primaryGradient} title={t('practiceQuickSolveTitle')} subtitle={t('practiceQuickSolveSub')} isAr={isAr} theme={theme} onPress={() => router.push('/practice-session')} />
+        <MenuRow
+          icon="scan-outline"
+          colors={theme.primaryGradient}
+          title={isAr ? 'تدرّب على مسألة' : 'Practice a question'}
+          subtitle={isAr ? 'صوّر مسألة واحصل على شرح خطواتها' : 'Scan a problem for guided steps'}
+          isAr={isAr}
+          theme={theme}
+          onPress={() => router.push('/mathscan')}
+        />
+        <MenuRow
+          icon="sparkles-outline"
+          colors={theme.primaryGradient}
+          title={isAr ? 'أنشئ مجموعة تدريب بالذكاء الاصطناعي' : 'Generate a Practice Set'}
+          subtitle={isAr ? 'اطلب أسئلة مركزة من المدرّب الذكي' : 'Ask your AI tutor for a focused set'}
+          isAr={isAr}
+          theme={theme}
+          onPress={() => router.push({
+            pathname: '/(tabs)/ai-chat',
+            params: {
+              prompt: isAr
+                ? 'أنشئ مجموعة تدريب قصيرة من 5 أسئلة اختيار من متعدد في رياضيات التوجيهي. اعرض سؤالاً واحداً في كل مرة، وانتظر إجابتي ثم أعطني تغذية راجعة.'
+                : 'Create a short 5-question multiple-choice Grade 12 Tawjihi math practice set. Ask one question at a time, wait for my answer, then give feedback.',
+            },
+          })}
+        />
+        <MenuRow
+          icon="calculator-outline"
+          colors={theme.primaryGradient}
+          title={isAr ? 'مكتبة القوانين' : 'Formula Library'}
+          subtitle={isAr ? 'راجع القوانين حسب الوحدة والدرس' : 'Review formulas by unit and lesson'}
+          isAr={isAr}
+          theme={theme}
+          onPress={() => router.push('/formula-library')}
+        />
         <MenuRow
           icon="book-outline"
           colors={theme.primaryGradient}
-          title={t('practiceMathLibraryTitle')}
-          subtitle={t('practiceMathLibrarySub')}
+          title={isAr ? 'تصفّح الوحدات' : 'Browse units'}
+          subtitle={isAr ? 'استكشف موضوعات المنهاج' : 'Explore curriculum topics'}
           isAr={isAr}
           theme={theme}
           onPress={() => router.push('/sound-library')}
@@ -159,8 +192,8 @@ function PracticeContent() {
         <MenuRow
           icon="document-text-outline"
           colors={theme.primaryGradient}
-          title={t('practiceExamSimTitle')}
-          subtitle={t('practiceExamSimSub')}
+          title={isAr ? 'تحديات التوجيهي' : 'Tawjihi challenges'}
+          subtitle={isAr ? 'تدرّب بأسئلة واختبارات محددة الوقت' : 'Timed quizzes and exam practice'}
           isAr={isAr}
           theme={theme}
           onPress={() => router.push('/(tabs)/exams')}
