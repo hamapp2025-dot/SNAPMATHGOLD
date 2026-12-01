@@ -129,7 +129,7 @@ function PracticeContent() {
             {t('practiceDailyPrompt')}
           </Text>
           <Text style={[s.challengeExpr, { color: theme.accent }]}>
-            {'(3x + 1) / ((x−1)(x+2))'}
+            {'\u2066(3x + 1) / ((x−1)(x+2))\u2069'}
           </Text>
           <View style={[s.challengeFooter, isAr && s.challengeFooterRtl]}>
             <View style={[s.challengeMeta, isAr && s.challengeMetaRtl]}>
@@ -264,7 +264,7 @@ const s = StyleSheet.create({
   challengeBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
   challengeBadgeText: { fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold', letterSpacing: 0.5 },
   challengeQ: { fontSize: 15, fontFamily: 'Amiri_400Regular', marginBottom: 8, lineHeight: 22 },
-  challengeExpr: { fontSize: 20, fontFamily: 'Amiri_700Bold', fontWeight: '700', marginBottom: 16, textAlign: 'center' },
+  challengeExpr: { fontSize: 20, fontFamily: 'Amiri_700Bold', fontWeight: '700', marginBottom: 16, textAlign: 'center', writingDirection: 'ltr' },
   challengeFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   challengeFooterRtl: { flexDirection: 'row-reverse' },
   challengeMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },

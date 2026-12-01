@@ -328,7 +328,7 @@ function LessonPlayerContent() {
               accessibilityLabel={isAr ? 'معلومات الترجمة' : 'Caption availability'}
               onPress={() => setCaptionInfoVisible(value => !value)}
               style={[s.videoControl, { backgroundColor: captionInfoVisible ? theme.accentSurface : theme.surface, borderColor: captionInfoVisible ? theme.accent : theme.border }]}>
-              <Ionicons name="closed-caption-outline" size={19} color={captionInfoVisible ? theme.accent : theme.text} />
+              <Ionicons name="document-text-outline" size={19} color={captionInfoVisible ? theme.accent : theme.text} />
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"

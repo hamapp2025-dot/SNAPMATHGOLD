@@ -150,15 +150,17 @@ export default function ForYouScreen() {
               isAr={isAr}
             />
           </View>
-          <View style={[styles.streakSummary, { borderColor: theme.border, backgroundColor: theme.surfaceSoft }]}>
-            <Ionicons name="flame" size={18} color={theme.gold} />
-            <TurnlyText variant="number" style={[styles.streakNumber, { color: theme.text }]}>{learning.summary.streak}</TurnlyText>
-            <TurnlyText style={[styles.streakLabel, { color: theme.muted }]}>{isAr ? 'أيام' : 'day streak'}</TurnlyText>
-          </View>
-          <View style={[styles.streakSummary, styles.starSummary, { borderColor: theme.border, backgroundColor: theme.surfaceSoft }]}>
-            <Ionicons name="star" size={17} color={theme.gold} />
-            <TurnlyText variant="number" style={[styles.streakNumber, { color: theme.text }]}>{totalXP}</TurnlyText>
-            <TurnlyText style={[styles.streakLabel, { color: theme.muted }]}>{isAr ? 'نجوم' : 'stars'}</TurnlyText>
+          <View style={styles.statColumn}>
+            <View style={[styles.streakSummary, { borderColor: theme.border, backgroundColor: theme.surfaceSoft }, isAr && styles.rtl]}>
+              <Ionicons name="flame" size={16} color={theme.gold} />
+              <TurnlyText variant="number" style={[styles.streakNumber, { color: theme.text }]}>{learning.summary.streak}</TurnlyText>
+              <TurnlyText style={[styles.streakLabel, { color: theme.muted }]}>{isAr ? 'أيام' : 'days'}</TurnlyText>
+            </View>
+            <View style={[styles.streakSummary, { borderColor: theme.border, backgroundColor: theme.surfaceSoft }, isAr && styles.rtl]}>
+              <Ionicons name="star" size={15} color={theme.gold} />
+              <TurnlyText variant="number" style={[styles.streakNumber, { color: theme.text }]}>{totalXP}</TurnlyText>
+              <TurnlyText style={[styles.streakLabel, { color: theme.muted }]}>{isAr ? 'نجوم' : 'stars'}</TurnlyText>
+            </View>
           </View>
         </LearningCard>
 
@@ -537,10 +539,10 @@ const styles = StyleSheet.create({
   weekDate: { fontSize: 14 },
   todayDot: { width: 4, height: 4, borderRadius: 2 },
   goalSummary: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
-  streakSummary: { width: 72, minHeight: 84, borderWidth: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  starSummary: { width: 62 },
-  streakNumber: { fontSize: 21, lineHeight: 26 },
-  streakLabel: { fontSize: 11, textAlign: 'center' },
+  statColumn: { width: 104, gap: 8 },
+  streakSummary: { minHeight: 40, borderWidth: 1, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10 },
+  streakNumber: { fontSize: 17, lineHeight: 22 },
+  streakLabel: { fontSize: 12 },
   coachCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   coachGreeting: { fontSize: 16, fontWeight: '700' },
   coachMessage: { fontSize: 13, lineHeight: 20, marginTop: 3 },

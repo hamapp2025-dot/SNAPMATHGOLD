@@ -97,6 +97,9 @@ export default function PremiumAccessScreen({ feature }: PremiumAccessScreenProp
               params: { focusFeature: feature },
             })}
             style={s.primaryButton}>
+            <Text style={s.primaryButtonText}>
+              {isAr ? `عرض خطة ${getTierLabel(requiredTier, isAr)}` : `View ${getTierLabel(requiredTier, isAr)}`}
+            </Text>
             <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={16} color="#0B1530" />
           </TurnlyButton>
 

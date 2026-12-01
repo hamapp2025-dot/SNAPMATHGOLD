@@ -172,6 +172,9 @@ function RootLayoutInner() {
               <Stack.Screen name="exam" options={{ headerShown: false }} />
               <Stack.Screen name="textbook" options={{ headerShown: false }} />
               <Stack.Screen name="mathscan" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="your-journey" options={{ headerShown: false }} />
+              <Stack.Screen name="formula-library" options={{ headerShown: false }} />
+              <Stack.Screen name="legal" options={{ headerShown: false }} />
             </Stack>
           </View>
       </View>

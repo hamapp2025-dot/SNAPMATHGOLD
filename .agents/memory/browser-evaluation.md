@@ -47,3 +47,12 @@ evidence of failed playback.
 
 **How to apply:** Inspect the rendered DOM and verify the real media element's
 advancing playhead. Keep native and web selector assumptions separate.
+
+The web preview workflow runs Expo with `CI=1`, which disables Metro file
+watching: code edits are not served until the workflow is restarted.
+
+**Why:** A full screenshot pass after fixes silently captured the old bundle;
+every "fixed" screen looked unchanged until the workflow was restarted.
+
+**How to apply:** Restart the preview workflow after every batch of code edits
+and before any capture or browser verification.

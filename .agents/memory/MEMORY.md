@@ -3,5 +3,5 @@
 - [Dependency safety](evaluation-dependencies.md) — distinguish diagnostic upgrades from releases; external EAS workers cannot reach Replit-internal lockfile URLs.
 - [Design-token compatibility](theme-integration.md) — keep donor surface tokens distinct from legacy foreground aliases; verify icon and text font readiness together.
 - [Lesson playback verification](media-playback.md) — initial paused status must not cancel an explicit play request; verify loaded posters and advancing playback.
-- [Browser evaluation](browser-evaluation.md) — scope language setup to the top frame; PDF subframes can turn test initialization into false app errors.
+- [Browser evaluation](browser-evaluation.md) — top-frame-only setup; CI=1 preview has no file watching, restart before every capture.
 - [Release packaging and verification](release-packaging.md) — check archived runtime assets; native builds, TestFlight uploads and Apple processing need separate evidence.

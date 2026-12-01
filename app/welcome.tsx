@@ -1100,7 +1100,4 @@ const s = StyleSheet.create({
   rowReverse: {
     flexDirection: 'row-reverse',
   },
-  textRight: {
-    textAlign: 'right',
-  },
 });
