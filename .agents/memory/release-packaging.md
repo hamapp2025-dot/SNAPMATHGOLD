@@ -28,3 +28,12 @@ The submission workflow supplied the upload result without another owner login.
 then verify the upload job and Apple's upload acknowledgement. Do not create a
 duplicate submission just because build details omit its status. An upload
 that skips waiting for Apple processing is not evidence of “Ready to Test.”
+
+## iOS app icon lives in the committed native project
+Because `ios/` is committed, EAS does not regenerate the icon from app config; it ships the PNG in the native AppIcon asset catalog. A solid-white placeholder there produced a blank TestFlight icon (build 66) even though the JS logo looked fine.
+**Why:** Blank icon reached the owner's phone.
+**How to apply:** After any icon change, regenerate with the icon script and confirm the native AppIcon PNG is the brand mark, 1024x1024, RGB with no alpha. A clean temp prebuild should produce a byte-identical file.
+
+## Cloud install must not depend on GitHub binary downloads
+`ffmpeg-static` downloads a binary from GitHub in its install script. A transient download failure failed `npm ci` on EAS. It is now optional because only local media scripts use it.
+**How to apply:** Make tools that download binaries at install time and are not needed by the app optional.

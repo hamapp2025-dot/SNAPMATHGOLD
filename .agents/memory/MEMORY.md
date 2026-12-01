@@ -4,5 +4,5 @@
 - [Design-token compatibility](theme-integration.md) — keep donor surface tokens distinct from legacy foreground aliases; verify icon and text font readiness together.
 - [Lesson playback verification](media-playback.md) — initial paused status must not cancel an explicit play request; verify loaded posters and advancing playback.
 - [Browser evaluation](browser-evaluation.md) — top-frame-only setup; CI=1 preview has no file watching, restart before every capture.
-- [Release packaging and verification](release-packaging.md) — check archived runtime assets; native builds, TestFlight uploads and Apple processing need separate evidence.
+- [Release packaging and verification](release-packaging.md) — native AppIcon is committed (EAS ships it as-is); no install-time binary downloads; separate build/TestFlight evidence.
 - [Onboarding flow decisions](onboarding-flow.md) — sign-up after plan with guest handoff, no fake reviews, voice rules, web RTL double-flip trap.
