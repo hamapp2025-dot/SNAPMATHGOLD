@@ -9,6 +9,7 @@ import { withAlpha } from '../theme/colorUtils';
 import { stabilizeMixedMathText } from '../utils/bidi';
 import { getLocalizedQuestionOption } from '../utils/questionOptions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SmoothProgressBar } from '../onboarding/motion';
 
 export function LearningScreen({ children, contentStyle }: { children: React.ReactNode; contentStyle?: StyleProp<ViewStyle> }) {
   const { theme } = useAppTheme();
@@ -37,11 +38,10 @@ export function LearningHeader({ title, onBack }: { title: string; onBack?: () =
 
 export function LearningProgress({ value, label, inverse = false }: { value: number; label?: string; inverse?: boolean }) {
   const { theme } = useAppTheme();
+  const { isAr } = useT();
   return (
     <View style={ui.progressWrap} accessibilityLabel={label}>
-      <View style={[ui.progressTrack, { backgroundColor: inverse ? 'rgba(243,238,226,0.18)' : theme.surfaceSoft }]}>
-        <View style={[ui.progressFill, { width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: theme.gold }]} />
-      </View>
+      <SmoothProgressBar value={value} rtl={isAr} color={theme.gold} trackColor={inverse ? 'rgba(243,238,226,0.18)' : theme.surfaceSoft} />
       {label ? <TurnlyText style={[ui.progressLabel, { color: inverse ? '#C9CDDB' : theme.muted }]}>{label}</TurnlyText> : null}
     </View>
   );

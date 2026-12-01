@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -11,6 +11,12 @@ import { CLIP_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
+import { auth } from '../firebaseConfig';
+import { Halo, PopIn, ProjectionChart, RiseIn } from '../src/onboarding/motion';
+import { haptic } from '../src/utils/haptics';
+
+/** Weekly gain used for the illustrative projection, by daily minutes. */
+const WEEKLY_GAIN: Record<string, number> = { '10': 0.05, '20': 0.075, '30': 0.095, '60': 0.115 };
 
 const LEVELS: Record<string, { en: string; ar: string }> = {
   foundation: { en: 'Build the foundations', ar: 'ثبّت الأساسيات' },
@@ -58,56 +64,114 @@ export default function PersonalizedPlanScreen() {
       : selfLevel === 'developing'
         ? (isAr ? 'بناء الأساسيات' : 'Building the basics')
         : (isAr ? 'مستواك الحالي' : 'your current level');
+  const [chartWidth, setChartWidth] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => haptic.success(), 250);
+    return () => clearTimeout(timer);
+  }, []);
+  const projection = useMemo(() => {
+    const accuracy = learning.state.placement?.accuracy ?? 50;
+    const start = Math.max(0.14, Math.min(0.7, accuracy / 100 * 0.85));
+    const gain = WEEKLY_GAIN[goal] ?? WEEKLY_GAIN['20'];
+    return [0, 1, 2, 3, 4].map(week => Math.min(0.96, start + gain * 4 * (1 - Math.pow(1 - week / 4, 1.5))));
+  }, [goal, learning.state.placement?.accuracy]);
+
+  // Like BoldVoice, the account is created once the student has seen their plan, then the paywall follows.
   const continueToPaywall = async () => {
+    haptic.medium();
+    if (!auth.currentUser) {
+      await saveJourneyStage('signup');
+      router.replace({ pathname: '/auth', params: { mode: 'signup', next: '/subscription' } });
+      return;
+    }
     await saveJourneyStage('paywall');
     router.replace({ pathname: '/subscription', params: { source: 'onboarding' } });
   };
 
   return (
     <LearningScreen>
-      <LearningHeader title={isAr ? 'خطتك الشخصية' : 'Your personalized plan'} onBack={() => router.back()} />
-      <TeacherVideoPanel clipId="planReveal" isAr={isAr} compact />
-      <LearningCard style={{ gap: 14, paddingVertical: 24 }}>
-        <ViewIcon color={theme.accent} />
-        <TurnlyText variant="kicker" style={{ color: theme.accent }}>
-          {isAr ? 'خطة مبنية على تقييمك' : 'BUILT FROM YOUR PLACEMENT'}
-        </TurnlyText>
-        <TurnlyText variant="heading" style={{ color: theme.text, fontSize: 29, lineHeight: 38 }}>
-          {isAr ? levelLabel.ar : levelLabel.en}
-        </TurnlyText>
-        <TurnlyText style={{ color: theme.muted, fontSize: 15, lineHeight: 23 }}>
-          {isAr
-              ? `اخترت ${selfLevelLabel}. ويضعك التقييم القصير في مستوى ${levelLabel.ar.toLowerCase()}؛ سنركز على ${studyGoalLabel} بخطوات قصيرة.`
-              : `You described yourself as ${selfLevelLabel.toLowerCase()}. Your placement check points to this starting level; we’ll focus on ${studyGoalLabel} with short, guided steps.`}
-        </TurnlyText>
-      </LearningCard>
+      <View style={{ alignItems: 'center', gap: 10, paddingTop: 6 }}>
+        <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
+          <Halo size={92} color={theme.accent} delay={200} />
+          <PopIn delay={80}>
+            <View style={{ width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accent }}>
+              <Ionicons name="sparkles" size={34} color={theme.primaryInk} />
+            </View>
+          </PopIn>
+        </View>
+        <RiseIn delay={260}>
+          <TurnlyText testID="plan-ready-title" variant="heading" style={{ color: theme.text, fontSize: 31, lineHeight: 40, textAlign: 'center' }}>
+            {isAr ? 'خطتك جاهزة!' : 'Your plan is ready!'}
+          </TurnlyText>
+          <TurnlyText style={{ color: theme.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 4 }}>
+            {isAr ? levelLabel.ar : levelLabel.en}
+          </TurnlyText>
+        </RiseIn>
+      </View>
 
-      <LearningCard style={{ gap: 12 }}>
-        <TurnlyText variant="kicker" style={{ color: theme.accent }}>{isAr ? 'مسار اليوم' : 'TODAY’S PATH'}</TurnlyText>
-        <PlanStep icon="play-circle-outline" title={isAr ? 'فكرة قصيرة' : 'One short lesson'} detail={clip ? (isAr ? clip.titleAr : clip.titleEn) : (isAr ? 'الدرس التالي من المنهج' : 'Your next curriculum lesson')} theme={theme} isAr={isAr} />
-        <PlanStep icon="checkmark-circle-outline" title={isAr ? 'طبّق الفكرة' : 'Practice the idea'} detail={isAr ? 'أسئلة قصيرة مع تغذية راجعة فورية' : 'Short questions with immediate feedback'} theme={theme} isAr={isAr} />
-        <PlanStep icon="refresh-circle-outline" title={isAr ? 'راجع ما يحتاج تثبيتاً' : 'Review what needs practice'} detail={isAr ? 'تتغير المراجعة مع إجاباتك' : 'Review adapts to your answers'} theme={theme} isAr={isAr} />
-        <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 2 }} />
-        <TurnlyText style={{ color: theme.muted, fontSize: 14 }}>
-          {isAr ? `هدفك اليومي: ${goal} دقيقة` : `Your daily goal: ${goal} minutes`}
-        </TurnlyText>
-      </LearningCard>
+      <RiseIn delay={420}>
+        <TeacherVideoPanel clipId="planReveal" isAr={isAr} compact voice />
+      </RiseIn>
 
-      <LearningPrimaryAction
-        testID="personalized-plan-start"
-        label={isAr ? 'متابعة' : 'Continue'}
-        icon={isAr ? 'arrow-back' : 'arrow-forward'}
-        onPress={() => { void continueToPaywall(); }}
-      />
+      <RiseIn delay={560}>
+        <LearningCard style={{ gap: 10 }}>
+          <TurnlyText variant="kicker" style={{ color: theme.accent, textAlign: isAr ? 'right' : 'left' }}>
+            {isAr ? 'أين ستكون بعد 4 أسابيع' : 'WHERE YOU’LL BE IN 4 WEEKS'}
+          </TurnlyText>
+          <View onLayout={event => setChartWidth(event.nativeEvent.layout.width)}>
+            {chartWidth > 0 ? (
+              <ProjectionChart
+                points={projection}
+                width={chartWidth}
+                delay={900}
+                isAr={isAr}
+                startLabel={isAr ? 'أنت الآن' : 'You now'}
+                endLabel={isAr ? 'هدفك بعد 4 أسابيع' : 'Your 4-week goal'}
+                labels={isAr ? ['اليوم', 'أ1', 'أ2', 'أ3', 'أ4'] : ['Today', 'W1', 'W2', 'W3', 'W4']}
+              />
+            ) : <View style={{ height: 170 }} />}
+          </View>
+          <TurnlyText style={{ color: theme.muted, fontSize: 12, lineHeight: 18, textAlign: isAr ? 'right' : 'left' }}>
+            {isAr
+              ? `تقدير توضيحي مبني على تقييمك وهدف ${goal} دقيقة يومياً، وليس وعداً بنتيجة.`
+              : `An illustration based on your placement and a ${goal}-minute daily goal, not a guaranteed result.`}
+          </TurnlyText>
+        </LearningCard>
+      </RiseIn>
+
+      <RiseIn delay={720}>
+        <LearningCard style={{ gap: 12 }}>
+          <TurnlyText variant="kicker" style={{ color: theme.accent, textAlign: isAr ? 'right' : 'left' }}>{isAr ? 'مسار اليوم' : 'TODAY’S PATH'}</TurnlyText>
+          <TurnlyText style={{ color: theme.muted, fontSize: 14, lineHeight: 21, textAlign: isAr ? 'right' : 'left' }}>
+            {isAr
+              ? `اخترت ${selfLevelLabel}، وسنركز على ${studyGoalLabel} بخطوات قصيرة.`
+              : `You described yourself as ${selfLevelLabel.toLowerCase()}; we’ll focus on ${studyGoalLabel} with short, guided steps.`}
+          </TurnlyText>
+          {[
+            { icon: 'play-circle-outline' as const, title: isAr ? 'فكرة قصيرة' : 'One short lesson', detail: clip ? (isAr ? clip.titleAr : clip.titleEn) : (isAr ? 'الدرس التالي من المنهج' : 'Your next curriculum lesson') },
+            { icon: 'checkmark-circle-outline' as const, title: isAr ? 'طبّق الفكرة' : 'Practice the idea', detail: isAr ? 'أسئلة قصيرة مع تغذية راجعة فورية' : 'Short questions with immediate feedback' },
+            { icon: 'refresh-circle-outline' as const, title: isAr ? 'راجع ما يحتاج تثبيتاً' : 'Review what needs practice', detail: isAr ? 'تتغير المراجعة مع إجاباتك' : 'Review adapts to your answers' },
+          ].map((step, index) => (
+            <RiseIn key={step.title} delay={900 + index * 150}>
+              <PlanStep icon={step.icon} title={step.title} detail={step.detail} theme={theme} isAr={isAr} />
+            </RiseIn>
+          ))}
+          <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 2 }} />
+          <TurnlyText style={{ color: theme.muted, fontSize: 14, textAlign: isAr ? 'right' : 'left' }}>
+            {isAr ? `هدفك اليومي: ${goal} دقيقة` : `Your daily goal: ${goal} minutes`}
+          </TurnlyText>
+        </LearningCard>
+      </RiseIn>
+
+      <RiseIn delay={1100}>
+        <LearningPrimaryAction
+          testID="personalized-plan-start"
+          label={isAr ? 'ابدأ خطتي' : 'Start my plan'}
+          icon={isAr ? 'arrow-back' : 'arrow-forward'}
+          onPress={() => { void continueToPaywall(); }}
+        />
+      </RiseIn>
     </LearningScreen>
-  );
-}
-
-function ViewIcon({ color }: { color: string }) {
-  return (
-    <View style={{ width: 56, height: 56, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}20` }}>
-      <Ionicons name="sparkles-outline" size={27} color={color} />
-    </View>
   );
 }
 

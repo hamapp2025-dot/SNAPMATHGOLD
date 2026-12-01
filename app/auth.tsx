@@ -39,6 +39,7 @@ import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
 
 import { switchLocalDataOwner } from '../src/utils/accountLocalData';
+import { captureGuestJourney, claimGuestJourney, saveJourneyStage, type GuestJourneySnapshot } from '../src/learning/journeyFlow';
 
 const BG = '#070A17';
 const SURFACE = 'rgba(20,26,54,0.84)';
@@ -57,11 +58,11 @@ const GOOGLE_WEB_CLIENT_ID = (Constants.expoConfig?.extra?.googleWebClientId ?? 
 WebBrowser.maybeCompleteAuthSession();
 
 type AuthMode = 'login' | 'signup';
-type NextRoute = '/auth' | '/onboarding' | '/placement' | '/(tabs)';
+type NextRoute = '/auth' | '/onboarding' | '/placement' | '/subscription' | '/(tabs)';
 
 function normalizeNextRoute(value: string | string[] | undefined): NextRoute {
   const route = Array.isArray(value) ? value[0] : value;
-  if (route === '/auth' || route === '/onboarding' || route === '/placement' || route === '/(tabs)') {
+  if (route === '/auth' || route === '/onboarding' || route === '/placement' || route === '/subscription' || route === '/(tabs)') {
     return route;
   }
   return '/auth';
@@ -396,6 +397,19 @@ export default function AuthScreen() {
     [params.mode, nextRoute]
   );
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  /** Signing up after the plan reveal: the guest's answers and plan move to the new account, then the paywall opens. */
+  const fromPlan = nextRoute === '/subscription';
+  const guestSnapshotRef = useRef<GuestJourneySnapshot | null>(null);
+  const snapshotGuestJourney = async () => {
+    if (!fromPlan || auth.currentUser) return;
+    guestSnapshotRef.current = await captureGuestJourney().catch(() => null);
+  };
+  const finishPlanSignup = async (uid: string) => {
+    const snapshot = guestSnapshotRef.current;
+    if (snapshot) await claimGuestJourney(uid, snapshot).catch(() => {});
+    else await saveJourneyStage('paywall').catch(() => {});
+    router.replace({ pathname: '/subscription', params: { source: 'onboarding' } });
+  };
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -446,6 +460,17 @@ export default function AuthScreen() {
       };
     }
 
+    if (nextRoute === '/subscription') {
+      return {
+        title: isAr ? 'احفظ خطتك' : 'Save your plan',
+        subtitle: isAr
+          ? 'أنشئ حساباً لنحفظ نتيجة تقييمك وخطتك وتقدمك على كل أجهزتك.'
+          : 'Create an account so your placement, plan and progress stay with you on every device.',
+        cardTitle: isAr ? 'خطوة واحدة قبل البدء' : 'One step before you start',
+        cardSub: isAr ? 'الاسم، البريد، وكلمة المرور فقط.' : 'Just your name, email, and password.',
+      };
+    }
+
     return {
       title: isAr ? 'أنشئ حسابك' : 'Create your account',
       subtitle: isAr
@@ -454,7 +479,7 @@ export default function AuthScreen() {
       cardTitle: isAr ? 'أنشئ حساباً خلال دقيقة' : 'Create your account in under a minute',
       cardSub: isAr ? 'نبدأ بالاسم، البريد، وكلمة المرور فقط.' : 'We only need your name, email, and password.',
     };
-  }, [isAr, mode]);
+  }, [isAr, mode, nextRoute]);
 
   const persistProviderUser = async (uid: string, displayName: string) => {
     const [existingName, onboardingDone] = await Promise.all([
@@ -472,6 +497,10 @@ export default function AuthScreen() {
     }
 
     await AsyncStorage.multiSet(pairs);
+    if (fromPlan) {
+      await finishPlanSignup(uid);
+      return;
+    }
     router.replace(nextRoute === '/auth' ? (onboardingDone === '1' ? '/(tabs)' : '/onboarding') : nextRoute);
   };
 
@@ -501,6 +530,7 @@ export default function AuthScreen() {
 
   const handleProviderCredential = async (credential: any, providedName?: string) => {
     setError(null);
+    await snapshotGuestJourney();
     const result = await signInWithCredential(auth, credential);
     const resolvedName =
       result.user.displayName?.trim() ||
@@ -564,9 +594,19 @@ export default function AuthScreen() {
 
     setLoading(true);
     try {
+      await snapshotGuestJourney();
       if (mode === 'signup') {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await updateProfile(cred.user, { displayName: name.trim() });
+        if (fromPlan) {
+          await AsyncStorage.multiSet([
+            ['@snapmath_name', name.trim()],
+            [WELCOME_KEY, '1'],
+            ['@snapmath_uid', cred.user.uid],
+          ]);
+          await finishPlanSignup(cred.user.uid);
+          return;
+        }
         if (nextRoute !== '/placement') await AsyncStorage.removeItem('@snapmath_onboarding_done');
         await AsyncStorage.multiSet([
           ['@snapmath_name', name.trim()],
@@ -587,6 +627,10 @@ export default function AuthScreen() {
           [WELCOME_KEY, '1'],
           ['@snapmath_uid', cred.user.uid],
         ]);
+        if (fromPlan) {
+          await finishPlanSignup(cred.user.uid);
+          return;
+        }
         router.replace(nextRoute === '/auth' ? (onboardingDone === '1' ? '/(tabs)' : '/onboarding') : nextRoute);
       }
     } catch (err: any) {
@@ -638,6 +682,12 @@ export default function AuthScreen() {
   };
 
   const enterAsGuest = async () => {
+    if (fromPlan) {
+      // Guests can still see Premium options and continue without an account.
+      await saveJourneyStage('paywall').catch(() => {});
+      router.replace({ pathname: '/subscription', params: { source: 'onboarding' } });
+      return;
+    }
     try {
       const [savedName, onboardingDone] = await Promise.all([
         AsyncStorage.getItem('@snapmath_name'),
@@ -697,7 +747,9 @@ export default function AuthScreen() {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled">
             <TouchableOpacity
-              onPress={() => router.replace({ pathname: '/welcome', params: { next: nextRoute } })}
+              onPress={() => (fromPlan
+                ? router.replace('/personalized-plan')
+                : router.replace({ pathname: '/welcome', params: { next: nextRoute } }))}
               activeOpacity={0.85}
               style={[s.backPill, { borderColor: ui.accentBorder, backgroundColor: ui.panelRaised }, isAr && s.backPillRtl]}>
               <Ionicons
@@ -884,14 +936,18 @@ export default function AuthScreen() {
               style={s.guestWrap}>
               <View style={[s.guestInner, { borderColor: ui.accentBorder, backgroundColor: ui.panelRaised }, isAr && s.rowReverse]}>
                 <Ionicons name="compass-outline" size={17} color={theme.accent} />
-                <Text style={[s.guestText, { color: theme.accent }]}>{t('authExploreGuest')}</Text>
+                <Text style={[s.guestText, { color: theme.accent }]}>
+                  {fromPlan ? (isAr ? 'المتابعة بدون حساب' : 'Continue without an account') : t('authExploreGuest')}
+                </Text>
               </View>
             </TouchableOpacity>
 
             <Text style={[s.guestHint, { color: theme.muted }]}>
-              {isAr
-                ? 'ابدأ كضيف الآن، ويمكنك إنشاء حساب لاحقاً بدون تعقيد.'
-                : 'Start as a guest now, then create an account later when you are ready.'}
+              {fromPlan
+                ? (isAr ? 'أنشئ حساباً لحفظ خطتك ونتيجة تقييمك على كل أجهزتك.' : 'Create an account to keep your plan and placement result on every device.')
+                : isAr
+                  ? 'ابدأ كضيف الآن، ويمكنك إنشاء حساب لاحقاً بدون تعقيد.'
+                  : 'Start as a guest now, then create an account later when you are ready.'}
             </Text>
           </ScrollView>
         </KeyboardAvoidingView>

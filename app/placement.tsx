@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,11 +6,18 @@ import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { TurnlyText } from '../src/components/TurnlyText';
 import { TurnlySkeleton } from '../src/components/TurnlyUI';
-import { LearningCard, LearningHeader, LearningNotice, LearningPrimaryAction, LearningProgress, LearningQuestionCard, LearningScreen } from '../src/learning/LearningUI';
+import { LearningCard, LearningHeader, LearningNotice, LearningPrimaryAction, LearningProgress, LearningScreen } from '../src/learning/LearningUI';
 import { QUESTION_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
+import { ChoiceCard, RiseIn } from '../src/onboarding/motion';
+import { haptic } from '../src/utils/haptics';
+import { stabilizeMixedMathText } from '../src/utils/bidi';
+import { getLocalizedQuestionOption } from '../src/utils/questionOptions';
+
+/** Lets the pop and tick land before the next question slides in. */
+const AUTO_ADVANCE_MS = 520;
 
 export default function PlacementScreen() {
   const router = useRouter();
@@ -41,13 +48,22 @@ export default function PlacementScreen() {
     setSaveFailed(!saved);
   };
 
-  const submit = async () => {
-    if (!question || selected === null || saving) return;
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (advanceTimer.current) clearTimeout(advanceTimer.current); }, []);
+
+  const pick = (choice: number) => {
+    if (saving || selected !== null) return;
+    setSelected(choice);
+    advanceTimer.current = setTimeout(() => { void submit(choice); }, AUTO_ADVANCE_MS);
+  };
+
+  const submit = async (choice: number | null = selected) => {
+    if (!question || choice === null || saving) return;
     const isFinalQuestion = !!placement
       && Object.keys(placement.answers).length + 1 >= placement.questionIds.length;
     setSaving(true);
     setSaveFailed(false);
-    const saved = await learning.answerPlacement(question.id, selected);
+    const saved = await learning.answerPlacement(question.id, choice);
     setSaving(false);
     if (!saved) {
       setSaveFailed(true);
@@ -55,6 +71,7 @@ export default function PlacementScreen() {
     }
     setSelected(null);
     if (isFinalQuestion) {
+      haptic.success();
       await saveJourneyStage('placement-analyzing');
       router.replace('/placement-analyzing');
     }
@@ -99,7 +116,7 @@ export default function PlacementScreen() {
         </>
       ) : !placement ? (
         <>
-          <TeacherVideoPanel clipId="placementIntro" isAr={isAr} compact />
+          <TeacherVideoPanel clipId="placementIntro" isAr={isAr} compact voice />
           <LearningCard>
             <View style={[styles.resultIcon, { backgroundColor: theme.accentSurface }]}>
               <Ionicons name="compass-outline" color={theme.accent} size={26} />
@@ -117,22 +134,46 @@ export default function PlacementScreen() {
           <LearningProgress value={(Object.keys(placement.answers).length / placement.questionIds.length) * 100} label={isAr
             ? `السؤال ${index + 1} من ${placement.questionIds.length}`
             : `Question ${index + 1} of ${placement.questionIds.length}`} />
-          <LearningQuestionCard
-            questionNumber={isAr ? `السؤال ${index + 1}` : `Question ${index + 1}`}
-            prompt={isAr ? question.qAr : question.qEn}
-            options={question.options}
-            selected={selected}
-            onSelect={setSelected}
-            disabled={saving}
-          />
-          {saveFailed || learning.error === 'save' ? <LearningNotice tone="danger">{isAr ? 'تعذر حفظ إجابتك. حاول مرة أخرى.' : 'Your answer could not be saved. Please try again.'}</LearningNotice> : null}
-          <LearningPrimaryAction
-            testID="placement-save-answer"
-            label={saving ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (isAr ? 'تأكيد الإجابة' : 'Save answer')}
-            onPress={submit}
-            disabled={selected === null || saving}
-            icon="arrow-forward"
-          />
+          <RiseIn key={question.id} fromX={isAr ? -36 : 36} distance={0} duration={380}>
+            <LearningCard>
+              <TurnlyText style={[styles.questionNumber, { color: theme.accent }, isAr && styles.rtl]}>
+                {isAr ? `السؤال ${index + 1}` : `Question ${index + 1}`}
+              </TurnlyText>
+              <TurnlyText style={[styles.prompt, { color: theme.text }, isAr && styles.rtl]}>
+                {stabilizeMixedMathText(isAr ? question.qAr : question.qEn, isAr)}
+              </TurnlyText>
+              <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={isAr ? 'خيارات الإجابة' : 'Answer choices'}>
+                {question.options.map((option, optionIndex) => (
+                  <ChoiceCard
+                    key={`${question.id}-${optionIndex}`}
+                    testID={`learning-option-${optionIndex}`}
+                    label={`${isAr ? 'الخيار' : 'Option'} ${optionIndex + 1}: ${option}`}
+                    badge={String.fromCharCode(65 + optionIndex)}
+                    selected={selected === optionIndex}
+                    onPress={() => pick(optionIndex)}
+                    isAr={isAr}
+                    disabled={saving || (selected !== null && selected !== optionIndex)}
+                  >
+                    <TurnlyText style={[styles.optionText, { color: theme.text }, isAr && styles.rtl]}>
+                      {stabilizeMixedMathText(getLocalizedQuestionOption(option, isAr), isAr)}
+                    </TurnlyText>
+                  </ChoiceCard>
+                ))}
+              </View>
+            </LearningCard>
+          </RiseIn>
+          {saveFailed || learning.error === 'save' ? (
+            <>
+              <LearningNotice tone="danger">{isAr ? 'تعذر حفظ إجابتك. حاول مرة أخرى.' : 'Your answer could not be saved. Please try again.'}</LearningNotice>
+              <LearningPrimaryAction
+                testID="placement-save-answer"
+                label={saving ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (isAr ? 'حاول مرة أخرى' : 'Try again')}
+                onPress={() => { void submit(); }}
+                disabled={selected === null || saving}
+                icon="refresh-outline"
+              />
+            </>
+          ) : null}
           <TurnlyText style={[styles.quietNote, { color: theme.muted }, isAr && styles.rtl]}>
             {isAr ? 'تُحفظ كل إجابة تلقائياً، ويمكنك المتابعة لاحقاً.' : 'Each answer saves as you go. You can return later.'}
           </TurnlyText>
@@ -151,5 +192,9 @@ const styles = StyleSheet.create({
   resultTitle: { fontSize: 24, lineHeight: 34 },
   resultSub: { fontSize: 15, lineHeight: 24 },
   quietNote: { fontSize: 12, textAlign: 'center' },
+  questionNumber: { fontSize: 13 },
+  prompt: { fontSize: 20, lineHeight: 30, fontWeight: '700' },
+  options: { gap: 9, marginTop: 5 },
+  optionText: { fontSize: 15, lineHeight: 22 },
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
 });

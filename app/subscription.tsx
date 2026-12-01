@@ -11,6 +11,10 @@ import { useT } from '../src/config/LanguageContext';
 import { useSubscription, type SubscriptionDuration } from '../src/subscriptions/SubscriptionContext';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
+import { RiseIn } from '../src/onboarding/motion';
+import { FeatureList, PlanPop, ReviewsRow, TrialTimeline } from '../src/onboarding/PaywallParts';
+import { PAYWALL_REVIEWS } from '../src/config/paywallReviews';
+import { haptic } from '../src/utils/haptics';
 
 const DURATION_ORDER: SubscriptionDuration[] = ['monthly', 'semester', 'annual'];
 
@@ -140,6 +144,18 @@ export default function SubscriptionScreen() {
     }
   };
 
+  const trialSteps = selectedPlan.trialDays > 0 ? [
+    { icon: 'lock-open-outline' as const, title: isAr ? 'اليوم' : 'Today', detail: isAr ? 'افتح كل الدروس والتدريب الموجّه.' : 'Unlock every lesson and guided practice.' },
+    { icon: 'notifications-outline' as const, title: isAr ? `اليوم ${Math.max(1, selectedPlan.trialDays - 2)}` : `Day ${Math.max(1, selectedPlan.trialDays - 2)}`, detail: isAr ? 'نذكّرك قبل انتهاء الفترة التجريبية.' : 'We remind you before your trial ends.' },
+    { icon: 'card-outline' as const, title: isAr ? `اليوم ${selectedPlan.trialDays}` : `Day ${selectedPlan.trialDays}`, detail: isAr ? 'يبدأ الاشتراك ما لم تلغِه قبلها.' : 'Your subscription starts unless you cancel before.' },
+  ] : null;
+  const features = [
+    { icon: 'play-circle-outline' as const, text: isAr ? 'كل دروس منهج التوجيهي مع الأستاذ' : 'Every Tawjihi lesson with your teacher' },
+    { icon: 'checkmark-done-outline' as const, text: isAr ? 'تدريب موجّه مع تغذية راجعة فورية' : 'Guided practice with instant feedback' },
+    { icon: 'sparkles-outline' as const, text: isAr ? 'مساعد ذكي يشرح الحل خطوة بخطوة' : 'AI helper that explains each step' },
+    { icon: 'trending-up-outline' as const, text: isAr ? 'خطتك الشخصية وتقدمك محفوظان' : 'Your personal plan and progress, saved' },
+  ];
+
   const primaryLabel = isPremiumActive
     ? (isAr ? 'إدارة الاشتراك' : 'Manage subscription')
     : selectedPlan.trialDays > 0
@@ -169,7 +185,7 @@ export default function SubscriptionScreen() {
           <View style={styles.backButton} />
         </View>
 
-        <View style={styles.hero}>
+        <RiseIn delay={40} distance={22} style={styles.hero}>
           <View style={[styles.heroMark, { backgroundColor: theme.accentSurface, borderColor: theme.glassBorder }]}>
             <Ionicons name="sparkles-outline" size={23} color={theme.accent} />
           </View>
@@ -182,12 +198,13 @@ export default function SubscriptionScreen() {
               ? 'دروس مركزة، أمثلة محلولة، وتدريب يساعدك تدخل الامتحان بثقة.'
               : 'Focused lessons, worked examples, and practice for a steadier exam day.'}
           </Text>
-          <View style={[styles.benefitLine, isAr && styles.rowRtl]}>
-            <Benefit icon="play-circle-outline" text={isAr ? 'دروس كاملة' : 'Full lessons'} theme={theme} />
-            <Benefit icon="checkmark-circle-outline" text={isAr ? 'تدريب موجّه' : 'Guided practice'} theme={theme} />
-            <Benefit icon="bookmark-outline" text={isAr ? 'تقدّم محفوظ' : 'Progress saved'} theme={theme} />
-          </View>
+        </RiseIn>
+
+        <View style={[styles.featureCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <FeatureList items={features} isAr={isAr} delay={260} />
         </View>
+
+        <ReviewsRow reviews={PAYWALL_REVIEWS} isAr={isAr} />
 
         {isPremiumActive ? (
           <View style={[styles.activeNote, { backgroundColor: theme.surface, borderColor: theme.border }]} testID="subscription-active">
@@ -205,18 +222,21 @@ export default function SubscriptionScreen() {
           <Text style={[styles.sectionAside, { color: theme.muted }]}>{isAr ? 'إلغاء في أي وقت' : 'Cancel anytime'}</Text>
         </View>
 
-        <View style={styles.planList}>
+        <RiseIn delay={520} style={styles.planList}>
           {plans.map((plan) => {
             const selected = plan.key === selectedKey;
             const annual = plan.key === 'annual';
             return (
+              <PlanPop key={plan.key} selected={selected}>
               <TouchableOpacity
-                key={plan.key}
                 testID={`plan-${plan.key}`}
                 accessibilityRole="radio"
                 aria-checked={selected}
                 accessibilityState={{ checked: selected }}
-                onPress={() => setSelectedKey(plan.key)}
+                onPress={() => {
+                  if (plan.key !== selectedKey) haptic.select();
+                  setSelectedKey(plan.key);
+                }}
                 activeOpacity={0.85}
                 style={[
                   styles.planCard,
@@ -247,9 +267,19 @@ export default function SubscriptionScreen() {
                   </View>
                 </View>
               </TouchableOpacity>
+              </PlanPop>
             );
           })}
-        </View>
+        </RiseIn>
+
+        {trialSteps && !isPremiumActive ? (
+          <View style={[styles.featureCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Text style={[styles.sectionTitle, { color: theme.text }, isAr && styles.arabicText]}>
+              {isAr ? 'كيف تعمل الفترة التجريبية' : 'How your free trial works'}
+            </Text>
+            <TrialTimeline key={`${selectedKey}-${selectedPlan.trialDays}`} steps={trialSteps} isAr={isAr} delay={680} />
+          </View>
+        ) : null}
 
         <View style={[styles.trialNote, { borderColor: theme.glassBorder, backgroundColor: theme.accentSurface }, isAr && styles.rowRtl]}>
           <Ionicons name="time-outline" size={17} color={theme.accent} />
@@ -331,15 +361,6 @@ export default function SubscriptionScreen() {
   );
 }
 
-function Benefit({ icon, text, theme }: { icon: keyof typeof Ionicons.glyphMap; text: string; theme: ReturnType<typeof useAppTheme>['theme'] }) {
-  return (
-    <View style={styles.benefit}>
-      <Ionicons name={icon} size={15} color={theme.accent} />
-      <Text style={[styles.benefitText, { color: theme.muted }]}>{text}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 20, gap: 16 },
@@ -355,6 +376,7 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 11, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '600', letterSpacing: 1.4 },
   heroTitle: { fontSize: 29, lineHeight: 38, fontFamily: 'CormorantGaramond_600SemiBold', fontWeight: '600', textAlign: 'center', marginTop: 4 },
   heroCopy: { fontSize: 14, lineHeight: 21, fontFamily: 'IBM Plex Sans Arabic', textAlign: 'center', maxWidth: 330, marginTop: 2 },
+  featureCard: { borderWidth: 1, borderRadius: 18, padding: 14, gap: 12 },
   benefitLine: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', gap: 6, marginTop: 17 },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   benefitText: { fontSize: 11, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '500' },

@@ -10,30 +10,56 @@ import {
   TEACHER_CLIPS,
   type TeacherClipId,
 } from './teacherMediaConfig';
+import { useTeacherMuted } from './teacherSound';
 
 export default function TeacherVideoPanel({
   clipId,
   isAr,
   compact = false,
+  voice = false,
+  onEnded,
 }: {
   clipId: TeacherClipId;
   isAr: boolean;
   compact?: boolean;
+  /** Onboarding mode: play once with the teacher's voice (subject to the session mute preference). */
+  voice?: boolean;
+  onEnded?: () => void;
 }) {
   const { theme } = useAppTheme();
   const { height: screenHeight } = useWindowDimensions();
   const clip = TEACHER_CLIPS[clipId];
-  const [muted, setMuted] = useState(true);
+  const [sessionMuted, setSessionMuted] = useTeacherMuted();
+  const [localMuted, setLocalMuted] = useState(true);
+  const muted = voice ? sessionMuted : localMuted;
+  const setMuted = (update: (value: boolean) => boolean) => {
+    if (voice) setSessionMuted(update(sessionMuted));
+    else setLocalMuted(update);
+  };
+  const [ended, setEnded] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [frameWidth, setFrameWidth] = useState(0);
   // Captions default to the app language; students can flip to the other language.
   const [captionArabic, setCaptionArabic] = useState(isAr);
   useEffect(() => { setCaptionArabic(isAr); }, [isAr]);
   const player = useVideoPlayer(clip.source, instance => {
-    instance.loop = true;
-    instance.muted = true;
-    instance.audioMixingMode = 'mixWithOthers';
+    instance.loop = !voice;
+    instance.muted = voice ? sessionMuted : true;
+    instance.audioMixingMode = voice ? 'duckOthers' : 'mixWithOthers';
   });
+
+  useEventListener(player, 'playToEnd', () => {
+    if (!voice) return;
+    setEnded(true);
+    onEnded?.();
+  });
+
+  const replay = () => {
+    setEnded(false);
+    if (muted) setMuted(() => false);
+    player.currentTime = 0;
+    player.play();
+  };
 
   useEventListener(player, 'statusChange', ({ status }) => {
     setVideoFailed(status === 'error');
@@ -114,6 +140,17 @@ export default function TeacherVideoPanel({
         >
           <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={17} color={theme.text} />
         </Pressable>
+        {voice && ended ? (
+          <Pressable
+            testID="teacher-video-replay"
+            accessibilityRole="button"
+            accessibilityLabel={isAr ? 'إعادة تشغيل رسالة المعلم' : 'Replay teacher message'}
+            onPress={replay}
+            style={[styles.iconButton, { backgroundColor: withAlpha(theme.bg, 0.72), borderColor: withAlpha(theme.text, 0.2) }]}
+          >
+            <Ionicons name="refresh" size={17} color={theme.text} />
+          </Pressable>
+        ) : null}
         </View>
       </View>
 

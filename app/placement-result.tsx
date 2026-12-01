@@ -8,6 +8,8 @@ import { LearningCard, LearningHeader, LearningPrimaryAction, LearningScreen } f
 import { summarizePlacement } from '../src/learning/placementSummary';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
 import { useLearning } from '../src/learning/useLearning';
+import { PopIn, RiseIn, SmoothProgressBar } from '../src/onboarding/motion';
+import { haptic } from '../src/utils/haptics';
 
 export default function PlacementResultScreen() {
   const router = useRouter();
@@ -21,6 +23,7 @@ export default function PlacementResultScreen() {
   );
 
   const continueToPlan = async () => {
+    haptic.medium();
     await saveJourneyStage('personalized-plan');
     router.replace('/personalized-plan');
   };
@@ -47,6 +50,7 @@ export default function PlacementResultScreen() {
   return (
     <LearningScreen>
       <LearningHeader title={isAr ? 'نتيجة التقييم' : 'Your assessment'} />
+      <RiseIn delay={60}>
       <LearningCard style={{ gap: 8 }}>
         <TurnlyText variant="kicker" style={{ color: theme.accent }}>
           {isAr ? 'نقطة البداية' : 'YOUR STARTING POINT'}
@@ -59,19 +63,23 @@ export default function PlacementResultScreen() {
             ? `أجبت بشكل صحيح عن ${result.correct} من ${result.total} أسئلة. هذه نقطة بداية وليست علامة نهائية.`
             : `You answered ${result.correct} of ${result.total} questions correctly. This is a starting point, not a final grade.`}
         </TurnlyText>
-        <View style={[styles.scoreTrack, { backgroundColor: theme.surfaceSoft }]}>
-          <View style={[styles.scoreFill, { width: `${result.accuracy}%`, backgroundColor: theme.accent }]} />
+        <View style={{ marginTop: 6 }}>
+          <SmoothProgressBar value={result.accuracy} height={9} fromZero delay={450} rtl={isAr} />
         </View>
-        <TurnlyText style={{ color: theme.accent, fontSize: 14, fontWeight: '700' }}>
-          {isAr ? `دقة ${result.accuracy}%` : `${result.accuracy}% accuracy`}
-        </TurnlyText>
+        <PopIn delay={900}>
+          <TurnlyText style={{ color: theme.accent, fontSize: 14, fontWeight: '700', textAlign: isAr ? 'right' : 'left' }}>
+            {isAr ? `دقة ${result.accuracy}%` : `${result.accuracy}% accuracy`}
+          </TurnlyText>
+        </PopIn>
       </LearningCard>
+      </RiseIn>
 
+      <RiseIn delay={260}>
       <LearningCard style={{ gap: 16 }}>
         <TurnlyText variant="kicker" style={{ color: theme.accent }}>
           {isAr ? 'حسب الموضوع' : 'BY TOPIC'}
         </TurnlyText>
-        {result.topics.map(topic => (
+        {result.topics.map((topic, topicIndex) => (
           <View key={topic.id} style={{ gap: 7 }}>
             <View style={{ flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <TurnlyText style={{ color: theme.text, fontSize: 14, flex: 1, textAlign: isAr ? 'right' : 'left' }}>
@@ -83,19 +91,18 @@ export default function PlacementResultScreen() {
                   : `${topic.correct}/${topic.answered}`}
               </TurnlyText>
             </View>
-            <View style={[styles.topicTrack, { backgroundColor: theme.surfaceSoft }]}>
-              <View style={[
-                styles.topicFill,
-                {
-                  width: `${topic.percentage ?? 0}%`,
-                  backgroundColor: topic.percentage !== null && topic.percentage >= 70 ? theme.success : theme.accent,
-                  alignSelf: isAr ? 'flex-end' : 'flex-start',
-                },
-              ]} />
-            </View>
+            <SmoothProgressBar
+              value={topic.percentage ?? 0}
+              height={6}
+              fromZero
+              delay={700 + topicIndex * 140}
+              rtl={isAr}
+              color={topic.percentage !== null && topic.percentage >= 70 ? theme.success : theme.accent}
+            />
           </View>
         ))}
       </LearningCard>
+      </RiseIn>
 
       <LearningPrimaryAction
         testID="placement-results-plan"
@@ -107,9 +114,3 @@ export default function PlacementResultScreen() {
   );
 }
 
-const styles = {
-  scoreTrack: { height: 9, borderRadius: 99, overflow: 'hidden' as const, marginTop: 6 },
-  scoreFill: { height: '100%' as const, borderRadius: 99 },
-  topicTrack: { height: 6, borderRadius: 99, overflow: 'hidden' as const },
-  topicFill: { height: '100%' as const, borderRadius: 99 },
-};

@@ -18,6 +18,7 @@ const PENDING_JOURNEY_ROUTES: Record<string, Href> = {
   'placement-analyzing': '/placement-analyzing',
   'placement-result': '/placement-result',
   'personalized-plan': '/personalized-plan',
+  signup: { pathname: '/auth', params: { mode: 'signup', next: '/subscription' } },
   paywall: { pathname: '/subscription', params: { source: 'onboarding' } },
   notifications: '/notifications-prompt',
 };

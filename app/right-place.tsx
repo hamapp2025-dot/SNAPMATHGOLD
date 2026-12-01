@@ -13,6 +13,8 @@ import { ALL_UNITS } from '../src/data/grade12';
 import TeacherAvatar from '../src/media/TeacherAvatar';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
+import { PopIn, RiseIn } from '../src/onboarding/motion';
+import { haptic } from '../src/utils/haptics';
 
 export default function RightPlaceScreen() {
   const router = useRouter();
@@ -38,22 +40,19 @@ export default function RightPlaceScreen() {
     },
   ];
 
-  const continueToAccount = async () => {
-    await saveJourneyStage('placement');
-    router.push({ pathname: '/auth', params: { mode: 'signup', next: '/placement' } });
-  };
-
-  const continueAsGuest = async () => {
-    await saveJourneyStage('placement');
+  // The account is created after the plan reveal, so this step goes straight to the level check.
+  const continueToPlacement = async () => {
+    haptic.medium();
+    await saveJourneyStage('placement').catch(() => {});
     router.replace('/placement');
   };
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TeacherVideoPanel clipId="hook" isAr={isAr} compact />
-        <View style={styles.top}>
-          <TeacherAvatar size={62} />
+        <TeacherVideoPanel clipId="hook" isAr={isAr} compact voice />
+        <RiseIn delay={120} style={styles.top}>
+          <PopIn delay={80}><TeacherAvatar size={62} /></PopIn>
           <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.accent }]}>
             {isAr ? 'خطوتك التالية' : 'YOUR NEXT STEP'}
           </TurnlyText>
@@ -65,8 +64,9 @@ export default function RightPlaceScreen() {
               ? 'سنساعدك على بناء فهم أقوى للرياضيات، خطوة بعد خطوة.'
               : 'We’ll help you build stronger math understanding, one step at a time.'}
           </TurnlyText>
-        </View>
+        </RiseIn>
 
+        <RiseIn delay={320}>
         <LinearGradient
           colors={[withAlpha(theme.accent, 0.2), withAlpha(theme.primary, 0.08)]}
           style={[styles.statCard, { borderColor: withAlpha(theme.accent, 0.28) }, isAr && styles.rowRtl]}
@@ -83,14 +83,15 @@ export default function RightPlaceScreen() {
             </TurnlyText>
           </View>
         </LinearGradient>
+        </RiseIn>
 
         <TurnlyText variant="heading" style={[styles.sectionTitle, { color: theme.text }, isAr && styles.rtl]}>
           {isAr ? 'مع سناب ماث، يمكنك:' : 'With SnapMath, you can:'}
         </TurnlyText>
         <View style={styles.benefits}>
           {benefits.map((benefit, index) => (
+            <RiseIn key={benefit.title} delay={480 + index * 120}>
             <View
-              key={benefit.title}
               style={[
                 styles.benefit,
                 { backgroundColor: theme.surface, borderColor: theme.border },
@@ -110,29 +111,20 @@ export default function RightPlaceScreen() {
               </View>
               <Ionicons name="checkmark-circle" size={18} color={theme.success} />
             </View>
+            </RiseIn>
           ))}
         </View>
 
         <TurnlyTouchableOpacity
           testID="right-place-great"
           accessibilityRole="button"
-          onPress={continueToAccount}
+          onPress={() => { void continueToPlacement(); }}
           style={[styles.primary, { backgroundColor: theme.accent }]}
         >
           <TurnlyText style={[styles.primaryText, { color: theme.primaryInk }]}>
-            {isAr ? 'رائع!' : 'Great!'}
+            {isAr ? 'رائع، لنبدأ' : 'Great, let’s go'}
           </TurnlyText>
           <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={19} color={theme.primaryInk} />
-        </TurnlyTouchableOpacity>
-        <TurnlyTouchableOpacity
-          testID="right-place-guest"
-          accessibilityRole="button"
-          onPress={continueAsGuest}
-          style={styles.guest}
-        >
-          <TurnlyText style={[styles.guestText, { color: theme.muted }]}>
-            {isAr ? 'المتابعة كضيف' : 'Continue as a guest'}
-          </TurnlyText>
         </TurnlyTouchableOpacity>
       </ScrollView>
     </SafeAreaView>
