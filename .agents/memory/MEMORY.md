@@ -6,3 +6,4 @@
 - [Browser evaluation](browser-evaluation.md) — top-frame-only setup; CI=1 preview has no file watching, restart before every capture.
 - [Release packaging and verification](release-packaging.md) — native AppIcon is committed (EAS ships it as-is); no install-time binary downloads; separate build/TestFlight evidence.
 - [Onboarding flow decisions](onboarding-flow.md) — sign-up after plan with guest handoff, no fake reviews, voice rules, web RTL double-flip trap.
+- [Native video teardown](native-video-teardown.md) — released expo-video players throw on iOS; guard calls, keep video failures local, don't label them offline.
