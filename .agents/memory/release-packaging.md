@@ -37,3 +37,7 @@ Because `ios/` is committed, EAS does not regenerate the icon from app config; i
 ## Cloud install must not depend on GitHub binary downloads
 `ffmpeg-static` downloads a binary from GitHub in its install script. A transient download failure failed `npm ci` on EAS. It is now optional because only local media scripts use it.
 **How to apply:** Make tools that download binaries at install time and are not needed by the app optional.
+
+Cloud builds started through the Expo MCP cannot add new iOS capabilities. The App Store profile "SnapMath App Store 2026" lacks Sign in with Apple, and adding the applesignin entitlement fails at codesign. Setting EXPO_APPLE_TEAM_ID/TEAM_TYPE in eas.json lets the worker authenticate with the stored ASC key, but it still reuses the old profile.
+**Why:** capability sync and profile regeneration only happen when eas-cli creates or repairs credentials with Apple auth (interactive).
+**How to apply:** the owner must enable the capability on the App ID and regenerate the profile (an interactive `eas build`, or the Apple portal plus `eas credentials`) before the entitlement and `appleSignInEnabled` are turned on. To check what a profile allows, read embedded.mobileprovision inside the built .ipa.
