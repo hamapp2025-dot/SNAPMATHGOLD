@@ -91,13 +91,8 @@ export default function ForYouScreen() {
         contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 14) + 14, paddingBottom: insets.bottom + 148 }]}
       >
         <View style={[styles.greeting, isAr && styles.rtl]}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
             <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.muted }]}>{isAr ? 'سناب ماث أكاديمي' : 'SNAPMATH ACADEMY'}</TurnlyText>
-            <TurnlyText variant="heading" numberOfLines={1} style={[styles.greetingTitle, { color: theme.text }]}>
-              {isAr
-                ? `مرحباً${studentName ? `، ${studentName}` : ''}`
-                : `Hello${studentName ? `, ${studentName}` : ''}`}
-            </TurnlyText>
           </View>
           <View style={[styles.headerActions, isAr && styles.rtl]}>
             <LanguageToggle />
@@ -123,6 +118,12 @@ export default function ForYouScreen() {
             </TurnlyButton>
           </View>
         </View>
+        {/* Full width so the student's name is never cut off by the header buttons. */}
+        <TurnlyText variant="heading" numberOfLines={2} style={[styles.greetingTitle, { color: theme.text }, isAr && { textAlign: 'right' }]}>
+          {isAr
+            ? `مرحباً${studentName ? `، ${studentName}` : ''}`
+            : `Hello${studentName ? `, ${studentName}` : ''}`}
+        </TurnlyText>
 
         <View testID="home-week-strip" style={[styles.weekStrip, isAr && styles.rtl]}>
           {weekDays.map(day => {
@@ -566,7 +567,7 @@ const styles = StyleSheet.create({
   pathUnit: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.6 },
   pathLessonTitle: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   kicker: { fontSize: 13, textTransform: 'uppercase' },
-  greetingTitle: { fontSize: 23, lineHeight: 31, marginTop: 2 },
+  greetingTitle: { fontSize: 26, lineHeight: 34, marginTop: -6, marginBottom: 2 },
   continueHero: { gap: 8 },
   heroKicker: { color: '#F5CE73', fontSize: 13 },
   heroTitle: { color: '#F3EEE2', fontSize: 30, lineHeight: 38 },

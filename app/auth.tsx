@@ -492,6 +492,8 @@ export default function AuthScreen() {
   }, [isAr, mode, nextRoute]);
 
   const persistProviderUser = async (uid: string, displayName: string) => {
+    // Same as email sign-in: restore this account's saved data before reading it.
+    if (!fromPlan) await switchLocalDataOwner(uid).catch(() => {});
     const [existingName, onboardingDone] = await Promise.all([
       AsyncStorage.getItem('@snapmath_name'),
       AsyncStorage.getItem('@snapmath_onboarding_done'),

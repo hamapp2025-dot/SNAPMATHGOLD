@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEventListener } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { TurnlyText } from '../components/TurnlyText';
@@ -158,7 +159,14 @@ export default function TeacherVideoPanel({
         </Animated.View>
       ) : null}
       <View pointerEvents="none" style={styles.imageScrim} />
-      {coach ? <View pointerEvents="none" style={[styles.coachShade, { backgroundColor: withAlpha(theme.bg, 0.5) }]} /> : null}
+      {coach ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[withAlpha(theme.bg, 0), withAlpha(theme.bg, 0.55), withAlpha(theme.bg, 0.85)]}
+          locations={[0, 0.55, 1]}
+          style={styles.coachShade}
+        />
+      ) : null}
       {coach && ended ? (
         <Pressable
           testID="teacher-video-replay-center"
@@ -232,7 +240,7 @@ export default function TeacherVideoPanel({
 const coachPlayedThisSession = new Set<TeacherClipId>();
 
 const styles = StyleSheet.create({
-  coachShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '34%' },
+  coachShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '48%' },
   bigPlay: {
     position: 'absolute',
     alignSelf: 'center',

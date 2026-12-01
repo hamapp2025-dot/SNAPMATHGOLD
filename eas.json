@@ -20,6 +20,10 @@
     "production": {
       "ios": {
         "image": "macos-sequoia-15.6-xcode-26.0"
+      },
+      "env": {
+        "EXPO_APPLE_TEAM_ID": "6YCUU6JKF6",
+        "EXPO_APPLE_TEAM_TYPE": "INDIVIDUAL"
       }
     }
   },

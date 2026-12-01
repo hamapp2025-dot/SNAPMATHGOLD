@@ -41,7 +41,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.hamzaacademy.app",
-      "buildNumber": "68",
+      "buildNumber": "69",
       "backgroundColor": "#070B17",
       "infoPlist": {
         "NSCameraUsageDescription": "SnapMath uses your camera to scan math problems and provide instant step-by-step solutions.",
@@ -51,7 +51,8 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "icon": "./assets/icon.png"
+      "icon": "./assets/icon.png",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.hamzaacademy.app",
@@ -116,7 +117,7 @@
       "eas": {
         "projectId": "9f363367-d8bf-4a8a-a825-1a31ff2603dc"
       },
-      "appleSignInEnabled": false
+      "appleSignInEnabled": true
     },
     "owner": "hamzeh-dev",
     "runtimeVersion": "1.0.0",
