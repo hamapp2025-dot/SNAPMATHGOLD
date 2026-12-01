@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../src/theme/ThemeContext';
 import { useT } from '../../src/config/LanguageContext';
 import { TurnlyText } from '../../src/components/TurnlyText';
-import { MidnightHero, TurnlyButton, TurnlySkeleton } from '../../src/components/TurnlyUI';
+import { TurnlyButton, TurnlySkeleton } from '../../src/components/TurnlyUI';
 import { ALL_UNITS } from '../../src/data/grade12';
 import { useScoreHistory } from '../../src/hooks/useScoreHistory';
 import { buildCompletedLessonIdSet, isLessonCompleted } from '../../src/utils/lessonProgress';
@@ -16,7 +16,10 @@ import { useLearning } from '../../src/learning/useLearning';
 import { CLIP_BY_ID } from '../../src/learning/catalog';
 import LanguageToggle from '../../src/components/LanguageToggle';
 import { DailyGoalRing } from '../../src/learning/DailyGoalRing';
-import { LearningCard, LearningNotice, LearningProgress, LearningPrimaryAction } from '../../src/learning/LearningUI';
+import { LearningCard, LearningNotice, LearningPrimaryAction } from '../../src/learning/LearningUI';
+import { useXP } from '../../src/hooks/useXP';
+import { useSubscription } from '../../src/subscriptions/SubscriptionContext';
+import TeacherAvatar from '../../src/media/TeacherAvatar';
 
 export default function ForYouScreen() {
   const router = useRouter();
@@ -25,14 +28,19 @@ export default function ForYouScreen() {
   const insets = useSafeAreaInsets();
   const learning = useLearning();
   const { lessonHistory } = useScoreHistory();
+  const { totalXP } = useXP();
+  const { currentTier } = useSubscription();
   const [dailyGoal, setDailyGoal] = useState('20');
+  const [studentName, setStudentName] = useState('');
   const completed = useMemo(() => buildCompletedLessonIdSet(lessonHistory), [lessonHistory]);
   const unitRailRef = useRef<ScrollView>(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    AsyncStorage.getItem('@snapmath_goal').then(value => {
-      if (active && /^(10|20|30|60)$/.test(value ?? '')) setDailyGoal(value!);
+    AsyncStorage.multiGet(['@snapmath_goal', '@snapmath_name']).then(([goalEntry, nameEntry]) => {
+      if (!active) return;
+      if (/^(10|20|30|60)$/.test(goalEntry[1] ?? '')) setDailyGoal(goalEntry[1]!);
+      setStudentName(nameEntry[1]?.trim() ?? '');
     }).catch(() => {});
     return () => { active = false; };
   }, []));
@@ -40,8 +48,22 @@ export default function ForYouScreen() {
   const placementComplete = !!learning.state.placement?.completedAt;
   const clip = learning.plan ? CLIP_BY_ID.get(learning.plan.clipId) : null;
   const clipTitle = clip ? (isAr ? clip.titleAr : clip.titleEn) : '';
-  const planStarted = (learning.progress?.completedSteps ?? 0) > 0
-    || (learning.plan?.clipPositionSec ?? clip?.startSec ?? 0) > (clip?.startSec ?? 0) + 1;
+  const completedSteps = learning.progress?.completedSteps ?? 0;
+  const currentPlanStep = Math.min(completedSteps, 2);
+  const weekDays = useMemo(() => {
+    const today = new Date(`${learning.today}T12:00:00`);
+    const firstDay = new Date(today);
+    firstDay.setDate(today.getDate() - today.getDay());
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(firstDay);
+      date.setDate(firstDay.getDate() + index);
+      return {
+        key: date.toISOString().slice(0, 10),
+        date: date.getDate(),
+        label: (isAr ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'])[index],
+      };
+    });
+  }, [learning.today, isAr]);
 
   if (learning.loading) {
     return (
@@ -65,11 +87,23 @@ export default function ForYouScreen() {
           <View style={{ flex: 1 }}>
             <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.muted }]}>{isAr ? 'سناب ماث أكاديمي' : 'SNAPMATH ACADEMY'}</TurnlyText>
             <TurnlyText variant="heading" numberOfLines={1} style={[styles.greetingTitle, { color: theme.text }]}>
-              {isAr ? 'مرحباً' : 'Hello'}
+              {isAr
+                ? `مرحباً${studentName ? `، ${studentName}` : ''}`
+                : `Hello${studentName ? `, ${studentName}` : ''}`}
             </TurnlyText>
           </View>
           <View style={[styles.headerActions, isAr && styles.rtl]}>
             <LanguageToggle />
+            <TurnlyButton
+              testID="home-journey"
+              variant="glass"
+              small
+              style={{ width: 44, height: 44, paddingHorizontal: 0 }}
+              label={isAr ? 'مسارك' : 'Your journey'}
+              onPress={() => router.push('/your-journey')}
+            >
+              <Ionicons name="git-branch-outline" size={18} color={theme.accent} />
+            </TurnlyButton>
             <TurnlyButton
               testID="home-curriculum"
               variant="glass"
@@ -81,6 +115,25 @@ export default function ForYouScreen() {
               <Ionicons name="grid-outline" size={19} color={theme.accent} />
             </TurnlyButton>
           </View>
+        </View>
+
+        <View testID="home-week-strip" style={[styles.weekStrip, isAr && styles.rtl]}>
+          {weekDays.map(day => {
+            const isToday = day.key === learning.today;
+            return (
+              <View
+                key={day.key}
+                style={[
+                  styles.weekDay,
+                  { backgroundColor: isToday ? withAlpha(theme.accent, 0.18) : theme.surface, borderColor: isToday ? theme.accent : theme.border },
+                ]}
+              >
+                <TurnlyText style={[styles.weekLabel, { color: isToday ? theme.accent : theme.muted }]}>{day.label}</TurnlyText>
+                <TurnlyText variant="number" style={[styles.weekDate, { color: isToday ? theme.text : theme.muted }]}>{day.date}</TurnlyText>
+                {isToday ? <View style={[styles.todayDot, { backgroundColor: theme.accent }]} /> : <View style={styles.todayDot} />}
+              </View>
+            );
+          })}
         </View>
 
         <LearningCard style={[styles.goalSummary, isAr && styles.rtl]}>
@@ -100,6 +153,25 @@ export default function ForYouScreen() {
             <TurnlyText variant="number" style={[styles.streakNumber, { color: theme.text }]}>{learning.summary.streak}</TurnlyText>
             <TurnlyText style={[styles.streakLabel, { color: theme.muted }]}>{isAr ? 'أيام' : 'day streak'}</TurnlyText>
           </View>
+          <View style={[styles.streakSummary, styles.starSummary, { borderColor: theme.border, backgroundColor: theme.surfaceSoft }]}>
+            <Ionicons name="star" size={17} color={theme.gold} />
+            <TurnlyText variant="number" style={[styles.streakNumber, { color: theme.text }]}>{totalXP}</TurnlyText>
+            <TurnlyText style={[styles.streakLabel, { color: theme.muted }]}>{isAr ? 'نجوم' : 'stars'}</TurnlyText>
+          </View>
+        </LearningCard>
+
+        <LearningCard style={[styles.coachCard, isAr && styles.rtl]}>
+          <TeacherAvatar size={48} />
+          <View style={{ flex: 1 }}>
+            <TurnlyText style={[styles.coachGreeting, { color: theme.text }, isAr && { textAlign: 'right' }]}>
+              {isAr ? `أهلاً ${studentName || 'بك'}!` : `Hey ${studentName || 'there'}!`}
+            </TurnlyText>
+            <TurnlyText style={[styles.coachMessage, { color: theme.muted }, isAr && { textAlign: 'right' }]}>
+              {isAr
+                ? 'اخترت لك الأنشطة التالية اليوم. ابدأ بخطوة قصيرة، ثم تابع بالتمرين والمراجعة.'
+                : 'Below are the activities I’ve picked out for you today. Start with one short lesson, then practice and review.'}
+            </TurnlyText>
+          </View>
         </LearningCard>
 
         {learning.error ? (
@@ -110,52 +182,117 @@ export default function ForYouScreen() {
             </TurnlyButton>
           </LearningCard>
         ) : (
-          <MidnightHero style={styles.continueHero}>
-            <TurnlyText variant="kicker" style={styles.heroKicker}>
-              {placementComplete ? (isAr ? 'خطة اليوم' : 'TODAY’S PLAN') : (isAr ? 'خطوتك الأولى' : 'YOUR FIRST STEP')}
-            </TurnlyText>
-            <TurnlyText variant="heading" style={styles.heroTitle}>
-              {placementComplete ? (isAr ? 'جلسة قصيرة، تقدّم ثابت' : 'A small session. Real progress.') : (isAr ? 'اكتشف مستواك' : 'Find your starting point')}
-            </TurnlyText>
-            <TurnlyText style={styles.heroLesson}>
-              {placementComplete
-                ? clipTitle || (isAr ? 'يجري إعداد خطة اليوم المحفوظة.' : 'Your saved daily plan is getting ready.')
-                : (isAr ? 'تقييم من 10 أسئلة يختار نقطة البداية المناسبة.' : 'A 10-question check finds the right place to begin.')}
-            </TurnlyText>
-            {placementComplete ? (
-              <>
-                <View style={[styles.heroMeta, isAr && styles.rtl]}>
-                  <TurnlyText style={styles.heroMetaText}>{isAr ? 'الدرس · تدريب · مراجعة' : 'Lesson · practice · review'}</TurnlyText>
-                  <TurnlyText variant="number" style={[styles.heroPercent, { color: theme.goldLight }]}>{isAr ? '10–15 دقيقة' : '10–15 min'}</TurnlyText>
-                </View>
-                <LearningProgress inverse value={((learning.progress?.completedSteps ?? 0) / 3) * 100} label={isAr
-                  ? `${learning.progress?.completedSteps ?? 0} من 3 خطوات`
-                  : `${learning.progress?.completedSteps ?? 0} of 3 steps`} />
-                <LearningPrimaryAction
-                  label={learning.progress?.complete
-                    ? (isAr ? 'راجع خطة اليوم' : 'Review today’s plan')
-                    : planStarted
-                      ? (isAr ? 'تابع خطة اليوم' : 'Continue today’s plan')
-                      : (isAr ? 'ابدأ خطة اليوم' : 'Start today’s plan')}
-                  icon={isAr ? 'arrow-back' : 'arrow-forward'}
-                  onPress={() => router.push({ pathname: '/daily-plan', params: { day: learning.today } })}
-                  disabled={!learning.plan}
-                />
-              </>
-            ) : (
-              <>
-                <View style={[styles.heroMeta, isAr && styles.rtl]}>
-                  <TurnlyText style={styles.heroMetaText}>{isAr ? 'تقييم قصير' : 'A quick level check'}</TurnlyText>
-                  <TurnlyText variant="number" style={[styles.heroPercent, { color: theme.goldLight }]}>{isAr ? '10 أسئلة' : '10 questions'}</TurnlyText>
-                </View>
+          <View testID="home-today-plan" style={styles.todayPlan}>
+            <View style={[styles.todayPlanHeading, isAr && styles.rtl]}>
+              <View style={{ flex: 1 }}>
+                <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.accent }]}>
+                  {isAr ? 'خطة اليوم' : 'TODAY’S PLAN'}
+                </TurnlyText>
+                <TurnlyText variant="heading" style={[styles.sectionTitle, { color: theme.text }]}>
+                  {placementComplete
+                    ? (isAr ? '١٠–١٥ دقيقة مركزة' : 'A focused 10–15 minutes')
+                    : (isAr ? 'خطوتك الأولى' : 'Your first step')}
+                </TurnlyText>
+              </View>
+              <TurnlyText variant="number" style={[styles.planDuration, { color: theme.accent }]}>
+                {placementComplete ? '10–15 min' : '10 Q'}
+              </TurnlyText>
+            </View>
+            {!placementComplete ? (
+              <LearningCard>
+                <LearningNotice>{isAr ? 'أكمل تقييم تحديد المستوى لفتح خطتك اليومية.' : 'Finish the placement check to unlock your daily plan.'}</LearningNotice>
                 <LearningPrimaryAction
                   label={learning.state.placement ? (isAr ? 'أكمل التقييم' : 'Continue assessment') : (isAr ? 'ابدأ التقييم' : 'Start assessment')}
                   icon={isAr ? 'arrow-back' : 'arrow-forward'}
                   onPress={() => router.push('/placement')}
                 />
-              </>
+              </LearningCard>
+            ) : (
+              <View style={styles.timeline}>
+                {[
+                  { key: 'lesson', icon: 'play-circle-outline' as const, title: isAr ? 'درس قصير' : 'Short lesson', detail: clipTitle || (isAr ? 'فكرة واحدة يشرحها المعلم' : 'One concept with your teacher') },
+                  { key: 'practice', icon: 'pencil-outline' as const, title: isAr ? 'تدريب موجّه' : 'Guided practice', detail: isAr ? 'أسئلة قصيرة وتغذية راجعة' : 'Quick questions with feedback' },
+                  { key: 'review', icon: 'refresh-outline' as const, title: isAr ? 'مراجعة' : 'Review', detail: learning.plan?.reviewIds.length
+                    ? (isAr ? 'راجع الأسئلة المستحقة' : 'Revisit questions due today')
+                    : (isAr ? 'ثبّت الفكرة الأخيرة' : 'Lock in today’s idea') },
+                ].map((task, index) => {
+                  const done = index < completedSteps;
+                  const active = index === currentPlanStep && !learning.progress?.complete;
+                  return (
+                    <View key={task.key} style={styles.timelineRow}>
+                      <View style={styles.timelineRail}>
+                        <View style={[styles.timelineNode, { backgroundColor: done ? theme.success : active ? theme.accent : theme.surface, borderColor: done ? theme.success : active ? theme.accent : theme.border }]}>
+                          <Ionicons name={done ? 'checkmark' : task.icon} size={16} color={done || active ? theme.primaryInk : theme.muted} />
+                        </View>
+                        {index < 2 ? <View style={[styles.timelineLine, { backgroundColor: theme.border }]} /> : null}
+                      </View>
+                      <Pressable
+                        testID={`home-plan-${task.key}`}
+                        accessibilityRole="button"
+                        onPress={() => router.push({ pathname: '/daily-plan', params: { day: learning.today } })}
+                        style={[styles.taskCard, { backgroundColor: active ? theme.surface : theme.surfaceSoft, borderColor: active ? theme.accent : theme.border }]}
+                      >
+                        {active ? (
+                          <LinearGradient
+                            colors={[withAlpha(theme.accent, 0.14), withAlpha(theme.primary, 0.04)]}
+                            style={StyleSheet.absoluteFillObject}
+                          />
+                        ) : null}
+                        <View style={[styles.taskCardCopy, isAr && styles.rtl]}>
+                          <View style={{ flex: 1 }}>
+                            <TurnlyText style={[styles.taskTitle, { color: theme.text }]}>{task.title}</TurnlyText>
+                            <TurnlyText style={[styles.taskDetail, { color: theme.muted }]} numberOfLines={2}>{task.detail}</TurnlyText>
+                          </View>
+                          {active ? (
+                            <View style={[styles.continuePill, { backgroundColor: theme.accent }]}>
+                              <TurnlyText style={[styles.continueLabel, { color: theme.primaryInk }]}>{isAr ? 'تابع' : 'Continue'}</TurnlyText>
+                              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={14} color={theme.primaryInk} />
+                            </View>
+                          ) : (
+                            <TurnlyText style={[styles.taskStatus, { color: done ? theme.success : theme.muted }]}>
+                              {done ? (isAr ? 'مكتمل' : 'Done') : (isAr ? 'التالي' : 'Up next')}
+                            </TurnlyText>
+                          )}
+                        </View>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
             )}
-          </MidnightHero>
+            {currentTier === 'free' ? (
+              <Pressable
+                testID="home-premium-banner"
+                accessibilityRole="button"
+                onPress={() => router.push('/subscription')}
+                style={[styles.subscriptionBanner, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.3) }, isAr && styles.rtl]}
+              >
+                <Ionicons name="sparkles-outline" size={18} color={theme.accent} />
+                <TurnlyText style={[styles.subscriptionCopy, { color: theme.text }]}>
+                  {isAr ? 'افتح كل الدروس مع Premium' : 'Unlock every lesson with Premium'}
+                </TurnlyText>
+                <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={theme.accent} />
+              </Pressable>
+            ) : null}
+            {learning.progress?.complete ? (
+              <LearningPrimaryAction
+                label={isAr ? 'راجع خطة اليوم' : 'Review today’s plan'}
+                icon={isAr ? 'arrow-back' : 'arrow-forward'}
+                onPress={() => router.push({ pathname: '/daily-plan', params: { day: learning.today } })}
+              />
+            ) : null}
+            <TurnlyButton
+              testID="home-open-journey"
+              variant="ghost"
+              small
+              label={isAr ? 'افتح رحلتك' : 'Open your journey'}
+              onPress={() => router.push('/your-journey')}
+            >
+              <TurnlyText style={{ color: theme.accent, fontSize: 14, fontWeight: '700' }}>
+                {isAr ? 'استكشف مسارك الكامل' : 'Explore your full learning path'}
+              </TurnlyText>
+            </TurnlyButton>
+          </View>
         )}
 
         <View style={[styles.sectionHeading, isAr && styles.rtl]}>
@@ -391,10 +528,36 @@ const styles = StyleSheet.create({
   rtl: { flexDirection: 'row-reverse' },
   greeting: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  weekStrip: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
+  weekDay: { flex: 1, minWidth: 0, minHeight: 62, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 5 },
+  weekLabel: { fontSize: 11, fontWeight: '700' },
+  weekDate: { fontSize: 14 },
+  todayDot: { width: 4, height: 4, borderRadius: 2 },
   goalSummary: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   streakSummary: { width: 72, minHeight: 84, borderWidth: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  starSummary: { width: 62 },
   streakNumber: { fontSize: 21, lineHeight: 26 },
   streakLabel: { fontSize: 11, textAlign: 'center' },
+  coachCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  coachGreeting: { fontSize: 16, fontWeight: '700' },
+  coachMessage: { fontSize: 13, lineHeight: 20, marginTop: 3 },
+  todayPlan: { gap: 12 },
+  todayPlanHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  planDuration: { fontSize: 13, fontWeight: '700' },
+  timeline: { gap: 9 },
+  timelineRow: { minHeight: 86, flexDirection: 'row', alignItems: 'stretch', gap: 10 },
+  timelineRail: { width: 30, alignItems: 'center' },
+  timelineNode: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  timelineLine: { flex: 1, width: 2, marginTop: 3, marginBottom: -9 },
+  taskCard: { flex: 1, minHeight: 78, borderRadius: 20, borderWidth: 1, overflow: 'hidden', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 10 },
+  taskCardCopy: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  taskTitle: { fontSize: 15, fontWeight: '700' },
+  taskDetail: { fontSize: 12, lineHeight: 17, marginTop: 2 },
+  taskStatus: { fontSize: 11, fontWeight: '700' },
+  continuePill: { minHeight: 34, borderRadius: 999, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  continueLabel: { fontSize: 12, fontWeight: '700' },
+  subscriptionBanner: { minHeight: 50, borderRadius: 17, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  subscriptionCopy: { flex: 1, fontSize: 13, fontWeight: '600' },
   pathCard: { paddingVertical: 4, gap: 0 },
   pathLesson: { minHeight: 68, width: '100%', flexDirection: 'row', justifyContent: 'flex-start', paddingHorizontal: 5, borderRadius: 0 },
   pathNode: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

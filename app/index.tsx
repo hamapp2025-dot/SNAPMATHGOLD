@@ -13,6 +13,7 @@ import { journeyStageKey } from '../src/learning/journeyFlow';
 type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
 
 const PENDING_JOURNEY_ROUTES: Record<string, Href> = {
+  'right-place': '/right-place',
   placement: '/placement',
   'placement-analyzing': '/placement-analyzing',
   'placement-result': '/placement-result',

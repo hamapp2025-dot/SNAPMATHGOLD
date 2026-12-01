@@ -4,6 +4,7 @@ import { auth } from '../../firebaseConfig';
 export const JOURNEY_STAGE_KEY_PREFIX = '@snapmath_journey_stage';
 
 export type JourneyStage =
+  | 'right-place'
   | 'placement'
   | 'placement-analyzing'
   | 'placement-result'

@@ -19,6 +19,7 @@ import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
 import { runtimeConfig } from '../src/config/runtimeConfig';
 import { journeyStageKey } from '../src/learning/journeyFlow';
+import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 
 const WHITE = '#FFFFFF';
 const TOTAL_STEPS = 5;
@@ -412,14 +413,14 @@ export default function OnboardingScreen() {
         ['@snapmath_start_unit', startUnit ?? 'u1'],
         ['@snapmath_study_goal', studyGoal ?? 'exam-score'],
         ['@snapmath_starting_level', startingLevel],
-        [journeyStageKey(), 'placement'],
+        [journeyStageKey(), 'right-place'],
       ]);
     } catch {
       setSaving(false);
       setSaveFailed(true);
       return;
     }
-    router.replace('/placement');
+    router.replace('/right-place');
   };
 
   const goBack = () => {
@@ -466,6 +467,11 @@ export default function OnboardingScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           <Animated.View style={{ transform: [{ translateX: slideAnim }] }}>
+            <TeacherVideoPanel
+              key={`coach-${step}`}
+              clipId={(['goal', 'motivation', 'level', 'founder', 'dailyTime'] as const)[step - 1]}
+              isAr={isAr}
+            />
             {step === 1 && <Step1 selected={studyGoal} onSelect={setStudyGoal} isAr={isAr} theme={theme} />}
             {step === 2 && <Step2 goal={studyGoal} isAr={isAr} theme={theme} />}
             {step === 3 && <Step3 selected={startingLevel} onSelect={setStartingLevel} isAr={isAr} theme={theme} />}

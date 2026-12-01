@@ -1,0 +1,161 @@
+import React, { useEffect, useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useEventListener } from 'expo';
+import { VideoView, useVideoPlayer } from 'expo-video';
+import { TurnlyText } from '../components/TurnlyText';
+import { useAppTheme } from '../theme/ThemeContext';
+import { withAlpha } from '../theme/colorUtils';
+import {
+  ONBOARDING_TEACHER_CLIPS,
+  type OnboardingTeacherClipId,
+} from './teacherMediaConfig';
+
+export default function TeacherVideoPanel({
+  clipId,
+  isAr,
+}: {
+  clipId: OnboardingTeacherClipId;
+  isAr: boolean;
+}) {
+  const { theme } = useAppTheme();
+  const { height: screenHeight } = useWindowDimensions();
+  const clip = ONBOARDING_TEACHER_CLIPS[clipId];
+  const [muted, setMuted] = useState(true);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const player = useVideoPlayer(clip.source, instance => {
+    instance.loop = true;
+    instance.muted = true;
+    instance.audioMixingMode = 'mixWithOthers';
+  });
+
+  useEventListener(player, 'statusChange', ({ status }) => {
+    setVideoFailed(status === 'error');
+  });
+
+  useEffect(() => {
+    player.muted = muted;
+  }, [muted, player]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') player.play();
+    else player.play();
+    return () => player.pause();
+  }, [player]);
+
+  const panelHeight = Math.min(350, Math.max(235, screenHeight * 0.42));
+  return (
+    <View
+      testID={`teacher-video-${clipId}`}
+      style={[
+        styles.frame,
+        {
+          height: panelHeight,
+          backgroundColor: theme.midnight[0],
+          borderColor: withAlpha(theme.accent, 0.3),
+        },
+      ]}
+    >
+      <Image
+        source={clip.poster}
+        resizeMode="cover"
+        style={StyleSheet.absoluteFillObject}
+      />
+      {!videoFailed ? (
+        <VideoView
+          testID="teacher-video-player"
+          player={player}
+          contentFit="cover"
+          nativeControls={false}
+          style={StyleSheet.absoluteFillObject}
+        />
+      ) : null}
+      <View pointerEvents="none" style={styles.imageScrim} />
+
+      <View style={[styles.topControls, isAr && styles.rowRtl]}>
+        <View style={[styles.placeholderBadge, { backgroundColor: withAlpha(theme.bg, 0.76), borderColor: withAlpha(theme.accent, 0.42) }]}>
+          <View style={[styles.liveDot, { backgroundColor: theme.success }]} />
+          <TurnlyText style={[styles.badgeText, { color: theme.text }]}>
+            {isAr ? 'فيديو تمهيدي' : 'Coach introduction'}
+          </TurnlyText>
+        </View>
+        <Pressable
+          testID="teacher-video-mute"
+          accessibilityRole="button"
+          accessibilityLabel={muted ? (isAr ? 'تشغيل الصوت' : 'Unmute coach video') : (isAr ? 'كتم الصوت' : 'Mute coach video')}
+          onPress={() => setMuted(value => !value)}
+          style={[styles.iconButton, { backgroundColor: withAlpha(theme.bg, 0.72), borderColor: withAlpha(theme.text, 0.2) }]}
+        >
+          <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={17} color={theme.text} />
+        </Pressable>
+      </View>
+
+      <View style={[styles.captionBar, { backgroundColor: withAlpha(theme.bg, 0.86), borderColor: withAlpha(theme.accent, 0.25) }, isAr && styles.rowRtl]}>
+        <Ionicons name="chatbubble-ellipses-outline" size={16} color={theme.goldLight} />
+        <TurnlyText style={[styles.captionText, { color: theme.text }, isAr && styles.textRtl]}>
+          {isAr ? clip.captionAr : clip.captionEn}
+        </TurnlyText>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: {
+    position: 'relative',
+    overflow: 'hidden',
+    width: '100%',
+    borderRadius: 24,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  imageScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(5,9,20,0.12)',
+  },
+  topControls: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  rowRtl: { flexDirection: 'row-reverse' },
+  placeholderBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  liveDot: { width: 7, height: 7, borderRadius: 4 },
+  badgeText: { fontSize: 12, fontWeight: '600' },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  captionBar: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    bottom: 10,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 15,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  captionText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  textRtl: { textAlign: 'right' },
+});

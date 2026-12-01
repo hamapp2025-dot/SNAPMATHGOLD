@@ -143,6 +143,7 @@ function RootLayoutInner() {
               <Stack.Screen name="index" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="intro" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="right-place" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="placement" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="placement-analyzing" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="placement-result" options={{ headerShown: false, animation: 'fade' }} />

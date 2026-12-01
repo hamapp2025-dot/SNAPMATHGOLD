@@ -57,11 +57,11 @@ const GOOGLE_WEB_CLIENT_ID = (Constants.expoConfig?.extra?.googleWebClientId ?? 
 WebBrowser.maybeCompleteAuthSession();
 
 type AuthMode = 'login' | 'signup';
-type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
+type NextRoute = '/auth' | '/onboarding' | '/placement' | '/(tabs)';
 
 function normalizeNextRoute(value: string | string[] | undefined): NextRoute {
   const route = Array.isArray(value) ? value[0] : value;
-  if (route === '/auth' || route === '/onboarding' || route === '/(tabs)') {
+  if (route === '/auth' || route === '/onboarding' || route === '/placement' || route === '/(tabs)') {
     return route;
   }
   return '/auth';
@@ -472,7 +472,7 @@ export default function AuthScreen() {
     }
 
     await AsyncStorage.multiSet(pairs);
-    router.replace(onboardingDone === '1' ? '/(tabs)' : '/onboarding');
+    router.replace(nextRoute === '/auth' ? (onboardingDone === '1' ? '/(tabs)' : '/onboarding') : nextRoute);
   };
 
   const mapProviderError = (err: any) => {
@@ -567,14 +567,14 @@ export default function AuthScreen() {
       if (mode === 'signup') {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await updateProfile(cred.user, { displayName: name.trim() });
-        await AsyncStorage.removeItem('@snapmath_onboarding_done');
+        if (nextRoute !== '/placement') await AsyncStorage.removeItem('@snapmath_onboarding_done');
         await AsyncStorage.multiSet([
           ['@snapmath_name', name.trim()],
           ['@snapmath_grade', 'g12'],
           [WELCOME_KEY, '1'],
           ['@snapmath_uid', cred.user.uid],
         ]);
-        router.replace('/onboarding');
+        router.replace(nextRoute === '/placement' ? '/placement' : '/onboarding');
       } else {
         const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
         const displayName = cred.user.displayName ?? cred.user.email?.split('@')[0] ?? 'Student';
@@ -587,7 +587,7 @@ export default function AuthScreen() {
           [WELCOME_KEY, '1'],
           ['@snapmath_uid', cred.user.uid],
         ]);
-        router.replace(onboardingDone === '1' ? '/(tabs)' : '/onboarding');
+        router.replace(nextRoute === '/auth' ? (onboardingDone === '1' ? '/(tabs)' : '/onboarding') : nextRoute);
       }
     } catch (err: any) {
       const code: string = err?.code ?? '';
@@ -643,6 +643,11 @@ export default function AuthScreen() {
         AsyncStorage.getItem('@snapmath_name'),
         AsyncStorage.getItem('@snapmath_onboarding_done'),
       ]);
+
+      if (nextRoute === '/placement') {
+        router.replace('/placement');
+        return;
+      }
 
       if (savedName && onboardingDone) {
         router.replace('/(tabs)');
