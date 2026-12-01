@@ -5,3 +5,4 @@
 - [Lesson playback verification](media-playback.md) — initial paused status must not cancel an explicit play request; verify loaded posters and advancing playback.
 - [Browser evaluation](browser-evaluation.md) — top-frame-only setup; CI=1 preview has no file watching, restart before every capture.
 - [Release packaging and verification](release-packaging.md) — check archived runtime assets; native builds, TestFlight uploads and Apple processing need separate evidence.
+- [Onboarding flow decisions](onboarding-flow.md) — sign-up after plan with guest handoff, no fake reviews, voice rules, web RTL double-flip trap.

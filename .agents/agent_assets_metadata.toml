@@ -602,3 +602,17 @@ mtime_ms = 1796088071366
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/8bee2a15-f4cf-4a9c-a03c-56d4151f86bd/65e5322e-acef-4c64-8c43-60487a39428f"
 storage_version_token = "1796088219825362"
 content_type = "text/html"
+
+[[outputs]]
+id = "40yKzbAxgP9FHEXz14S_r"
+uri = "file://generated-artifacts/onboarding-before-after.html"
+type = "html"
+title = "SnapMath onboarding: before and after"
+description = "English and Arabic before/after screenshots for the 10 onboarding screens changed in this pass."
+logical_id = "1cf45eef-8a61-4292-bb17-5eb6a5e44467"
+content_hash = "sha256:210d7986f93bfdd69fee30aed4d4d5a69969397b53c4958427a38a4ce9d8dafc"
+size = 1914726
+mtime_ms = 1796145264501
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:cbadcf99-7caa-4add-935b-54288b53f0df/1cf45eef-8a61-4292-bb17-5eb6a5e44467/fe417ba2-6248-4fab-99e7-954e8e297fa6"
+storage_version_token = "1796145270761290"
+content_type = "text/html"
