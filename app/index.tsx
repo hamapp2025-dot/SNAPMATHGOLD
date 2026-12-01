@@ -8,8 +8,18 @@ import { auth } from '../firebaseConfig';
 import SnapMathLogo from '../components/SnapMathLogo';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { switchLocalDataOwner } from '../src/utils/accountLocalData';
+import { journeyStageKey } from '../src/learning/journeyFlow';
 
 type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
+
+const PENDING_JOURNEY_ROUTES: Record<string, Href> = {
+  placement: '/placement',
+  'placement-analyzing': '/placement-analyzing',
+  'placement-result': '/placement-result',
+  'personalized-plan': '/personalized-plan',
+  paywall: { pathname: '/subscription', params: { source: 'onboarding' } },
+  notifications: '/notifications-prompt',
+};
 
 function buildEntryHref(
   nextRoute: NextRoute,
@@ -38,12 +48,14 @@ export default function Index() {
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       try {
+        const stageKey = journeyStageKey(user?.uid ?? null);
         await switchLocalDataOwner(user?.uid ?? null);
         const values = await AsyncStorage.multiGet([
           '@snapmath_onboarding_done',
           '@snapmath_name',
           '@snapmath_seen_welcome',
           '@snapmath_seen_intro',
+          stageKey,
         ]);
 
         if (cancelled) return;
@@ -53,6 +65,12 @@ export default function Index() {
         const hasLocalProfile = !!map['@snapmath_name'];
         const welcomeSeen = map['@snapmath_seen_welcome'] === '1';
         const introSeen = map['@snapmath_seen_intro'] === '1';
+        const pendingJourneyRoute = PENDING_JOURNEY_ROUTES[map[stageKey]];
+
+        if (pendingJourneyRoute) {
+          setEntryHref(pendingJourneyRoute);
+          return;
+        }
 
         let nextRoute: NextRoute;
 

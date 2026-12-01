@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
@@ -10,12 +10,14 @@ import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { useSubscription, type SubscriptionDuration } from '../src/subscriptions/SubscriptionContext';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
+import { saveJourneyStage } from '../src/learning/journeyFlow';
 
 const DURATION_ORDER: SubscriptionDuration[] = ['monthly', 'semester', 'annual'];
 
 export default function SubscriptionScreen() {
   const router = useRouter();
   const navigation = useNavigation();
+  const params = useLocalSearchParams<{ source?: string | string[] }>();
   const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const { isAr } = useT();
@@ -31,6 +33,8 @@ export default function SubscriptionScreen() {
   } = useSubscription();
   const [selectedKey, setSelectedKey] = useState<SubscriptionDuration>('annual');
   const [busy, setBusy] = useState(false);
+  const source = Array.isArray(params.source) ? params.source[0] : params.source;
+  const isOnboardingFlow = source === 'onboarding';
 
   const plans = useMemo(() => DURATION_ORDER.map((key) => ({
     key,
@@ -53,11 +57,20 @@ export default function SubscriptionScreen() {
   const canPurchase = hasRevenueCatConfig && !!selectedPackage && selectedPlan.priceSource === 'store';
 
   const handleBack = () => {
+    if (isOnboardingFlow) {
+      void continueAfterPaywall();
+      return;
+    }
     if (navigation.canGoBack()) {
       router.back();
       return;
     }
     router.replace('/(tabs)/profile');
+  };
+
+  const continueAfterPaywall = async () => {
+    await saveJourneyStage('notifications');
+    router.replace('/notifications-prompt');
   };
 
   const handlePrimaryAction = async () => {
@@ -83,6 +96,10 @@ export default function SubscriptionScreen() {
           isAr ? 'يرجى المحاولة مرة أخرى بعد قليل.' : 'Please try again shortly.',
         );
       } else if (result === 'purchased') {
+        if (isOnboardingFlow) {
+          await continueAfterPaywall();
+          return;
+        }
         Alert.alert(
           isAr ? 'تم تفعيل الاشتراك' : 'Subscription active',
           isAr ? 'تم تأكيد اشتراكك من المتجر.' : 'Your subscription was confirmed by the store.',
@@ -103,6 +120,10 @@ export default function SubscriptionScreen() {
     setBusy(true);
     try {
       const restored = await restorePurchases();
+      if (restored && isOnboardingFlow) {
+        await continueAfterPaywall();
+        return;
+      }
       Alert.alert(
         restored ? (isAr ? 'تمت الاستعادة' : 'Purchases restored') : (isAr ? 'لم يتم العثور على اشتراك' : 'No active subscription found'),
         restored
@@ -265,6 +286,19 @@ export default function SubscriptionScreen() {
           {!isPremiumActive ? <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={17} color={theme.primaryButtonInk} /> : null}
         </TurnlyButton>
 
+        {isOnboardingFlow ? (
+          <TouchableOpacity
+            testID="paywall-continue-free"
+            accessibilityRole="button"
+            onPress={() => { void continueAfterPaywall(); }}
+            style={styles.continueFree}
+          >
+            <Text style={[styles.continueFreeText, { color: theme.muted }, isAr && styles.arabicText]}>
+              {isAr ? 'المتابعة بالخطة المجانية' : 'Continue with the free plan'}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+
         <Text style={[styles.renewalTerms, { color: theme.muted }, isAr && styles.arabicText]}>
           {stabilizeMixedMathText(
             selectedPlan.trialDays > 0
@@ -348,6 +382,8 @@ const styles = StyleSheet.create({
   unavailableNote: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
   unavailableText: { fontSize: 13, fontFamily: 'IBM Plex Sans Arabic' },
   primaryButton: { width: '100%', minHeight: 54 },
+  continueFree: { minHeight: 40, alignItems: 'center', justifyContent: 'center', marginTop: -7 },
+  continueFreeText: { fontSize: 13, fontFamily: 'IBM Plex Sans Arabic', fontWeight: '600', textDecorationLine: 'underline' },
   primaryText: { fontSize: 16, fontWeight: '700', fontFamily: 'IBM Plex Sans Arabic' },
   renewalTerms: { fontSize: 11, lineHeight: 17, fontFamily: 'IBM Plex Sans Arabic', textAlign: 'center', marginTop: -5 },
   footerLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 13, paddingTop: 1, paddingBottom: 4 },

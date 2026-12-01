@@ -12,6 +12,7 @@ test('normal practice and exam questions map to the same stable learning evidenc
   for (const question of c.LEARNING_QUESTIONS) assert.equal(c.findLearningQuestion(question).id, question.id);
 });
 const c = load('src/learning/catalog.ts');
+const placementSummary = load('src/learning/placementSummary.ts');
 const now = new Date(2026, 10, 30, 12);
 const day = e.localDay(now);
 const question = c.LEARNING_QUESTIONS[0];
@@ -44,6 +45,19 @@ test('diagnostic is resumable and completion is idempotent', () => {
   assert.equal(complete.placement.level, 'advancing');
   assert(complete.placement.baselineScore < 100);
   assert.strictEqual(e.startPlacement(complete, c.placementQuestionIds(), now), complete);
+});
+test('placement result breakdown uses only saved answers and reconciles to the total', () => {
+  const completed = placed().placement;
+  const summary = placementSummary.summarizePlacement(completed);
+  assert.equal(summary.answered, completed.questionIds.length);
+  assert.equal(summary.correct, Object.entries(completed.answers).filter(([id, answer]) => c.QUESTION_BY_ID.get(id)?.correct === answer).length);
+  assert.equal(summary.topics.reduce((sum, topic) => sum + topic.answered, 0), summary.answered);
+  assert.equal(summary.topics.reduce((sum, topic) => sum + topic.correct, 0), summary.correct);
+
+  const partial = { ...completed, answers: Object.fromEntries(completed.questionIds.slice(0, 3).map(id => [id, completed.answers[id]])) };
+  const partialSummary = placementSummary.summarizePlacement(partial);
+  assert.equal(partialSummary.answered, 3);
+  assert(partialSummary.topics.some(topic => topic.percentage === null));
 });
 test('unassessed is not zero and one answer does not claim complete mastery', () => {
   assert(e.skillMastery(e.initialLearningState(), c.LEARNING_SKILLS).every(s => s.score === null));

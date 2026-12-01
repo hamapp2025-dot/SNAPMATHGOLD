@@ -8,7 +8,7 @@ const { chromium } = require('/mnt/pid2/node_modules/playwright');
 const catalog = load('src/learning/catalog.ts');
 const engine = load('src/learning/engine.ts');
 const storageKey = engine.learningStorageKey(null);
-const output = path.resolve('generated-artifacts/snapmath-connected-journey');
+const output = path.resolve('generated-artifacts/snapmath-boldvoice-flow');
 const origin = `https://${process.env.REPLIT_DEV_DOMAIN}`;
 const captures = [];
 const errors = [];
@@ -19,7 +19,7 @@ const safe = value => String(value).replace(/[&<>"']/g, char => ({
 async function main() {
   fs.mkdirSync(path.join(output, 'screenshots'), { recursive: true });
   const browser = await chromium.launch({
-    executablePath: '/nix/store/his96gqkp3djg8gklf8xc1nxbq4b5hfi-replit-runtime-path/chromium-1248/chrome-linux64/chrome',
+    executablePath: process.env.CHROMIUM_PATH || '/repl/tools/bin/chromium',
     headless: true,
     args: ['--no-sandbox'],
   });
@@ -42,13 +42,14 @@ async function main() {
         await page.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
         await waitForPreviewReady(page);
       };
-      const shot = async (name, note = '') => {
+      const shot = async (name, note = '', fullPage = false) => {
         await page.evaluate(() => document.fonts.ready);
         const filename = `${lang}-${name}.jpg`;
         await page.screenshot({
           path: path.join(output, 'screenshots', filename),
           type: 'jpeg',
           quality: 78,
+          fullPage,
         });
         captures.push({ lang, name, note, file: `screenshots/${filename}`, url: page.url() });
         console.log('CAPTURE', filename);
@@ -57,25 +58,32 @@ async function main() {
       const labels = lang === 'en'
         ? {
             continue: 'Continue',
-            start: 'Start Learning',
+            welcomeContinue: 'Continue learning',
+            start: 'Start assessment',
+            studyGoal: 'Improve my exam score',
             goal: '10 min / day',
             level: 'I know some of the basics',
-            name: 'SnapMath Guest',
+            analyzing: 'Finding your starting point',
           }
         : {
             continue: 'متابعة',
-            start: 'ابدأ التعلم',
+            welcomeContinue: 'متابعة التعلّم',
+            start: 'ابدأ التقييم',
+            studyGoal: 'أرفع علامتي في الامتحان',
             goal: '١٠ دقائق / يوم',
             level: 'أعرف بعض الأساسيات',
-            name: 'طالب تجريبي',
+            analyzing: 'نرتّب نقطة بدايتك',
           };
 
       try {
-        await go('/onboarding');
+        await go('/welcome?next=%2Fonboarding');
+        await shot('welcome', 'Existing SnapMath welcome screen in the current theme.');
+        await page.getByText(labels.welcomeContinue, { exact: true }).last().click();
+        await page.waitForURL(/onboarding/);
         for (let step = 1; step <= 5; step++) {
-          if (step === 2) await page.locator('input').first().fill(labels.name);
-          if (step === 3) await page.getByText(labels.goal, { exact: true }).first().click();
-          if (step === 5) await page.getByText(labels.level, { exact: true }).first().click();
+          if (step === 1) await page.getByText(labels.studyGoal, { exact: true }).click();
+          if (step === 3) await page.getByText(labels.level, { exact: true }).click();
+          if (step === 5) await page.getByText(labels.goal, { exact: true }).click();
           await shot(`onboarding-${step}`, 'Isolated guest profile; goal and starting level were explicitly selected.');
           await page.getByText(step === 5 ? labels.start : labels.continue, { exact: true }).last().click();
           await page.waitForTimeout(450);
@@ -96,11 +104,31 @@ async function main() {
             { timeout: 15000 },
           );
         }
-        await shot('placement-result', 'Assessment answers were entered in an isolated synthetic guest session.');
-        await page.getByTestId('placement-open-plan').click();
+        await page.waitForURL(/placement-analyzing/);
+        await page.getByText(labels.analyzing, { exact: true }).waitFor({ state: 'visible', timeout: 12000 });
+        await shot('placement-analyzing', 'The submitted answers are summarized from saved responses.');
+        await page.waitForURL(/placement-result/, { timeout: 15000 });
+        await shot('placement-result', 'Topic breakdown is derived from the saved assessment answers.');
+        await page.getByTestId('placement-results-plan').click();
         await page.waitForURL(/personalized-plan/);
         await shot('personalized-plan');
         await page.getByTestId('personalized-plan-start').click();
+        await page.waitForURL(/subscription/);
+        await shot('onboarding-paywall', 'Onboarding paywall follows the plan reveal; billing is not purchased in screenshot QA.', true);
+        if (await page.getByTestId('paywall-continue-free').count()) {
+          await page.getByTestId('paywall-continue-free').scrollIntoViewIfNeeded();
+          await shot('onboarding-paywall-details', 'Scrolled paywall footer with continue-free, renewal terms, restore and legal links.');
+          await page.getByTestId('paywall-terms').scrollIntoViewIfNeeded();
+          await shot('onboarding-paywall-legal', 'Renewal disclosure and restore, Terms and Privacy links.');
+        }
+        await page.getByTestId('paywall-continue-free').click();
+        await page.waitForURL(/notifications-prompt/);
+        await shot('notifications-prompt', 'Web preview reports reminders as unsupported; no permission is claimed.');
+        if (await page.getByTestId('notifications-not-now').count()) {
+          await page.getByTestId('notifications-not-now').click();
+        } else {
+          await page.getByTestId('notifications-continue').click();
+        }
         await page.getByText(lang === 'en' ? 'Your learning path' : 'مسارك القادم', { exact: true })
           .last().waitFor({ state: 'visible', timeout: 15000 });
         await page.waitForTimeout(900);
@@ -191,6 +219,10 @@ async function main() {
         if (xpBeforeReload !== xpAfterReload) throw new Error('Reopening results changed the saved XP total.');
         await go('/(tabs)/progress');
         await shot('progress-weekly');
+        await page.getByText(lang === 'en' ? 'This week' : 'هذا الأسبوع', { exact: true }).scrollIntoViewIfNeeded();
+        await shot('progress-weekly-detail');
+        await page.getByText(lang === 'en' ? 'Skill mastery' : 'إتقان المهارات', { exact: true }).scrollIntoViewIfNeeded();
+        await shot('progress-skill-mastery');
         await go('/settings');
         await shot('settings-theme-language');
         await page.getByText(lang === 'en' ? 'DAILY GOAL' : 'هدفك اليومي', { exact: true }).last()
@@ -216,15 +248,21 @@ async function main() {
   }
 
   const titles = {
-    'onboarding-1': 'Choose grade / اختر الصف',
-    'onboarding-2': 'Name / الاسم',
-    'onboarding-3': 'Daily goal / الهدف اليومي',
-    'onboarding-4': 'First unit / الوحدة الأولى',
-    'onboarding-5': 'Starting level / المستوى الأولي',
+    welcome: 'Welcome / أهلاً بك',
+    'onboarding-1': 'Learning goal / هدف التعلّم',
+    'onboarding-2': 'Motivation / التحفيز',
+    'onboarding-3': 'Starting level / المستوى الأولي',
+    'onboarding-4': 'Founder note / رسالة المؤسس',
+    'onboarding-5': 'Daily time / الوقت اليومي',
     'placement-intro': 'Placement intro / مقدمة تحديد المستوى',
     'placement-question': 'Placement question / سؤال تحديد المستوى',
+    'placement-analyzing': 'Analyzing answers / تحليل الإجابات',
     'placement-result': 'Placement result / نتيجة التقييم',
     'personalized-plan': 'Personal plan reveal / الخطة الشخصية',
+    'onboarding-paywall': 'Premium trial paywall / اشتراك بريميوم',
+    'onboarding-paywall-details': 'Paywall details / تفاصيل الاشتراك',
+    'onboarding-paywall-legal': 'Renewal and legal links / التجديد والروابط القانونية',
+    'notifications-prompt': 'Reminder opt-in / تفعيل التذكير',
     'home-daily-plan': 'Home / الرئيسية',
     'home-learning-path': 'Upcoming lesson path / مسار الدروس',
     'main-lesson-player': 'Full lesson player / مشغل الدرس',
@@ -236,6 +274,8 @@ async function main() {
     'daily-session-complete': 'Session complete / إتمام جلسة اليوم',
     'journey-results': 'Journey results / نتيجة المسار',
     'progress-weekly': 'Progress and weekly activity / التقدم والنشاط الأسبوعي',
+    'progress-weekly-detail': 'Weekly report / التقرير الأسبوعي',
+    'progress-skill-mastery': 'Skill mastery / إتقان المهارات',
     'daily-reminder-settings': 'Daily goal reminder / تذكير الهدف اليومي',
     'settings-theme-language': 'Theme and language settings / إعدادات المظهر واللغة',
     'student-work-feedback-access': 'Student work feedback access / الوصول إلى ملاحظات الحل',
@@ -244,7 +284,7 @@ async function main() {
     const source = fs.readFileSync(path.join(output, capture.file)).toString('base64');
     return `<article><h2>${safe(titles[capture.name] || capture.name)} · ${capture.lang.toUpperCase()}</h2><p>${safe(capture.note)}</p><img alt="${safe(capture.name)} ${capture.lang}" src="data:image/jpeg;base64,${source}"></article>`;
   }).join('');
-  const gallery = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SnapMath · bilingual learning journey screenshots</title><style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#070B17;color:#F1EDE2;font:15px/1.55 system-ui,sans-serif}header{padding:28px;max-width:1100px;margin:auto}h1{font-size:30px;color:#F8DB92}main{padding:0 20px 36px;max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}article{background:#0D1424;border:1px solid #1B2438;border-radius:20px;padding:14px}h2{font-size:16px;color:#EFBC45;margin:3px 0 8px}p{color:#969CAE;font-size:13px;min-height:38px}img{display:block;width:100%;border-radius:12px;border:1px solid #1D263A}aside{padding:14px;border:1px solid #1B2438;border-radius:16px;color:#969CAE;background:#0D1424}</style><header><h1>SnapMath · connected learning journey</h1><aside>Dark-theme EN/AR captures at 390 × 844. These use isolated synthetic guest accounts and synthetic assessment answers. Playback is real bundled media; screenshot QA seeks near the clip boundary to capture later screens promptly. The gallery does not represent a paid AI response, authenticated account, purchase, or native-device behavior. Math rendering was not changed.</aside><p>${captures.length} screenshots · ${errors.length} capture/runtime issues.</p></header><main>${cards}</main></html>`;
+  const gallery = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SnapMath · BoldVoice connected journey</title><style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#070B17;color:#F1EDE2;font:15px/1.55 system-ui,sans-serif}header{padding:28px;max-width:1100px;margin:auto}h1{font-size:30px;color:#F8DB92}main{padding:0 20px 36px;max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}article{background:#0D1424;border:1px solid #1B2438;border-radius:20px;padding:14px}h2{font-size:16px;color:#EFBC45;margin:3px 0 8px}p{color:#969CAE;font-size:13px;min-height:38px}img{display:block;width:100%;border-radius:12px;border:1px solid #1D263A}aside{padding:14px;border:1px solid #1B2438;border-radius:16px;color:#969CAE;background:#0D1424}</style><header><h1>SnapMath · connected BoldVoice flow</h1><aside>Dark-theme EN/AR captures at 390 × 844. These use isolated synthetic guest accounts and synthetic assessment answers. Playback is real bundled media; screenshot QA seeks near the clip boundary to capture later screens promptly. The gallery does not represent a paid AI response, authenticated account, purchase, or native-device behavior. Math rendering was not changed.</aside><p>${captures.length} screenshots · ${errors.length} capture/runtime issues.</p></header><main>${cards}</main></html>`;
   fs.writeFileSync(path.join(output, 'gallery.html'), gallery);
   fs.writeFileSync(path.join(output, 'capture-evidence.json'), JSON.stringify({
     viewport: '390x844',

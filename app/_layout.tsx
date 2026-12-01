@@ -144,7 +144,10 @@ function RootLayoutInner() {
               <Stack.Screen name="intro" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="placement" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="placement-analyzing" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="placement-result" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="personalized-plan" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="notifications-prompt" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="daily-plan" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="journey-results" options={{ headerShown: false, animation: 'fade' }} />
               <Stack.Screen name="check-work" options={{ headerShown: false, animation: 'fade' }} />

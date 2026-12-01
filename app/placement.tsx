@@ -9,6 +9,7 @@ import { TurnlySkeleton } from '../src/components/TurnlyUI';
 import { LearningCard, LearningHeader, LearningNotice, LearningPrimaryAction, LearningProgress, LearningQuestionCard, LearningScreen } from '../src/learning/LearningUI';
 import { QUESTION_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
+import { saveJourneyStage } from '../src/learning/journeyFlow';
 
 export default function PlacementScreen() {
   const router = useRouter();
@@ -41,12 +42,21 @@ export default function PlacementScreen() {
 
   const submit = async () => {
     if (!question || selected === null || saving) return;
+    const isFinalQuestion = !!placement
+      && Object.keys(placement.answers).length + 1 >= placement.questionIds.length;
     setSaving(true);
     setSaveFailed(false);
     const saved = await learning.answerPlacement(question.id, selected);
     setSaving(false);
-    if (saved) setSelected(null);
-    else setSaveFailed(true);
+    if (!saved) {
+      setSaveFailed(true);
+      return;
+    }
+    setSelected(null);
+    if (isFinalQuestion) {
+      await saveJourneyStage('placement-analyzing');
+      router.replace('/placement-analyzing');
+    }
   };
 
   if (learning.loading) {
@@ -79,7 +89,12 @@ export default function PlacementScreen() {
                 : `${resultCount} of ${placement.questionIds.length} correct · ${placement.accuracy ?? 0}% accuracy`}
             </TurnlyText>
           </LearningCard>
-          <LearningPrimaryAction testID="placement-open-plan" label={isAr ? 'اعرض خطتك الشخصية' : 'Reveal my personal plan'} icon={isAr ? 'arrow-back' : 'arrow-forward'} onPress={() => router.replace('/personalized-plan' as any)} />
+          <LearningPrimaryAction
+            testID="placement-open-results"
+            label={isAr ? 'اعرض تفاصيل النتيجة' : 'See my results breakdown'}
+            icon={isAr ? 'arrow-back' : 'arrow-forward'}
+            onPress={() => router.replace('/placement-result')}
+          />
         </>
       ) : !placement ? (
         <LearningCard>

@@ -1,60 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Dimensions,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
-import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../src/components/TurnlyText';
+import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import SnapMathLogo from '../components/SnapMathLogo';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import type { AppTheme } from '../src/theme/themes';
 import { withAlpha } from '../src/theme/colorUtils';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
+import { runtimeConfig } from '../src/config/runtimeConfig';
+import { journeyStageKey } from '../src/learning/journeyFlow';
 
-const { width: SW } = Dimensions.get('window');
 const WHITE = '#FFFFFF';
 const TOTAL_STEPS = 5;
 export const ONBOARDING_KEY = '@snapmath_onboarding_done';
-
-// ─── Data ────────────────────────────────────────────────────────────────────
-const GRADES = [
-  {
-    id: 'g12',
-    labelEn: 'Grade 12 · Tawjihi',
-    labelAr: 'الصف الثاني عشر · توجيهي',
-    icon: 'ribbon-outline',
-    available: true,
-  },
-  {
-    id: 'g11',
-    labelEn: 'Grade 11',
-    labelAr: 'الصف الحادي عشر',
-    icon: 'school-outline',
-    available: false,
-    soonEn: 'Coming soon',
-    soonAr: 'قريباً',
-  },
-  {
-    id: 'g10',
-    labelEn: 'Grade 10',
-    labelAr: 'الصف العاشر',
-    icon: 'school-outline',
-    available: false,
-    soonEn: 'Coming soon',
-    soonAr: 'قريباً',
-  },
-] as const;
-
-const AVATAR_COLORS = ['#EFBC45', '#F07A5E', '#40BF8D', '#F8DB92', '#BF7D22', '#F5CE73', '#40BF8D'];
 
 const GOALS = [
   { id: '10', labelEn: '10 min / day', labelAr: '١٠ دقائق / يوم', icon: 'flash-outline' },
@@ -63,13 +31,10 @@ const GOALS = [
   { id: '60', labelEn: '1 hour / day', labelAr: 'ساعة / يوم', icon: 'trophy-outline' },
 ];
 
-const UNITS = [
-  { id: 'u1', labelEn: 'Functions & Algebra', labelAr: 'الدوال والجبر', symbol: 'f(x)' },
-  { id: 'u2', labelEn: 'Trig Identities', labelAr: 'المتطابقات المثلثية', symbol: 'sin θ' },
-  { id: 'u3', labelEn: 'Differentiation', labelAr: 'التفاضل', symbol: "f'(x)" },
-  { id: 'u4', labelEn: 'Complex Numbers', labelAr: 'الأعداد المركبة', symbol: 'z' },
-  { id: 'u5', labelEn: 'Integration', labelAr: 'التكامل', symbol: '∫' },
-  { id: 'u6', labelEn: 'Vectors', labelAr: 'المتجهات', symbol: 'v⃗' },
+const STUDY_GOALS = [
+  { id: 'exam-score', labelEn: 'Improve my exam score', labelAr: 'أرفع علامتي في الامتحان', icon: 'trending-up-outline' },
+  { id: 'understand', labelEn: 'Understand the big ideas', labelAr: 'أفهم الأفكار الأساسية', icon: 'bulb-outline' },
+  { id: 'consistency', labelEn: 'Build a steady study habit', labelAr: 'أبني عادة دراسة منتظمة', icon: 'calendar-outline' },
 ];
 
 // ─── Shared step header ───────────────────────────────────────────────────────
@@ -152,60 +117,43 @@ function Step1({
   isAr: boolean;
   theme: AppTheme;
 }) {
-  const { t } = useT();
   return (
     <View style={s.stepWrap}>
-      <View style={s.logoRow}>
-        <SnapMathLogo size={72} showLabel={false} animate />
+      <View style={[s.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.25) }]}>
+        <Ionicons name="flag-outline" size={38} color={theme.accent} />
       </View>
       <Text style={[s.stepTitle, { color: theme.text }]}>
-        {t('onboardingWelcomeTitle')}
+        {isAr ? 'ما هدفك في الرياضيات؟' : 'What is your math goal?'}
       </Text>
       <Text style={[s.stepSub, { color: theme.muted }]}>
-        {t('onboardingWelcomeSub')}
+        {isAr ? 'سنرتب خطتك حول ما تريد تحقيقه.' : 'We’ll shape your learning path around what matters to you.'}
       </Text>
 
       <View style={s.cardList}>
-        {GRADES.map((g) => {
-          const active = selected === g.id;
-          const disabled = !g.available;
+        {STUDY_GOALS.map((goal) => {
+          const active = selected === goal.id;
           return (
             <TouchableOpacity
-              key={g.id}
+              key={goal.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               style={[
-                s.gradeCard,
-                isAr && s.gradeCardRtl,
+                s.goalCard,
+                isAr && s.goalCardRtl,
                 {
                   backgroundColor: active ? withAlpha(theme.accent, 0.18) : theme.surface,
                   borderColor: active ? theme.accent : theme.border,
-                  opacity: disabled ? 0.55 : 1,
                 },
               ]}
-              onPress={() => {
-                if (g.available) onSelect(g.id);
-              }}
-              disabled={disabled}
+              onPress={() => onSelect(goal.id)}
               activeOpacity={0.85}>
-              <LinearGradient
-                colors={active ? theme.primaryGradient : ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.03)']}
-                style={s.gradeIcon}>
-                <Ionicons name={g.icon as any} size={22} color={active ? theme.primaryInk : theme.muted} />
-              </LinearGradient>
-              <View style={{ flex: 1 }}>
-                <Text style={[s.gradeLabel, isAr && s.textRtl, { color: active ? theme.accent : theme.text }]}>
-                  {isAr ? g.labelAr : g.labelEn}
-                </Text>
-                {g.id === 'g12' ? (
-                  <Text style={[s.gradeSub, isAr && s.textRtl, { color: theme.muted }]}>
-                    {t('onboardingGradeTawjihiSub')}
-                  </Text>
-                ) : disabled ? (
-                  <Text style={[s.gradeSub, isAr && s.textRtl, { color: theme.muted }]}>
-                    {isAr ? g.soonAr : g.soonEn}
-                  </Text>
-                ) : null}
+              <View style={[s.goalIcon, { backgroundColor: active ? theme.accent : theme.surfaceSoft }]}>
+                <Ionicons name={goal.icon as any} size={20} color={active ? theme.primaryInk : theme.muted} />
               </View>
-              {active ? <Ionicons name="checkmark-circle" size={22} color={theme.accent} /> : null}
+              <Text style={[s.goalLabel, { flex: 1, color: active ? theme.accent : theme.text }, isAr && s.textRtl]}>
+                {isAr ? goal.labelAr : goal.labelEn}
+              </Text>
+              {active ? <Ionicons name="checkmark-circle" size={20} color={theme.accent} /> : null}
             </TouchableOpacity>
           );
         })}
@@ -216,65 +164,33 @@ function Step1({
 
 // ─── Step 2: Name + avatar color ─────────────────────────────────────────────
 function Step2({
-  name,
-  setName,
-  avatarColor,
-  setAvatarColor,
+  goal,
   isAr,
   theme,
 }: {
-  name: string;
-  setName: (v: string) => void;
-  avatarColor: string;
-  setAvatarColor: (v: string) => void;
+  goal: string | null;
   isAr: boolean;
   theme: AppTheme;
 }) {
-  const { t } = useT();
+  const selectedGoal = STUDY_GOALS.find(item => item.id === goal);
   return (
-    <View style={s.stepWrap}>
-      {/* Live avatar preview */}
-      <View style={[s.avatarPreview, { backgroundColor: avatarColor }]}>
-        <Text style={[s.avatarInitial, { color: theme.primaryInk }]}>
-          {name.trim() ? name.trim()[0].toUpperCase() : '?'}
-        </Text>
+    <View style={[s.stepWrap, s.interstitial]}>
+      <View style={[s.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.25) }]}>
+        <Ionicons name="sparkles-outline" size={38} color={theme.accent} />
       </View>
-
       <Text style={[s.stepTitle, { color: theme.text }]}>
-        {t('onboardingNameTitle')}
+        {isAr ? 'خطوات قصيرة، مصممة لهدفك' : 'Small steps, shaped around your goal'}
       </Text>
       <Text style={[s.stepSub, { color: theme.muted }]}>
-        {t('onboardingNameSub')}
+        {isAr
+          ? `سنبدأ بهدفك: ${selectedGoal?.labelAr ?? 'تعلّم الرياضيات'}، ثم نختار نقطة بداية مناسبة ونبني عليها.`
+          : `We’ll start with ${selectedGoal?.labelEn.toLowerCase() ?? 'your math goals'}, find the right starting point, and build from there.`}
       </Text>
-
-      {/* Name input */}
-      <View style={[s.nameInputWrap, isAr && s.nameInputWrapRtl, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Ionicons name="person-outline" size={18} color={theme.muted} />
-        <TextInput
-          style={[s.nameInput, { color: theme.text, textAlign: isAr ? 'right' : 'left' }]}
-          placeholder={t('onboardingNamePlaceholder')}
-          placeholderTextColor={theme.muted}
-          value={name}
-          onChangeText={setName}
-          maxLength={24}
-          autoFocus
-        />
-      </View>
-
-      {/* Avatar color swatches */}
-      <Text style={[s.swatchLabel, isAr && s.textRtl, { color: theme.muted }]}>
-        {t('onboardingAvatarColor')}
-      </Text>
-      <View style={[s.swatches, isAr && s.swatchesRtl]}>
-        {AVATAR_COLORS.map((c, index) => (
-          <TouchableOpacity
-            key={`${c}-${index}`}
-            style={[s.swatch, { backgroundColor: c }, avatarColor === c && s.swatchActive]}
-            onPress={() => setAvatarColor(c)}
-            activeOpacity={0.8}>
-            {avatarColor === c && <Ionicons name="checkmark" size={14} color={WHITE} />}
-          </TouchableOpacity>
-        ))}
+      <View style={[s.interstitialCard, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && s.goalCardRtl]}>
+        <Ionicons name="checkmark-circle-outline" size={22} color={theme.accent} />
+        <Text style={[s.interstitialCardText, { color: theme.text }, isAr && s.textRtl]}>
+          {isAr ? 'درس قصير، تدريب موجّه، ومراجعة لما يحتاج إلى تثبيت.' : 'A short lesson, guided practice, and review where you need it.'}
+        </Text>
       </View>
     </View>
   );
@@ -292,40 +208,40 @@ function Step3({
   isAr: boolean;
   theme: AppTheme;
 }) {
-  const { t } = useT();
   return (
     <View style={s.stepWrap}>
       <View style={[s.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.25) }]}>
-        <Ionicons name="time-outline" size={40} color={theme.accent} />
+        <Ionicons name="school-outline" size={40} color={theme.accent} />
       </View>
       <Text style={[s.stepTitle, { color: theme.text }]}>
-        {t('onboardingGoalTitle')}
+        {isAr ? 'كيف تصف مستواك الآن؟' : 'Where are you starting from?'}
       </Text>
       <Text style={[s.stepSub, { color: theme.muted }]}>
-        {t('onboardingGoalSub')}
+        {isAr ? 'هذا يساعدنا على اختيار بداية مناسبة؛ التقييم القصير سيضبط خطتك أكثر.' : 'This gives us a starting point; the short assessment will fine-tune your plan.'}
       </Text>
 
       <View style={s.cardList}>
-        {GOALS.map((g) => {
-          const active = selected === g.id;
+        {LEARNING_LEVELS.map((level) => {
+          const active = selected === level.id;
           return (
             <TouchableOpacity
-              key={g.id}
+              key={level.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               style={[
                 s.goalCard,
                 { backgroundColor: active ? withAlpha(theme.accent, 0.18) : theme.surface, borderColor: active ? theme.accent : theme.border },
                 isAr && s.goalCardRtl,
               ]}
-              onPress={() => onSelect(g.id)}
+              onPress={() => onSelect(level.id)}
               activeOpacity={0.85}>
               <View style={[s.goalIcon, { backgroundColor: active ? theme.accent : theme.surfaceSoft }]}>
-                <Ionicons name={g.icon as any} size={20} color={active ? theme.primaryInk : theme.muted} />
+                <Ionicons name={level.icon as any} size={20} color={active ? theme.primaryInk : theme.muted} />
               </View>
               <Text style={[s.goalLabel, isAr && s.textRtl, { color: active ? theme.accent : theme.text }]}>
-                {isAr ? g.labelAr : g.labelEn}
+                {isAr ? level.labelAr : level.labelEn}
               </Text>
-              {active && !isAr && <Ionicons name="checkmark-circle" size={20} color={theme.accent} style={{ marginLeft: 'auto' }} />}
-              {active && isAr && <Ionicons name="checkmark-circle" size={20} color={theme.accent} style={{ marginRight: 'auto' }} />}
+              {active ? <Ionicons name="checkmark-circle" size={20} color={theme.accent} /> : null}
             </TouchableOpacity>
           );
         })}
@@ -336,55 +252,31 @@ function Step3({
 
 // ─── Step 4: First unit picker ────────────────────────────────────────────────
 function Step4({
-  selected,
-  onSelect,
   isAr,
   theme,
 }: {
-  selected: string | null;
-  onSelect: (id: string) => void;
   isAr: boolean;
   theme: AppTheme;
 }) {
-  const { t } = useT();
   return (
-    <View style={s.stepWrap}>
+    <View style={[s.stepWrap, s.interstitial]}>
       <View style={[s.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.25) }]}>
-        <Ionicons name="map-outline" size={40} color={theme.accent} />
+        <Ionicons name="chatbubble-ellipses-outline" size={38} color={theme.accent} />
       </View>
       <Text style={[s.stepTitle, { color: theme.text }]}>
-        {t('onboardingStartTitle')}
+        {isAr ? 'بُنيت سناب ماث لرحلتك في التوجيهي' : 'Made for your Tawjihi journey'}
       </Text>
       <Text style={[s.stepSub, { color: theme.muted }]}>
-        {t('onboardingStartSub')}
+        {runtimeConfig.founderMessageAr && isAr ? runtimeConfig.founderMessageAr : runtimeConfig.founderMessageEn}
       </Text>
-
-      <View style={[s.unitGrid, isAr && s.unitGridRtl]}>
-        {UNITS.map((u) => {
-          const active = selected === u.id;
-          return (
-            <TouchableOpacity
-              key={u.id}
-              style={[
-                s.unitCard,
-                { backgroundColor: active ? withAlpha(theme.accent, 0.18) : theme.surface, borderColor: active ? theme.accent : theme.border },
-              ]}
-              onPress={() => onSelect(u.id)}
-              activeOpacity={0.85}>
-              <Text style={[s.unitSymbol, isAr && s.textRtl, { color: active ? theme.accent : theme.muted }]}>
-                {u.symbol}
-              </Text>
-              <Text style={[s.unitLabel, isAr && s.textRtl, { color: active ? theme.accent : theme.text }]} numberOfLines={2}>
-                {isAr ? u.labelAr : u.labelEn}
-              </Text>
-              {active && (
-                <View style={[s.unitCheck, { backgroundColor: theme.accent }, isAr && s.unitCheckRtl]}>
-                  <Ionicons name="checkmark" size={12} color={theme.primaryInk} />
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        })}
+      <View style={[s.interstitialCard, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && s.goalCardRtl]}>
+        <Ionicons name="school-outline" size={22} color={theme.accent} />
+        <View style={{ flex: 1 }}>
+          <Text style={[s.founderName, { color: theme.text }, isAr && s.textRtl]}>{runtimeConfig.founderName}</Text>
+          <Text style={[s.founderTitle, { color: theme.accent }, isAr && s.textRtl]}>
+            {isAr ? runtimeConfig.founderTitleAr : runtimeConfig.founderTitleEn}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -402,20 +294,20 @@ function Step5({ selected, onSelect, isAr, theme }: {
   return (
     <View style={s.stepWrap}>
       <View style={[s.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12), borderColor: withAlpha(theme.accent, 0.25) }]}>
-        <Ionicons name="school-outline" size={40} color={theme.accent} />
+        <Ionicons name="time-outline" size={40} color={theme.accent} />
       </View>
       <Text style={[s.stepTitle, { color: theme.text }]}>
-        {isAr ? 'كيف تصف مستواك الآن؟' : 'Where are you starting from?'}
+        {isAr ? 'كم من الوقت يمكنك تخصيصه يومياً؟' : 'How much time can you set aside each day?'}
       </Text>
       <Text style={[s.stepSub, { color: theme.muted }]}>
-        {isAr ? 'سنستخدم إجابتك مع التقييم القصير لاختيار نقطة بداية مناسبة.' : 'We’ll combine your answer with a short placement check.'}
+        {isAr ? 'اختر هدفاً واقعياً؛ يمكنك تغييره لاحقاً.' : 'Choose a realistic daily goal. You can change it later.'}
       </Text>
       <View style={s.cardList}>
-        {LEARNING_LEVELS.map(level => {
-          const active = selected === level.id;
+        {GOALS.map(goal => {
+          const active = selected === goal.id;
           return (
             <TouchableOpacity
-              key={level.id}
+              key={goal.id}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               style={[
@@ -423,14 +315,14 @@ function Step5({ selected, onSelect, isAr, theme }: {
                 { backgroundColor: active ? withAlpha(theme.accent, 0.18) : theme.surface, borderColor: active ? theme.accent : theme.border },
                 isAr && s.goalCardRtl,
               ]}
-              onPress={() => onSelect(level.id)}
+              onPress={() => onSelect(goal.id)}
               activeOpacity={0.85}
             >
               <View style={[s.goalIcon, { backgroundColor: active ? theme.accent : theme.surfaceSoft }]}>
-                <Ionicons name={level.icon as any} size={20} color={active ? theme.primaryInk : theme.muted} />
+                <Ionicons name={goal.icon as any} size={20} color={active ? theme.primaryInk : theme.muted} />
               </View>
               <Text style={[s.goalLabel, { flex: 1, color: active ? theme.accent : theme.text }, isAr && s.textRtl]}>
-                {isAr ? level.labelAr : level.labelEn}
+                {isAr ? goal.labelAr : goal.labelEn}
               </Text>
               {active ? <Ionicons name="checkmark-circle" size={20} color={theme.accent} /> : null}
             </TouchableOpacity>
@@ -450,11 +342,12 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState(1);
   const [grade, setGrade] = useState<string | null>('g12');
-  const [name, setName] = useState('');
-  const [avatarColor, setAvatarColor] = useState(AVATAR_COLORS[0]);
+  const [studyGoal, setStudyGoal] = useState<string | null>(null);
   const [goal, setGoal] = useState<string | null>(null);
   const [startUnit, setStartUnit] = useState<string | null>('u1');
   const [startingLevel, setStartingLevel] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -464,9 +357,8 @@ export default function OnboardingScreen() {
     void (async () => {
       const entries = await AsyncStorage.multiGet([
         '@snapmath_grade',
-        '@snapmath_name',
-        '@snapmath_avatar_color',
         '@snapmath_goal',
+        '@snapmath_study_goal',
         '@snapmath_start_unit',
         '@snapmath_starting_level',
       ]);
@@ -475,9 +367,8 @@ export default function OnboardingScreen() {
 
       const saved = Object.fromEntries(entries);
       if (saved['@snapmath_grade']) setGrade(saved['@snapmath_grade']);
-      if (saved['@snapmath_name']) setName(saved['@snapmath_name']);
-      if (saved['@snapmath_avatar_color']) setAvatarColor(saved['@snapmath_avatar_color']);
       if (saved['@snapmath_goal']) setGoal(saved['@snapmath_goal']);
+      if (saved['@snapmath_study_goal']) setStudyGoal(saved['@snapmath_study_goal']);
       if (saved['@snapmath_start_unit']) setStartUnit(saved['@snapmath_start_unit']);
       if (saved['@snapmath_starting_level']) setStartingLevel(saved['@snapmath_starting_level']);
     })();
@@ -488,16 +379,15 @@ export default function OnboardingScreen() {
   }, []);
 
   const canContinue = () => {
-    if (step === 1) return !!grade;
-    if (step === 2) return name.trim().length >= 2;
-    if (step === 3) return !!goal;
-    if (step === 4) return !!startUnit;
-    if (step === 5) return !!startingLevel;
+    if (step === 1) return !!studyGoal;
+    if (step === 2 || step === 4) return true;
+    if (step === 3) return !!startingLevel;
+    if (step === 5) return !!goal;
     return false;
   };
 
   const goNext = async () => {
-    if (!canContinue()) return;
+    if (!canContinue() || saving) return;
     if (step < TOTAL_STEPS) {
       // Slide animation
       Animated.sequence([
@@ -511,20 +401,23 @@ export default function OnboardingScreen() {
   };
 
   const completeOnboarding = async () => {
-    const resolvedName = name.trim() || (isAr ? 'ضيف' : 'Guest');
+    setSaving(true);
+    setSaveFailed(false);
     try {
       await AsyncStorage.multiSet([
         [ONBOARDING_KEY, '1'],
         ['@snapmath_seen_welcome', '1'],
         ['@snapmath_grade', grade ?? 'g12'],
-        ['@snapmath_name', resolvedName],
-        ['@snapmath_avatar_color', avatarColor],
         ['@snapmath_goal', goal ?? '20'],
         ['@snapmath_start_unit', startUnit ?? 'u1'],
+        ['@snapmath_study_goal', studyGoal ?? 'exam-score'],
         ['@snapmath_starting_level', startingLevel],
+        [journeyStageKey(), 'placement'],
       ]);
     } catch {
-      // Persistence is best-effort; still enter the app.
+      setSaving(false);
+      setSaveFailed(true);
+      return;
     }
     router.replace('/placement');
   };
@@ -534,22 +427,12 @@ export default function OnboardingScreen() {
   };
 
   const stepLabels = [
-    t('onboardingStepGrade'),
-    t('onboardingStepAbout'),
-    t('onboardingStepGoal'),
-    t('onboardingStepFirstUnit'),
-    isAr ? 'المستوى' : 'Starting level',
+    isAr ? 'الهدف' : 'Your goal',
+    isAr ? 'مسارك' : 'Your path',
+    isAr ? 'المستوى' : 'Your level',
+    isAr ? 'رسالة المؤسس' : 'A note from the founder',
+    isAr ? 'الوقت اليومي' : 'Daily time',
   ];
-  const selectedGradeLabel = GRADES.find((item) => item.id === grade)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
-  const selectedGoalLabel = GOALS.find((item) => item.id === goal)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
-  const selectedUnitLabel = UNITS.find((item) => item.id === startUnit)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
-  const selectedLevelLabel = LEARNING_LEVELS.find(item => item.id === startingLevel)?.[isAr ? 'labelAr' : 'labelEn'] ?? null;
-  const summaryPills = [
-    selectedGradeLabel,
-    step >= 3 ? selectedGoalLabel : null,
-    step >= 4 ? selectedUnitLabel : null,
-    step >= 5 ? selectedLevelLabel : null,
-  ].filter(Boolean) as string[];
 
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
@@ -583,44 +466,34 @@ export default function OnboardingScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           <Animated.View style={{ transform: [{ translateX: slideAnim }] }}>
-            {step === 1 && <Step1 selected={grade} onSelect={setGrade} isAr={isAr} theme={theme} />}
-            {step === 2 && <Step2 name={name} setName={setName} avatarColor={avatarColor} setAvatarColor={setAvatarColor} isAr={isAr} theme={theme} />}
-            {step === 3 && <Step3 selected={goal} onSelect={setGoal} isAr={isAr} theme={theme} />}
-            {step === 4 && <Step4 selected={startUnit} onSelect={setStartUnit} isAr={isAr} theme={theme} />}
-            {step === 5 && <Step5 selected={startingLevel} onSelect={setStartingLevel} isAr={isAr} theme={theme} />}
+            {step === 1 && <Step1 selected={studyGoal} onSelect={setStudyGoal} isAr={isAr} theme={theme} />}
+            {step === 2 && <Step2 goal={studyGoal} isAr={isAr} theme={theme} />}
+            {step === 3 && <Step3 selected={startingLevel} onSelect={setStartingLevel} isAr={isAr} theme={theme} />}
+            {step === 4 && <Step4 isAr={isAr} theme={theme} />}
+            {step === 5 && <Step5 selected={goal ?? ''} onSelect={setGoal} isAr={isAr} theme={theme} />}
           </Animated.View>
         </ScrollView>
 
-        {summaryPills.length > 0 ? (
-          <View style={[s.summaryRow, isAr && s.summaryRowRtl]}>
-            {summaryPills.map((pill) => (
-              <View
-                key={pill}
-                style={[
-                  s.summaryPill,
-                  {
-                    backgroundColor: ui.accentSoft,
-                    borderColor: ui.accentBorder,
-                  },
-                ]}>
-                <Text style={[s.summaryPillText, { color: theme.text }]}>{pill}</Text>
-              </View>
-            ))}
-          </View>
+        {saveFailed ? (
+          <Text style={[s.saveError, { color: theme.danger }]}>
+            {isAr ? 'تعذر حفظ إجاباتك. حاول مرة أخرى.' : 'Your answers could not be saved. Please try again.'}
+          </Text>
         ) : null}
 
         {/* CTA */}
         <View style={s.ctaArea}>
           <TouchableOpacity
-            style={[s.ctaWrap, { opacity: canContinue() ? 1 : 0.45 }]}
+            style={[s.ctaWrap, { opacity: canContinue() && !saving ? 1 : 0.45 }]}
             onPress={goNext}
-            disabled={!canContinue()}
+            disabled={!canContinue() || saving}
             activeOpacity={0.9}>
             <LinearGradient colors={theme.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.cta, isAr && s.ctaRtl]}>
               <Text style={[s.ctaText, { color: theme.primaryInk }]}>
                 {step < TOTAL_STEPS
                   ? t('onbContinue')
-                  : t('onbStartLearning')}
+                  : saving
+                    ? (isAr ? 'جارٍ الحفظ…' : 'Saving…')
+                    : (isAr ? 'ابدأ التقييم' : 'Start assessment')}
               </Text>
               <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryInk} />
             </LinearGradient>
@@ -632,8 +505,6 @@ export default function OnboardingScreen() {
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const CARD_W = (SW - 48 - 10) / 2;
-
 const s = StyleSheet.create({
   container: { flex: 1 },
 
@@ -694,7 +565,42 @@ const s = StyleSheet.create({
 
   stepWrap: { paddingTop: 4 },
 
-  logoRow: { alignItems: 'center', marginBottom: 20 },
+  interstitial: { flex: 1, justifyContent: 'center', paddingHorizontal: 4 },
+  interstitialCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 4,
+  },
+  interstitialCardText: {
+    flex: 1,
+    fontFamily: 'IBMPlexSansArabic_500Medium',
+    fontSize: 15,
+    lineHeight: 23,
+  },
+  founderName: {
+    fontFamily: 'IBMPlexSansArabic_700Bold',
+    fontSize: 14,
+    textAlign: 'left',
+  },
+  founderTitle: {
+    fontFamily: 'IBMPlexSansArabic_500Medium',
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'left',
+    marginTop: 2,
+  },
+  saveError: {
+    paddingHorizontal: 24,
+    paddingVertical: 6,
+    textAlign: 'center',
+    fontSize: 13,
+    fontFamily: 'IBMPlexSansArabic_500Medium',
+  },
 
   stepTitle: {
     fontSize: 26,
@@ -727,85 +633,6 @@ const s = StyleSheet.create({
 
   cardList: { gap: 12 },
 
-  // Grade cards
-  gradeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-  },
-  gradeCardRtl: { flexDirection: 'row-reverse' },
-  gradeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gradeLabel: { fontSize: 16, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  gradeSub: { fontSize: 12, marginTop: 2, fontFamily: 'Amiri_400Regular' },
-
-  // Avatar step
-  avatarPreview: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginBottom: 20,
-    shadowColor: WHITE,
-    shadowOpacity: 0.4,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  avatarInitial: {
-    color: WHITE,
-    fontSize: 40,
-    fontWeight: '700',
-    fontFamily: 'Amiri_700Bold',
-  },
-  nameInputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    height: 56,
-    marginBottom: 24,
-  },
-  nameInputWrapRtl: { flexDirection: 'row-reverse' },
-  nameInput: {
-    flex: 1,
-    fontSize: 17,
-    fontFamily: 'Amiri_400Regular',
-    height: '100%',
-  },
-  swatchLabel: {
-    fontSize: 13,
-    fontFamily: 'Amiri_700Bold',
-    marginBottom: 12,
-    letterSpacing: 0.3,
-  },
-  swatches: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  swatchesRtl: { flexDirection: 'row-reverse' },
-  swatch: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  swatchActive: {
-    borderWidth: 3,
-    borderColor: WHITE,
-  },
-
   // Goal cards
   goalCard: {
     flexDirection: 'row',
@@ -825,56 +652,7 @@ const s = StyleSheet.create({
   },
   goalLabel: { fontSize: 15, fontWeight: '600', fontFamily: 'Amiri_700Bold', flex: 1 },
 
-  // Unit grid
-  unitGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  unitGridRtl: { flexDirection: 'row-reverse' },
-  unitCard: {
-    width: CARD_W,
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    minHeight: 110,
-    justifyContent: 'space-between',
-  },
-  unitSymbol: { fontSize: 24, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 8 },
-  unitLabel: { fontSize: 13, fontFamily: 'Amiri_700Bold', lineHeight: 18 },
-  unitCheck: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: WHITE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  unitCheckRtl: {
-    right: undefined,
-    left: 10,
-  },
-
   // CTA
-  summaryRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 24,
-    marginBottom: 12,
-  },
-  summaryRowRtl: {
-    flexDirection: 'row-reverse',
-  },
-  summaryPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  summaryPillText: {
-    fontSize: 12,
-    fontFamily: 'Amiri_700Bold',
-  },
   ctaArea: { paddingHorizontal: 24, paddingBottom: 8 },
   ctaWrap: { borderRadius: 28, overflow: 'hidden' },
   cta: {

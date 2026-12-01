@@ -9,6 +9,7 @@ import { TurnlyText } from '../src/components/TurnlyText';
 import { LearningCard, LearningHeader, LearningPrimaryAction, LearningScreen } from '../src/learning/LearningUI';
 import { CLIP_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
+import { saveJourneyStage } from '../src/learning/journeyFlow';
 
 const LEVELS: Record<string, { en: string; ar: string }> = {
   foundation: { en: 'Build the foundations', ar: 'ثبّت الأساسيات' },
@@ -22,24 +23,44 @@ export default function PersonalizedPlanScreen() {
   const { isAr } = useT();
   const learning = useLearning();
   const [goal, setGoal] = useState('20');
-  const [selfLevel, setSelfLevel] = useState('developing');
+  const [selfLevel, setSelfLevel] = useState<string | null>(null);
+  const [studyGoal, setStudyGoal] = useState<string | null>(null);
   const clip = learning.plan ? CLIP_BY_ID.get(learning.plan.clipId) : null;
 
   useEffect(() => {
-    AsyncStorage.multiGet(['@snapmath_goal', '@snapmath_starting_level']).then(values => {
+    AsyncStorage.multiGet(['@snapmath_goal', '@snapmath_starting_level', '@snapmath_study_goal']).then(values => {
       const saved = Object.fromEntries(values.map(([key, value]) => [key, value ?? '']));
       if (/^(10|20|30|60)$/.test(saved['@snapmath_goal'])) setGoal(saved['@snapmath_goal']);
       if (saved['@snapmath_starting_level']) setSelfLevel(saved['@snapmath_starting_level']);
+      if (saved['@snapmath_study_goal']) setStudyGoal(saved['@snapmath_study_goal']);
     }).catch(() => {});
   }, []);
+  useEffect(() => {
+    if (!learning.loading && !learning.state.placement?.completedAt) {
+      router.replace('/placement');
+    }
+  }, [learning.loading, learning.state.placement?.completedAt, router]);
 
+  const studyGoalLabel = studyGoal === 'understand'
+    ? (isAr ? 'فهم الأفكار الأساسية' : 'understanding the big ideas')
+    : studyGoal === 'consistency'
+      ? (isAr ? 'بناء عادة دراسة منتظمة' : 'building a steady study habit')
+      : studyGoal === 'exam-score'
+        ? (isAr ? 'رفع علامة الامتحان' : 'improving your exam score')
+        : (isAr ? 'هدفك الدراسي' : 'your study goal');
   const level = learning.state.placement?.level ?? 'building';
   const levelLabel = LEVELS[level] ?? LEVELS.building;
   const selfLevelLabel = selfLevel === 'new'
     ? (isAr ? 'بداية جديدة' : 'A fresh start')
     : selfLevel === 'confident'
       ? (isAr ? 'مستعد للتحدي' : 'Ready for a challenge')
-      : (isAr ? 'بناء الأساسيات' : 'Building the basics');
+      : selfLevel === 'developing'
+        ? (isAr ? 'بناء الأساسيات' : 'Building the basics')
+        : (isAr ? 'مستواك الحالي' : 'your current level');
+  const continueToPaywall = async () => {
+    await saveJourneyStage('paywall');
+    router.replace({ pathname: '/subscription', params: { source: 'onboarding' } });
+  };
 
   return (
     <LearningScreen>
@@ -54,8 +75,8 @@ export default function PersonalizedPlanScreen() {
         </TurnlyText>
         <TurnlyText style={{ color: theme.muted, fontSize: 15, lineHeight: 23 }}>
           {isAr
-            ? `اخترت ${selfLevelLabel}. ويضعك التقييم القصير في مستوى ${levelLabel.ar.toLowerCase()}؛ سنبدأ بفكرة واحدة ثم تدريب ومراجعة.`
-            : `You described yourself as ${selfLevelLabel.toLowerCase()}. Your placement check points to this starting level, then we’ll build with one lesson, practice and review.`}
+              ? `اخترت ${selfLevelLabel}. ويضعك التقييم القصير في مستوى ${levelLabel.ar.toLowerCase()}؛ سنركز على ${studyGoalLabel} بخطوات قصيرة.`
+              : `You described yourself as ${selfLevelLabel.toLowerCase()}. Your placement check points to this starting level; we’ll focus on ${studyGoalLabel} with short, guided steps.`}
         </TurnlyText>
       </LearningCard>
 
@@ -72,9 +93,9 @@ export default function PersonalizedPlanScreen() {
 
       <LearningPrimaryAction
         testID="personalized-plan-start"
-        label={isAr ? 'ابدأ مساري اليوم' : 'Start today’s path'}
+        label={isAr ? 'متابعة' : 'Continue'}
         icon={isAr ? 'arrow-back' : 'arrow-forward'}
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => { void continueToPaywall(); }}
       />
     </LearningScreen>
   );
