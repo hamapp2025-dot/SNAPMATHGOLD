@@ -2,7 +2,7 @@
 name: Coach video and launch animation
 description: Owner-required BoldVoice treatment for teacher clips and how the animated launch must hand off from the native splash.
 ---
-Teacher/coach clips are full-bleed (edge to edge, ~55% height, no card/border/radius). Since Dec 2026 the owner wants CONTAIN-fit (face was oversized with cover) until wider clips arrive; sides are filled with a dimmed blur of the poster. Controls: one "Sound: On / الصوت: مفعّل" pill at top-right (top-right in both languages), tap the video to replay, captions follow app language (no EN toggle on the video). Caption is a single-line semi-transparent pill at the video's bottom edge, advancing with playback. Content below is big bold title + pill rows.
+Teacher/coach clips are full-bleed (edge to edge, ~55% height, no card/border/radius). Onboarding clips are now owner-supplied medium shots (waist-up), shown with cover-fit, face kept in the upper third. Older clips (welcome, home, hook, etc.) are still close-ups and look oversized under cover; replacing them needs new medium-shot recordings from the owner. Controls: one "Sound: On / الصوت: مفعّل" pill at top-right (top-right in both languages), tap the video to replay, captions follow app language (no EN toggle on the video). Caption is a single-line semi-transparent pill at the video's bottom edge, advancing with playback. Content below is big bold title + pill rows.
 **Why:** owner compared side by side with BoldVoice's "native language" screen (Dec 2026) and asked for an exact match on onboarding, home and lessons.
 **How to apply:** new screens with a teacher clip reuse the shared panel; first-on-screen videos go under the status bar (parent drops its top padding).
 
