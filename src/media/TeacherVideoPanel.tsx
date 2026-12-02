@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Image, Pressable, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
-
-type TeacherClipPoster = ImageSourcePropType | null;
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEventListener } from 'expo';
@@ -72,8 +70,7 @@ function TeacherStill(props: TeacherVideoPanelProps) {
   const caption = splitCaption(props.isAr ? clip.captionAr : clip.captionEn)[0] ?? '';
   return (
     <View testID={`teacher-video-${props.clipId}`} style={[styles.frame, layout.frameStyle, { backgroundColor: theme.midnight[0] }]}>
-      <Backdrop poster={clip.poster} />
-      {clip.poster ? <Image source={clip.poster} resizeMode="contain" style={StyleSheet.absoluteFill} /> : null}
+      {clip.poster ? <Image source={clip.poster} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
       <BottomFade color={theme.bg} />
       <View pointerEvents="none" style={styles.captionDock}>
         <View style={[styles.captionPill, { backgroundColor: 'rgba(8,11,22,0.62)' }]}>
@@ -212,12 +209,15 @@ function TeacherVideoPanelInner({
     return () => safePlayer(() => player.pause());
   }, [active, clipId, coach, player]);
 
-  // Until wider clips arrive, the 9:16 clips are shown whole (contain-fit) so
-  // the teacher's face is not oversized. The sides show a soft, dimmed blur of
-  // the same frame instead of black bars.
-  // Web <video> needs an explicit size, so the frame is measured.
-  const mediaStyle = frameWidth > 0
-    ? { position: 'absolute' as const, top: 0, left: 0, width: frameWidth, height: layout.height }
+  // Medium-shot 9:16 clips fill the full width (cover, BoldVoice style). The
+  // frame is shifted so the teacher's face sits in the upper third of the
+  // visible area (below the status bar). Web <video> needs an explicit size.
+  const mediaHeight = frameWidth > 0 ? Math.max(layout.height, frameWidth * (16 / 9)) : 0;
+  const mediaWidth = mediaHeight > 0 ? Math.max(frameWidth, mediaHeight * (9 / 16)) : 0;
+  const faceTarget = layout.statusInset + (layout.height - layout.statusInset) / 3;
+  const mediaTop = Math.min(0, Math.max(layout.height - mediaHeight, faceTarget - mediaHeight * FACE_CENTER));
+  const mediaStyle = mediaHeight > 0
+    ? { position: 'absolute' as const, top: mediaTop, left: (frameWidth - mediaWidth) / 2, width: mediaWidth, height: mediaHeight }
     : StyleSheet.absoluteFillObject;
 
   const caption = chunks[Math.min(chunkIndex, chunks.length - 1)] ?? '';
@@ -235,14 +235,13 @@ function TeacherVideoPanelInner({
         onPress={replay}
         style={StyleSheet.absoluteFill}
       >
-        <Backdrop poster={clip.poster} />
-        {clip.poster ? <Image source={clip.poster} resizeMode="contain" style={mediaStyle} /> : null}
+        {clip.poster ? <Image source={clip.poster} resizeMode="cover" style={mediaStyle} /> : null}
         {!videoFailed ? (
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoFadeStyle]}>
             <VideoView
               testID="teacher-video-player"
               player={player}
-              contentFit="contain"
+              contentFit="cover"
               nativeControls={false}
               style={mediaStyle}
               onFirstFrameRender={showVideo}
@@ -295,16 +294,8 @@ function TeacherVideoPanelInner({
   );
 }
 
-/** Blurred, dimmed copy of the teacher frame that fills the sides of a contain-fit clip. */
-function Backdrop({ poster }: { poster?: TeacherClipPoster }) {
-  if (!poster) return null;
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Image source={poster} resizeMode="cover" blurRadius={28} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(7,11,23,0.55)' }]} />
-    </View>
-  );
-}
+/** Vertical centre of the teacher's face in the medium-shot 9:16 clips (fraction of frame height). */
+const FACE_CENTER = 0.28;
 
 /** Coach clips speak once per app session; afterwards they wait for a replay tap. */
 const coachPlayedThisSession = new Set<TeacherClipId>();
