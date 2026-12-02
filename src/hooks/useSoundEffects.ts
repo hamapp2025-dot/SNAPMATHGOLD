@@ -194,9 +194,15 @@ async function preloadSoundEffects() {
   return preloadPromise;
 }
 
+/** Another feature (the launch chime) changed the shared audio session. */
+export function invalidateSoundEffectAudioMode() {
+  audioModeReady = false;
+}
+
 async function playEffect(name: SoundEffectName) {
   try {
     await preloadSoundEffects();
+    await ensureAudioMode();
     const player = loadedSounds[name];
     if (!player) return;
     await player.seekTo(0);

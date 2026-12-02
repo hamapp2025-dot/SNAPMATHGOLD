@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
+
+type TeacherClipPoster = ImageSourcePropType | null;
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEventListener } from 'expo';
@@ -70,7 +72,8 @@ function TeacherStill(props: TeacherVideoPanelProps) {
   const caption = splitCaption(props.isAr ? clip.captionAr : clip.captionEn)[0] ?? '';
   return (
     <View testID={`teacher-video-${props.clipId}`} style={[styles.frame, layout.frameStyle, { backgroundColor: theme.midnight[0] }]}>
-      {clip.poster ? <Image source={clip.poster} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
+      <Backdrop poster={clip.poster} />
+      {clip.poster ? <Image source={clip.poster} resizeMode="contain" style={StyleSheet.absoluteFill} /> : null}
       <BottomFade color={theme.bg} />
       <View pointerEvents="none" style={styles.captionDock}>
         <View style={[styles.captionPill, { backgroundColor: 'rgba(8,11,22,0.62)' }]}>
@@ -209,14 +212,12 @@ function TeacherVideoPanelInner({
     return () => safePlayer(() => player.pause());
   }, [active, clipId, coach, player]);
 
-  // Clips are vertical (9:16) face close-ups. Fill the full width (aspect-fill)
-  // and slide the frame so the face sits in the middle of the visible area.
-  const mediaHeight = frameWidth > 0 ? Math.max(layout.height, frameWidth * (16 / 9)) : 0;
-  const mediaWidth = mediaHeight > 0 ? Math.max(frameWidth, mediaHeight * (9 / 16)) : 0;
-  const visibleCenter = (layout.statusInset + layout.height) / 2;
-  const mediaTop = Math.min(0, Math.max(layout.height - mediaHeight, visibleCenter - mediaHeight * FACE_CENTER));
-  const mediaStyle = mediaHeight > 0
-    ? { position: 'absolute' as const, top: mediaTop, left: (frameWidth - mediaWidth) / 2, width: mediaWidth, height: mediaHeight }
+  // Until wider clips arrive, the 9:16 clips are shown whole (contain-fit) so
+  // the teacher's face is not oversized. The sides show a soft, dimmed blur of
+  // the same frame instead of black bars.
+  // Web <video> needs an explicit size, so the frame is measured.
+  const mediaStyle = frameWidth > 0
+    ? { position: 'absolute' as const, top: 0, left: 0, width: frameWidth, height: layout.height }
     : StyleSheet.absoluteFillObject;
 
   const caption = chunks[Math.min(chunkIndex, chunks.length - 1)] ?? '';
@@ -234,13 +235,14 @@ function TeacherVideoPanelInner({
         onPress={replay}
         style={StyleSheet.absoluteFill}
       >
-        {clip.poster ? <Image source={clip.poster} resizeMode="cover" style={mediaStyle} /> : null}
+        <Backdrop poster={clip.poster} />
+        {clip.poster ? <Image source={clip.poster} resizeMode="contain" style={mediaStyle} /> : null}
         {!videoFailed ? (
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoFadeStyle]}>
             <VideoView
               testID="teacher-video-player"
               player={player}
-              contentFit="cover"
+              contentFit="contain"
               nativeControls={false}
               style={mediaStyle}
               onFirstFrameRender={showVideo}
@@ -293,8 +295,16 @@ function TeacherVideoPanelInner({
   );
 }
 
-/** Vertical centre of the teacher's face in the 9:16 clips (fraction of frame height). */
-const FACE_CENTER = 0.36;
+/** Blurred, dimmed copy of the teacher frame that fills the sides of a contain-fit clip. */
+function Backdrop({ poster }: { poster?: TeacherClipPoster }) {
+  if (!poster) return null;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Image source={poster} resizeMode="cover" blurRadius={28} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(7,11,23,0.55)' }]} />
+    </View>
+  );
+}
 
 /** Coach clips speak once per app session; afterwards they wait for a replay tap. */
 const coachPlayedThisSession = new Set<TeacherClipId>();

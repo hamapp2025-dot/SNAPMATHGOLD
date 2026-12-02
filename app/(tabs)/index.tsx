@@ -138,7 +138,6 @@ export default function ForYouScreen() {
           </View>
         </View>
         {/* Full width so the student's name is never cut off by the header buttons. */}
-        {/* Full width so the student's name is never cut off by the header buttons. */}
         <TurnlyText variant="heading" numberOfLines={2} style={[styles.greetingTitle, { color: theme.text }, isAr && { textAlign: 'right' }]}>
           {timeOfDayGreeting(isAr, studentName)}
         </TurnlyText>

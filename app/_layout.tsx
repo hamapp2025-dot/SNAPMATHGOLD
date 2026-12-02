@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import 'react-native-reanimated';
@@ -33,8 +33,8 @@ import { SubscriptionProvider } from '../src/subscriptions/SubscriptionContext';
 import { auth, db } from '../firebaseConfig';
 import { onAuthStateChanged } from 'firebase/auth';
 import { flushPendingLessonFeedback } from '../src/feedback/lessonFeedback';
-import LaunchMark, { LAUNCH_BACKGROUND } from '../src/onboarding/LaunchMark';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { LAUNCH_BACKGROUND } from '../src/onboarding/LaunchMark';
+import LaunchSequence from '../src/onboarding/LaunchSequence';
 import ErrorBoundary from './ErrorBoundary';
 
 export const unstable_settings = {
@@ -190,84 +190,9 @@ function RootLayoutInner() {
   );
 }
 
-/**
- * Animated launch (~1.5s). The native launch screen is plain navy (#070B17)
- * with no logo, and this overlay's first frame is the same plain navy, so the
- * handoff is invisible. Once the native splash is gone the gold mark scales in
- * with a soft gold glow and a ring pulse, holds, then lifts away into the
- * first screen.
- */
-function LaunchOverlay({ start, onDone }: { start: boolean; onDone: () => void }) {
-  const opacity = useRef(new Animated.Value(1)).current;
-  const mark = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
-  const ring = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (!start) return undefined;
-    const animation = Animated.sequence([
-      Animated.parallel([
-        Animated.spring(mark, { toValue: 1, damping: 11, stiffness: 150, mass: 0.8, useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.sequence([
-          Animated.delay(220),
-          Animated.timing(ring, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        ]),
-      ]),
-      Animated.delay(80),
-      Animated.parallel([
-        Animated.timing(opacity, { toValue: 0, duration: 420, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.timing(mark, { toValue: 1.35, duration: 420, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ]),
-    ]);
-    animation.start(({ finished }) => {
-      if (finished) onDone();
-    });
-    return () => animation.stop();
-  }, [glow, mark, onDone, opacity, ring, start]);
-
-  return (
-    <Animated.View
-      testID="app-launch-overlay"
-      pointerEvents="none"
-      style={[styles.launchOverlay, { backgroundColor: LAUNCH_BACKGROUND, opacity }]}>
-      <Animated.View
-        style={[styles.launchGlow, {
-          opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] }),
-          transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }],
-        }]}>
-        <Svg width={LAUNCH_GLOW} height={LAUNCH_GLOW}>
-          <Defs>
-            <RadialGradient id="launchGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor="#F4C542" stopOpacity="0.55" />
-              <Stop offset="0.45" stopColor="#E9A92B" stopOpacity="0.22" />
-              <Stop offset="1" stopColor="#E9A92B" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Circle cx={LAUNCH_GLOW / 2} cy={LAUNCH_GLOW / 2} r={LAUNCH_GLOW / 2} fill="url(#launchGlow)" />
-        </Svg>
-      </Animated.View>
-      <Animated.View
-        style={[styles.launchRing, {
-          opacity: ring.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.8, 0] }),
-          transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.9, 2.2] }) }],
-        }]}
-      />
-      <Animated.View
-        style={{
-          opacity: mark.interpolate({ inputRange: [0, 0.5, 1, 1.35], outputRange: [0, 1, 1, 1], extrapolate: 'clamp' }),
-          transform: [{ scale: mark.interpolate({ inputRange: [0, 1, 1.35], outputRange: [0.4, 1, 1.12] }) }],
-        }}>
-        <LaunchMark />
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-const LAUNCH_GLOW = 340;
-
 function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { theme, appearanceReady } = useAppTheme();
+  const { isAr } = useT();
   const ready = fontsLoaded && appearanceReady;
   const [showLaunchOverlay, setShowLaunchOverlay] = useState(true);
   const [splashHidden, setSplashHidden] = useState(false);
@@ -292,7 +217,7 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (!ready || !showLaunchOverlay) return;
     // Animation completion can be interrupted; it must never strand the app
     // behind a launch overlay, including when animation frames are suspended.
-    const deadline = setTimeout(dismissLaunchOverlay, 3500);
+    const deadline = setTimeout(dismissLaunchOverlay, 6000);
     return () => clearTimeout(deadline);
   }, [ready, showLaunchOverlay, dismissLaunchOverlay]);
 
@@ -306,7 +231,7 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
   return (
     <View testID={showLaunchOverlay ? 'app-starting' : 'app-ready'} style={styles.bootstrapRoot}>
       <RootLayoutInner />
-      {showLaunchOverlay ? <LaunchOverlay start={splashHidden} onDone={dismissLaunchOverlay} /> : null}
+      {showLaunchOverlay ? <LaunchSequence start={splashHidden} isAr={isAr} onDone={dismissLaunchOverlay} /> : null}
     </View>
   );
 }
@@ -355,24 +280,5 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  launchGlow: {
-    position: 'absolute',
-    width: LAUNCH_GLOW,
-    height: LAUNCH_GLOW,
-  },
-  launchRing: {
-    position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    borderWidth: 2,
-    borderColor: '#F4C542',
-  },
-  launchOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 20,
   },
 });
