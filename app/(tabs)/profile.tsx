@@ -8,6 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import * as Application from 'expo-application';
 import SampleFounderAvatar from '../../components/SampleFounderAvatar';
 import { useAppTheme } from '../../src/theme/ThemeContext';
 import { useT } from '../../src/config/LanguageContext';
@@ -140,7 +141,32 @@ export default function ProfileScreen() {
     currentPeriodEndsAt,
     hasRevenueCatConfig,
     billingMode,
+    testerModeAvailable,
+    testerMode,
+    setTesterMode,
   } = useSubscription();
+  // Hidden: tapping the version 7 times toggles Tester mode, for allow-listed tester accounts only.
+  const versionTaps = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
+  const onVersionTap = () => {
+    if (!testerModeAvailable) return;
+    const now = Date.now();
+    const taps = versionTaps.current;
+    taps.count = now - taps.last < 1500 ? taps.count + 1 : 1;
+    taps.last = now;
+    if (taps.count < 7) return;
+    taps.count = 0;
+    const next = !testerMode;
+    void setTesterMode(next).then(() => {
+      Alert.alert(
+        isAr ? 'وضع المختبر' : 'Tester mode',
+        next
+          ? (isAr ? 'تم التفعيل: كل ميزات بريميوم مفتوحة لهذا الحساب.' : 'On: every Premium feature is unlocked for this account.')
+          : (isAr ? 'تم الإيقاف: الحساب يعود لحالة الاشتراك الفعلية.' : 'Off: this account is back to its real subscription status.'),
+      );
+    });
+  };
+  const buildNumber = Application.nativeBuildVersion ?? Constants.expoConfig?.ios?.buildNumber ?? '';
+  const versionLabel = `${Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? ''}${buildNumber ? ` (${buildNumber})` : ''}`;
   const [userName, setUserName] = useState('');
   const [avatarColor, setAvatarColor] = useState(theme.accent);
   const [avatarUri, setAvatarUri] = useState('');
@@ -542,12 +568,19 @@ export default function ProfileScreen() {
       <Text style={[s.section, { color: theme.muted }, isAr && s.textRtl]}>{isAr ? 'الدعم والملاحظات' : 'FEEDBACK & SUPPORT'}</Text>
       <Row icon="mail-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'تواصل مع الدعم' : 'Contact Support'} subtitle={isAr ? 'نرد عادة خلال يوم' : 'We usually reply within a day'} onPress={() => router.push('/support')} isAr={isAr} />
       <Row icon="document-text-outline" color={theme.goldDeep} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'الشروط والخصوصية' : 'Terms & Privacy'} subtitle={isAr ? 'راجع سياسة الحساب والشروط' : 'Review policy and account terms'} onPress={openLegalLinks} isAr={isAr} />
+      <TouchableOpacity testID="profile-version" activeOpacity={1} onPress={onVersionTap} accessibilityRole="text" style={s.versionTap}>
+        <Text style={[s.versionText, { color: theme.muted }]}>
+          {isAr ? 'الإصدار' : 'Version'} {versionLabel}{testerMode ? (isAr ? ' · وضع المختبر' : ' · Tester mode') : ''}
+        </Text>
+      </TouchableOpacity>
       </AnimatedScrollView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  versionTap: { alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 24, marginTop: 6 },
+  versionText: { fontSize: 12, textAlign: 'center' },
   container: { flex: 1 },
   lightTintOverlay: { position: 'absolute', top: 0, left: 0, right: 0, height: 230, zIndex: 0 },
   content: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },

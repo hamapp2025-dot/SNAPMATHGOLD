@@ -21,6 +21,7 @@ import { auth } from '../../firebaseConfig';
 import type { SubscriptionTier } from './subscriptionAccess';
 import { buildPaywallDisplayPlans, type DisplayPlan, type ReferencePlanDisplay } from './paywallPresentation';
 import referencePlanDisplay from './planDisplay.json';
+import { isTesterAccount, readTesterMode, writeTesterMode } from './testerAccess';
 
 type BillingMode = 'revenuecat' | 'unconfigured';
 export type SubscriptionDuration = 'monthly' | 'semester' | 'annual';
@@ -40,6 +41,11 @@ type SubscriptionContextValue = {
     duration: SubscriptionDuration,
   ) => Promise<'purchased' | 'cancelled' | 'unavailable'>;
   restorePurchases: () => Promise<boolean>;
+  /** True only for allow-listed owner tester accounts. */
+  testerModeAvailable: boolean;
+  /** Tester mode unlocks every Premium feature without a purchase. */
+  testerMode: boolean;
+  setTesterMode: (on: boolean) => Promise<void>;
 };
 
 type ExtraBillingConfig = {
@@ -108,6 +114,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   const [currentOffering, setCurrentOffering] = useState<PurchasesOffering | null>(null);
+  const [authUid, setAuthUid] = useState<string | null>(auth.currentUser?.uid ?? null);
+  const [testerMode, setTesterModeState] = useState(false);
   const packagesByDuration = useMemo(
     () => mapPackagesByDuration(currentOffering),
     [currentOffering],
@@ -257,9 +265,25 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     return resolvePremiumAccess(info);
   }, [applyCustomerInfo, hasRevenueCatConfig]);
 
+  // Tester mode follows the signed-in account and is off for anyone not allow-listed.
+  useEffect(() => onAuthStateChanged(auth, (user) => setAuthUid(user?.uid ?? null)), []);
+  useEffect(() => {
+    let active = true;
+    setTesterModeState(false);
+    void readTesterMode(authUid).then((on) => { if (active) setTesterModeState(on); });
+    return () => { active = false; };
+  }, [authUid]);
+  const testerModeAvailable = isTesterAccount(authUid);
+  const setTesterMode = useCallback(async (on: boolean) => {
+    if (!authUid || !isTesterAccount(authUid)) return;
+    await writeTesterMode(authUid, on);
+    setTesterModeState(on);
+  }, [authUid]);
+  const effectiveTier: SubscriptionTier = testerModeAvailable && testerMode ? 'premium' : currentTier;
+
   const value = useMemo<SubscriptionContextValue>(
     () => ({
-      currentTier,
+      currentTier: effectiveTier,
       currentPeriodEndsAt,
       isLoading,
       hasRevenueCatConfig,
@@ -271,9 +295,15 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       refresh,
       purchaseDuration,
       restorePurchases,
+      testerModeAvailable,
+      testerMode: testerModeAvailable && testerMode,
+      setTesterMode,
     }),
     [
-      currentTier,
+      effectiveTier,
+      testerModeAvailable,
+      testerMode,
+      setTesterMode,
       currentPeriodEndsAt,
       isLoading,
       hasRevenueCatConfig,

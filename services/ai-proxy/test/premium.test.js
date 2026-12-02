@@ -77,3 +77,14 @@ test('anonymous requester is refused', async () => {
   const r = await run('anon:1.2.3.4', { status: 200, body: {} });
   assert.equal(r.status, 401);
 });
+
+test('allow-listed tester account passes without a RevenueCat lookup', async () => {
+  const result = await run('kbuhWrzCsiVC9Si1QCx7RQN7dEv2', { status: 200, body: { subscriber: { entitlements: {} } } });
+  assert.strictEqual(result.status, 'next');
+  assert.strictEqual(result.calls.length, 0);
+});
+
+test('a non-allow-listed account without Premium is still refused', async () => {
+  const result = await run('someone-else', { status: 200, body: { subscriber: { entitlements: {} } } });
+  assert.strictEqual(result.status, 402);
+});

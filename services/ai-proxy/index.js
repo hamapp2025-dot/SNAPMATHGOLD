@@ -21,6 +21,14 @@ const REQUIRE_PREMIUM_AI = readBooleanEnv('REQUIRE_PREMIUM_AI', !!REVENUECAT_SEC
 const PREMIUM_CACHE_ACTIVE_MS = readNumberEnv('PREMIUM_CACHE_ACTIVE_MS', 5 * 60_000);
 const PREMIUM_CACHE_INACTIVE_MS = readNumberEnv('PREMIUM_CACHE_INACTIVE_MS', 30_000);
 const premiumCache = new Map();
+// Owner tester accounts (Firebase UIDs) that get paid AI without a subscription.
+// Same list as the app's testerAccess.ts; override with TESTER_UIDS=uid1,uid2.
+const TESTER_UIDS = new Set(
+  readString(process.env.TESTER_UIDS, 'kbuhWrzCsiVC9Si1QCx7RQN7dEv2')
+    .split(',')
+    .map((uid) => uid.trim())
+    .filter(Boolean),
+);
 
 const rateLimitBuckets = new Map();
 const app = express();
@@ -224,6 +232,8 @@ async function requirePremium(req, res, next) {
   if (!uid || uid.startsWith('anon:')) {
     return res.status(401).json({ error: 'missing_auth_token' });
   }
+  // uid comes from a verified Firebase ID token, so only the tester can use this.
+  if (TESTER_UIDS.has(uid)) return next();
   if (!REVENUECAT_SECRET_API_KEY) {
     return res.status(503).json({ error: 'entitlement_check_unavailable' });
   }
