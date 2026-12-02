@@ -17,8 +17,8 @@ export const TEACHER_CLIPS = {
   goal: {
     source: require('../../assets/media/teacher-videos/clip-05-0abdbe64-fcbf-449d-a8df-2d291881295e.mp4'),
     poster: require('../../assets/media/teacher-videos/poster-05-0abdbe64-fcbf-449d-a8df-2d291881295e.jpg'),
-    captionAr: 'شو هدفك هالسنة؟ اختار وأنا بساعدك توصله.',
-    captionEn: 'What’s your goal this year? Choose one, and I’ll help you reach it.',
+    captionAr: 'شو هدفك هالسنة؟ اختار وأنا بساعدك إن شاء الله.',
+    captionEn: 'What’s your goal this year? Pick one and I’ll help you, God willing.',
     labelAr: 'هدفك هذا العام',
     labelEn: 'Your goal this year',
   },
