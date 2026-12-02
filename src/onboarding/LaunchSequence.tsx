@@ -7,13 +7,15 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-    withTiming,
+  withRepeat,
+  withSequence,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import LaunchMark, { LAUNCH_BACKGROUND, LAUNCH_MARK_SIZE } from './LaunchMark';
-import { playLaunchChime } from './launchChime';
+import { markLaunchDone, whenFirstScreenReady } from './launchGate';
 
 /**
  * Cinematic app-open sequence (~2.9s, cold start only — it lives in the root
@@ -22,9 +24,14 @@ import { playLaunchChime } from './launchChime';
  * Frame 0 is plain #070B17, identical to the native launch screen, so there is
  * no flash. Then: gold light rays and drifting particles fade in, faint math
  * strokes draw in behind, the gold coin turns in (3D-ish rotateY + scale) with a
- * soft glow, a shine sweeps across the metal (with a soft chime), the wordmark
- * is revealed with a moving mask, and the whole composition eases up and
- * dissolves into the first screen. Tap to skip after 1s.
+ * soft glow, a shine sweeps across the metal, the wordmark is revealed with a
+ * moving mask, and the whole composition eases up and dissolves into the
+ * first screen. The launch is silent: the first sound is the teacher's voice.
+ *
+ * After the main timeline the coin keeps breathing and shimmering (nothing is
+ * ever still) until the first screen is truly ready (route resolved and its
+ * teacher video's first frame loaded), then it crossfades onto it. Tap to skip
+ * after 1s; a skip still waits for the first screen so it never shows a stall.
  */
 
 // Timeline (ms)
@@ -34,6 +41,10 @@ const T_WORD = 1350;
 const T_EXIT = 2400;
 const EXIT_MS = 520;
 const SKIP_AFTER = 1000;
+/** Ambient motion (particles, rays) keeps running for this long, well past any wait. */
+const AMBIENT_MS = 12000;
+const BREATH_MS = 1300;
+const SHIMMER_EVERY_MS = 1500;
 
 const GOLD = '#F4C542';
 const GOLD_DEEP = '#E9A92B';
@@ -49,6 +60,7 @@ export default function LaunchSequence({ start, isAr, onDone }: Props) {
   const shine = useSharedValue(0);
   const word = useSharedValue(0);
   const exit = useSharedValue(0);
+  const breath = useSharedValue(0);
   const doneRef = useRef(false);
   const skippableRef = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -59,7 +71,13 @@ export default function LaunchSequence({ start, isAr, onDone }: Props) {
     onDone();
   };
 
+  const exitingRef = useRef(false);
+  const cancelWaitRef = useRef<(() => void) | null>(null);
   const runExit = (duration: number) => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
+    // The first screen starts (teacher video, timed copy) as the overlay dissolves.
+    markLaunchDone();
     exit.value = withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) }, finished => {
       if (finished) runOnJS(finish)();
     });
@@ -67,30 +85,42 @@ export default function LaunchSequence({ start, isAr, onDone }: Props) {
 
   useEffect(() => {
     if (!start) return undefined;
-    clock.value = withTiming(1, { duration: T_EXIT + EXIT_MS, easing: Easing.linear });
+    // clock runs 0 → 1 over the main timeline and keeps going while we wait.
+    clock.value = withTiming(AMBIENT_MS / (T_EXIT + EXIT_MS), { duration: AMBIENT_MS, easing: Easing.linear });
     ambient.value = withTiming(1, { duration: 1400, easing: EASE });
     coin.value = withDelay(T_COIN, withTiming(1, { duration: 1100, easing: EASE }));
-    shine.value = withDelay(T_SHINE, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }));
+    // First sweep with the reveal, then a soft shimmer that repeats while we wait.
+    shine.value = withDelay(T_SHINE, withRepeat(withSequence(
+      withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }),
+      withTiming(0, { duration: 0 }),
+      withTiming(0, { duration: SHIMMER_EVERY_MS - 900 }),
+    ), -1, false));
+    // Gentle breathing once the coin has landed.
+    breath.value = withDelay(T_COIN + 1100, withRepeat(withTiming(1, { duration: BREATH_MS, easing: Easing.inOut(Easing.sin) }), -1, true));
     word.value = withDelay(T_WORD, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }));
     timers.current.push(
-      setTimeout(() => { void playLaunchChime(); }, T_SHINE + 60),
       setTimeout(() => { skippableRef.current = true; }, SKIP_AFTER),
-      setTimeout(() => runExit(EXIT_MS), T_EXIT),
+      setTimeout(() => exitWhenReady(EXIT_MS), T_EXIT),
     );
     const pending = timers.current;
     return () => {
       pending.forEach(clearTimeout);
-      [clock, ambient, coin, shine, word].forEach(value => cancelAnimation(value));
+      cancelWaitRef.current?.();
+      [clock, ambient, coin, shine, word, breath].forEach(value => cancelAnimation(value));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
+
+  function exitWhenReady(duration: number) {
+    cancelWaitRef.current?.();
+    cancelWaitRef.current = whenFirstScreenReady(() => runExit(duration));
+  }
 
   const skip = () => {
     if (!skippableRef.current || doneRef.current) return;
     skippableRef.current = false;
     timers.current.forEach(clearTimeout);
-    cancelAnimation(exit);
-    runExit(300);
+    exitWhenReady(300);
   };
 
   // Whole composition: eases up, grows a touch and dissolves.
@@ -103,13 +133,13 @@ export default function LaunchSequence({ start, isAr, onDone }: Props) {
     opacity: Math.min(1, coin.value * 1.8),
     transform: [
       { perspective: 800 },
-      { scale: 0.72 + 0.28 * coin.value },
+      { scale: (0.72 + 0.28 * coin.value) * (1 + 0.035 * breath.value) },
       { rotateY: `${(1 - coin.value) * -70}deg` },
     ] as const,
   }));
   const haloStyle = useAnimatedStyle(() => ({
-    opacity: 0.85 * coin.value + 0.25 * Math.sin(Math.PI * shine.value),
-    transform: [{ scale: 0.6 + 0.4 * coin.value + 0.06 * Math.sin(Math.PI * shine.value) }] as const,
+    opacity: 0.75 * coin.value + 0.15 * breath.value * coin.value + 0.2 * Math.sin(Math.PI * shine.value),
+    transform: [{ scale: 0.6 + 0.4 * coin.value + 0.05 * breath.value + 0.05 * Math.sin(Math.PI * shine.value) }] as const,
   }));
   const shineStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: -LAUNCH_MARK_SIZE * 1.4 + LAUNCH_MARK_SIZE * 2.8 * shine.value }, { rotate: '20deg' }] as const,
@@ -226,7 +256,7 @@ function LightRays({ progress, clock, width, height }: { progress: SharedValue<n
     opacity: progress.value,
     transform: [
       { translateY: -size / 2 },
-      { rotate: `${-3 + 6 * clock.value}deg` },
+      { rotate: `${-3 * Math.cos(clock.value * Math.PI)}deg` },
       { translateY: size / 2 },
     ] as const,
   }));

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,6 +18,7 @@ import { useTeacherMuted } from './teacherSound';
 import { safePlayer } from './safePlayer';
 import { captionIndexAt, splitCaption } from './captionChunks';
 import RecoverableBoundary from '../components/RecoverableBoundary';
+import { holdLaunch, useLaunchDone } from '../onboarding/launchGate';
 
 type TeacherVideoPanelProps = React.ComponentProps<typeof TeacherVideoPanelInner>;
 
@@ -137,6 +138,21 @@ function TeacherVideoPanelInner({
   // Captions follow the app language (switch language in Settings).
   const chunks = useMemo(() => splitCaption(isAr ? clip.captionAr : clip.captionEn), [clip, isAr]);
   const [chunkIndex, setChunkIndex] = useState(0);
+  // Mounted behind the cold-start launch overlay: keep the overlay up until the
+  // first frame is ready (preload), and only start once the overlay dissolves.
+  const launchDone = useLaunchDone();
+  const releaseLaunchRef = useRef<(() => void) | null>(null);
+  if (!launchDone && releaseLaunchRef.current === null) releaseLaunchRef.current = holdLaunch();
+  const releaseLaunch = () => releaseLaunchRef.current?.();
+  useEffect(() => {
+    // Never let a slow or failing video hold the launch for long.
+    const cap = setTimeout(releaseLaunch, 3500);
+    return () => {
+      clearTimeout(cap);
+      releaseLaunch();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const player = useVideoPlayer(clip.source, instance => {
     instance.loop = !speaks;
@@ -150,6 +166,7 @@ function TeacherVideoPanelInner({
   const videoOpacity = useSharedValue(0);
   const videoFadeStyle = useAnimatedStyle(() => ({ opacity: videoOpacity.value }));
   const showVideo = () => {
+    releaseLaunch();
     videoOpacity.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
   };
 
@@ -178,6 +195,7 @@ function TeacherVideoPanelInner({
 
   useEventListener(player, 'statusChange', ({ status }) => {
     setVideoFailed(status === 'error');
+    if (status === 'error') releaseLaunch();
     if (status === 'readyToPlay') showVideo();
   });
 
@@ -187,6 +205,7 @@ function TeacherVideoPanelInner({
 
   const startedRef = useRef(false);
   useEffect(() => {
+    if (!launchDone) return undefined;
     if (!coach) {
       safePlayer(() => player.play());
       return () => safePlayer(() => player.pause());
@@ -207,7 +226,7 @@ function TeacherVideoPanelInner({
       }
     }
     return () => safePlayer(() => player.pause());
-  }, [active, clipId, coach, player]);
+  }, [active, clipId, coach, player, launchDone]);
 
   // Medium-shot 9:16 clips fill the full width (cover, BoldVoice style). The
   // frame is shifted so the teacher's face sits in the upper third of the
@@ -266,16 +285,18 @@ function TeacherVideoPanelInner({
         hitSlop={8}
         style={[styles.soundPill, { top: layout.pillTop }]}
       >
+        <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={15} color="#FFFFFF" />
         <TurnlyText style={styles.soundText}>
-          {isAr ? `الصوت: ${muted ? 'متوقف' : 'مفعّل'}` : `Sound: ${muted ? 'Off' : 'On'}`}
+          {isAr ? (muted ? 'الصوت مغلق' : 'الصوت يعمل') : `Sound: ${muted ? 'Off' : 'On'}`}
         </TurnlyText>
       </Pressable>
 
       <View pointerEvents="none" style={styles.captionDock}>
         <Animated.View
           key={ended ? 'replay' : `c-${chunkIndex}`}
+          // One line at a time: the old line is removed instantly (no exit
+          // animation), so a caption and the replay chip can never stack.
           entering={FadeIn.duration(220)}
-          exiting={FadeOut.duration(120)}
           style={styles.captionPill}
         >
           {speaks && ended ? (
@@ -313,6 +334,9 @@ const styles = StyleSheet.create({
   soundPill: {
     position: 'absolute',
     right: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 999,

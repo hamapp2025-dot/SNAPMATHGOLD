@@ -11,6 +11,7 @@ import { TurnlyButton } from '../src/components/TurnlyUI';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
+import { useLaunchDone } from '../src/onboarding/launchGate';
 import { withAlpha } from '../src/theme/colorUtils';
 import { EASE_OUT } from '../src/onboarding/motion';
 import { haptic } from '../src/utils/haptics';
@@ -59,14 +60,17 @@ export default function WelcomeScreen() {
   const [showCta, setShowCta] = useState(false);
   const leavingRef = useRef(false);
 
-  // The title and tagline land with the teacher's opening line.
+  // The title and tagline land with the teacher's opening line, which starts
+  // when the launch overlay dissolves.
+  const launchDone = useLaunchDone();
   useEffect(() => {
+    if (!launchDone) return undefined;
     const timers = LINE_CUES.map((cue, index) =>
       setTimeout(() => setRevealed(previous => Math.max(previous, index + 1)), (cue + 1.0) * 1000),
     );
     timers.push(setTimeout(() => setShowCta(true), CTA_DELAY_MS));
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [launchDone]);
 
   const markWelcomeSeen = async () => {
     await AsyncStorage.setItem(KEY, '1').catch(() => {});

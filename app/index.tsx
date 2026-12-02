@@ -8,6 +8,7 @@ import { auth } from '../firebaseConfig';
 import LaunchMark, { LAUNCH_BACKGROUND } from '../src/onboarding/LaunchMark';
 import { switchLocalDataOwner } from '../src/utils/accountLocalData';
 import { journeyStageKey } from '../src/learning/journeyFlow';
+import { markEntryRouteResolved } from '../src/onboarding/launchGate';
 
 type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
 
@@ -29,12 +30,10 @@ function guestJourneyComplete(stage: string | null | undefined): boolean {
 
 function buildEntryHref(
   nextRoute: NextRoute,
-  options: { welcomeSeen: boolean; introSeen: boolean },
+  options: { welcomeSeen: boolean },
 ): Href {
-  if (!options.introSeen) {
-    return { pathname: '/intro', params: { next: nextRoute } };
-  }
-
+  // The intro sting is not routed to from here: the cold-start launch overlay
+  // already plays the brand animation.
   if (nextRoute === '/auth') {
     if (!options.welcomeSeen) {
       return { pathname: '/welcome', params: { next: nextRoute } };
@@ -59,7 +58,6 @@ export default function Index() {
           '@snapmath_onboarding_done',
           '@snapmath_name',
           '@snapmath_seen_welcome',
-          '@snapmath_seen_intro',
           stageKey,
         ]);
 
@@ -68,7 +66,6 @@ export default function Index() {
         const map = Object.fromEntries(values.map(([key, value]) => [key, value ?? '']));
         const onboardingDone = map['@snapmath_onboarding_done'] === '1';
         const welcomeSeen = map['@snapmath_seen_welcome'] === '1';
-        const introSeen = map['@snapmath_seen_intro'] === '1';
         const pendingJourneyRoute = PENDING_JOURNEY_ROUTES[map[stageKey]];
 
         if (pendingJourneyRoute) {
@@ -78,9 +75,11 @@ export default function Index() {
 
         if (!user && !guestJourneyComplete(map[stageKey])) {
           // Fresh installs and guests who never finished the full journey always
-          // get the whole experience: intro → teacher welcome → questions →
+          // get the whole experience: launch → teacher welcome → questions →
           // analysis → plan. Older builds let a guest name skip straight to Home.
-          setEntryHref({ pathname: '/intro', params: { next: '/auth' } });
+          // The cold-start launch overlay is the brand sting, so the separate
+          // intro sting is skipped and the overlay hands off to the teacher.
+          setEntryHref({ pathname: '/welcome', params: { next: '/auth' } });
           return;
         }
 
@@ -92,7 +91,7 @@ export default function Index() {
           nextRoute = '/(tabs)';
         }
 
-        setEntryHref(buildEntryHref(nextRoute, { welcomeSeen, introSeen }));
+        setEntryHref(buildEntryHref(nextRoute, { welcomeSeen }));
       } catch {
         if (!cancelled) {
           setEntryHref('/auth');
@@ -105,6 +104,10 @@ export default function Index() {
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (entryHref) markEntryRouteResolved();
+  }, [entryHref]);
 
   if (!entryHref) {
     return (

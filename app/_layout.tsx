@@ -35,6 +35,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { flushPendingLessonFeedback } from '../src/feedback/lessonFeedback';
 import { LAUNCH_BACKGROUND } from '../src/onboarding/LaunchMark';
 import LaunchSequence from '../src/onboarding/LaunchSequence';
+import { markLaunchDone } from '../src/onboarding/launchGate';
 import ErrorBoundary from './ErrorBoundary';
 
 export const unstable_settings = {
@@ -196,7 +197,10 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
   const ready = fontsLoaded && appearanceReady;
   const [showLaunchOverlay, setShowLaunchOverlay] = useState(true);
   const [splashHidden, setSplashHidden] = useState(false);
-  const dismissLaunchOverlay = useCallback(() => setShowLaunchOverlay(false), []);
+  const dismissLaunchOverlay = useCallback(() => {
+    markLaunchDone();
+    setShowLaunchOverlay(false);
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -217,7 +221,8 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (!ready || !showLaunchOverlay) return;
     // Animation completion can be interrupted; it must never strand the app
     // behind a launch overlay, including when animation frames are suspended.
-    const deadline = setTimeout(dismissLaunchOverlay, 6000);
+    // It normally waits for the first screen; this is only a last-resort cap.
+    const deadline = setTimeout(dismissLaunchOverlay, 9000);
     return () => clearTimeout(deadline);
   }, [ready, showLaunchOverlay, dismissLaunchOverlay]);
 
