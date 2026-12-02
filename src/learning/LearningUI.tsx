@@ -11,11 +11,12 @@ import { getLocalizedQuestionOption } from '../utils/questionOptions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SmoothProgressBar } from '../onboarding/motion';
 
-export function LearningScreen({ children, contentStyle }: { children: React.ReactNode; contentStyle?: StyleProp<ViewStyle> }) {
+/** `heroTop`: the first child is a full-bleed video that starts under the status bar. */
+export function LearningScreen({ children, contentStyle, heroTop = false }: { children: React.ReactNode; contentStyle?: StyleProp<ViewStyle>; heroTop?: boolean }) {
   const { theme } = useAppTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={[ui.root, { backgroundColor: theme.bg }]} contentContainerStyle={[ui.content, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 32 }, contentStyle]} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[ui.root, { backgroundColor: theme.bg }]} contentContainerStyle={[ui.content, { paddingTop: heroTop ? 0 : insets.top + 18, paddingBottom: insets.bottom + 32 }, contentStyle]} showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
   );

@@ -121,7 +121,10 @@ export function ChoiceCard({
   disabled,
   testID,
   children,
+  pill = false,
 }: {
+  /** BoldVoice-style fully rounded row (onboarding answer lists). */
+  pill?: boolean;
   label?: string;
   icon?: keyof typeof Ionicons.glyphMap;
   badge?: string;
@@ -172,13 +175,14 @@ export function ChoiceCard({
         disabled={disabled}
         style={[
           styles.choice,
+          pill && styles.choicePill,
           isAr && styles.rowRtl,
           { backgroundColor: theme.surface, borderColor: selected ? theme.accent : theme.border },
         ]}
       >
         <Animated.View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, styles.choiceGlow, { backgroundColor: withAlpha(theme.accent, 0.16) }, glowStyle]}
+          style={[StyleSheet.absoluteFill, styles.choiceGlow, pill && styles.choicePill, { backgroundColor: withAlpha(theme.accent, 0.16) }, glowStyle]}
         />
         {icon || badge ? (
           <View style={[styles.choiceIcon, { backgroundColor: selected ? theme.accent : theme.surfaceSoft, borderColor: selected ? theme.accent : theme.border }]}>
@@ -453,6 +457,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   choiceGlow: { borderRadius: 18 },
+  choicePill: { borderRadius: 999, minHeight: 58, paddingHorizontal: 18 },
   choiceIcon: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   choiceBody: { flex: 1 },
   choiceLabel: { fontSize: 16, lineHeight: 23, fontWeight: '600' },

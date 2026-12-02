@@ -305,7 +305,7 @@ function ChapterContent() {
                 );
               })}
             </ScrollView>
-            <TeacherVideoPanel clipId={selectedTeacherClip} isAr={isAr} compact />
+            <TeacherVideoPanel key={selectedTeacherClip} clipId={selectedTeacherClip} isAr={isAr} compact bleed={16} />
           </View>
         ) : null}
 

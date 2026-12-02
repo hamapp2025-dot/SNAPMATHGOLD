@@ -10,10 +10,9 @@ import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { withAlpha } from '../src/theme/colorUtils';
 import { ALL_UNITS } from '../src/data/grade12';
-import TeacherAvatar from '../src/media/TeacherAvatar';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
-import { PopIn, RiseIn } from '../src/onboarding/motion';
+import { RiseIn } from '../src/onboarding/motion';
 import { haptic } from '../src/utils/haptics';
 
 export default function RightPlaceScreen() {
@@ -48,12 +47,11 @@ export default function RightPlaceScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TeacherVideoPanel clipId="hook" isAr={isAr} compact voice />
+        <TeacherVideoPanel clipId="hook" isAr={isAr} compact voice underStatusBar />
         <RiseIn delay={120} style={styles.top}>
-          <PopIn delay={80}><TeacherAvatar size={62} /></PopIn>
-          <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.accent }]}>
+                    <TurnlyText variant="kicker" style={[styles.kicker, { color: theme.accent }]}>
             {isAr ? 'خطوتك التالية' : 'YOUR NEXT STEP'}
           </TurnlyText>
           <TurnlyText variant="heading" style={[styles.title, { color: theme.text }, isAr && styles.rtl]}>
@@ -133,7 +131,7 @@ export default function RightPlaceScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28, gap: 18 },
+  content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 28, gap: 18 },
   top: { alignItems: 'center', gap: 8 },
   kicker: { fontSize: 12, letterSpacing: 1.4, fontWeight: '700', marginTop: 6 },
   title: { fontSize: 29, textAlign: 'center', lineHeight: 38 },

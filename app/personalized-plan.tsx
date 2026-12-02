@@ -90,7 +90,8 @@ export default function PersonalizedPlanScreen() {
   };
 
   return (
-    <LearningScreen>
+    <LearningScreen heroTop>
+      <TeacherVideoPanel clipId={firstRecordedClip('planRevealPersonal', 'planReveal') ?? 'planReveal'} isAr={isAr} compact voice underStatusBar />
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 6 }}>
         <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
           <Halo size={92} color={theme.accent} delay={200} />
@@ -110,9 +111,6 @@ export default function PersonalizedPlanScreen() {
         </RiseIn>
       </View>
 
-      <RiseIn delay={420}>
-        <TeacherVideoPanel clipId={firstRecordedClip('planRevealPersonal', 'planReveal') ?? 'planReveal'} isAr={isAr} compact voice />
-      </RiseIn>
 
       <RiseIn delay={560}>
         <LearningCard style={{ gap: 10 }}>

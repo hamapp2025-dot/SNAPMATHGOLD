@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -10,7 +10,6 @@ import { TurnlyButton } from '../src/components/TurnlyUI';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
 import { withAlpha } from '../src/theme/colorUtils';
-import { getThemeSemantics } from '../src/theme/themeSemantics';
 import { journeyStageKey } from '../src/learning/journeyFlow';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 import { ChoiceCard, RiseIn, SmoothProgressBar } from '../src/onboarding/motion';
@@ -78,6 +77,7 @@ function OptionList({ options, selected, onPick, isAr, disabled }: {
             onPress={() => onPick(option.id)}
             isAr={isAr}
             disabled={disabled}
+            pill
           />
         </RiseIn>
       ))}
@@ -89,7 +89,7 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
   const { t, isAr } = useT();
-  const ui = getThemeSemantics(theme);
+  const insets = useSafeAreaInsets();
 
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -193,31 +193,11 @@ export default function OnboardingScreen() {
 
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-        <View style={[s.topBar, isAr && s.rowRtl]}>
-          {step > 1 ? (
-            <TouchableOpacity
-              testID="onboarding-back"
-              accessibilityRole="button"
-              accessibilityLabel={isAr ? 'رجوع' : 'Back'}
-              onPress={goBack}
-              style={[s.topBarBtn, { backgroundColor: ui.panelRaised, borderColor: ui.accentBorder }]}
-              activeOpacity={0.8}>
-              <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={theme.text} />
-            </TouchableOpacity>
-          ) : (
-            <View style={[s.topBarBtn, { opacity: 0 }]} />
-          )}
-          <View style={s.progressWrap}>
-            <SmoothProgressBar testID="onboarding-progress" value={(step / TOTAL_STEPS) * 100} height={6} rtl={isAr} />
-          </View>
-          <Text style={[s.stepCount, { color: theme.muted }]}>{step}/{TOTAL_STEPS}</Text>
-        </View>
-        <Text style={[s.stepBadge, { color: theme.accent }]}>{stepLabels[step - 1]}</Text>
-
+      <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
         <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {/* Full-bleed coach video at the very top, under the status bar (BoldVoice). */}
+          <TeacherVideoPanel key={`coach-${step}`} clipId={CLIPS[step - 1]} isAr={isAr} voice underStatusBar controlsTop={48} />
           <RiseIn key={`step-${step}`} fromX={slideFrom} distance={0} duration={420}>
-            <TeacherVideoPanel key={`coach-${step}`} clipId={CLIPS[step - 1]} isAr={isAr} voice />
             {step === 1 ? (
               <>
                 <Heading isAr={isAr} title={isAr ? 'ما هدفك في الرياضيات؟' : 'What is your math goal?'} sub={isAr ? 'سنرتب خطتك حول ما تريد تحقيقه.' : 'We’ll shape your learning path around what matters to you.'} />
@@ -270,6 +250,27 @@ export default function OnboardingScreen() {
           </RiseIn>
         </ScrollView>
 
+        {/* Back + progress float over the video. */}
+        <View style={[s.topBar, { top: insets.top + 6 }]}>
+          {step > 1 ? (
+            <TouchableOpacity
+              testID="onboarding-back"
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'رجوع' : 'Back'}
+              onPress={goBack}
+              style={s.topBarBtn}
+              activeOpacity={0.8}>
+              <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+          ) : (
+            <View style={[s.topBarBtn, { opacity: 0 }]} />
+          )}
+          <View style={s.progressWrap}>
+            <SmoothProgressBar testID="onboarding-progress" value={(step / TOTAL_STEPS) * 100} height={6} rtl={isAr} trackColor="rgba(255,255,255,0.22)" />
+          </View>
+          <Text accessibilityLabel={stepLabels[step - 1]} style={[s.stepCount, { color: '#FFFFFF' }]}>{step}/{TOTAL_STEPS}</Text>
+        </View>
+
         {saveFailed ? (
           <Text style={[s.saveError, { color: theme.danger }]}>
             {isAr ? 'تعذر حفظ إجاباتك. حاول مرة أخرى.' : 'Your answers could not be saved. Please try again.'}
@@ -298,19 +299,18 @@ export default function OnboardingScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 },
+  topBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   rowRtl: {},
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
-  topBarBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  topBarBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(8,11,22,0.45)', alignItems: 'center', justifyContent: 'center' },
   progressWrap: { flex: 1 },
   stepCount: { fontSize: 12, minWidth: 28, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  stepBadge: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, textAlign: 'center', marginTop: 10, marginBottom: 12 },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 24 },
-  heading: { marginTop: 4, marginBottom: 18 },
-  stepTitle: { fontSize: 27, lineHeight: 37, textAlign: 'center', marginBottom: 6 },
+  heading: { marginTop: 6, marginBottom: 18 },
+  stepTitle: { fontSize: 30, lineHeight: 40, textAlign: 'center', marginBottom: 6 },
   stepSub: { fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
   cardList: { gap: 10 },
-  pathRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 10 },
+  pathRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10 },
   pathIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   pathText: { flex: 1, fontSize: 15, lineHeight: 22 },
   saveError: { paddingHorizontal: 24, paddingVertical: 6, textAlign: 'center', fontSize: 13 },

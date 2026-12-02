@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEventListener } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TurnlyText } from '../components/TurnlyText';
 import { useAppTheme } from '../theme/ThemeContext';
 import { withAlpha } from '../theme/colorUtils';
@@ -15,6 +16,7 @@ import {
 } from './teacherMediaConfig';
 import { useTeacherMuted } from './teacherSound';
 import { safePlayer } from './safePlayer';
+import { captionIndexAt, splitCaption } from './captionChunks';
 import RecoverableBoundary from '../components/RecoverableBoundary';
 
 type TeacherVideoPanelProps = React.ComponentProps<typeof TeacherVideoPanelInner>;
@@ -27,24 +29,66 @@ export default function TeacherVideoPanel(props: TeacherVideoPanelProps) {
   // Empty slot (clip not recorded yet): show nothing rather than a placeholder.
   if (!hasTeacherClip(props.clipId)) return null;
   return (
-    <RecoverableBoundary name={`teacher-video-${props.clipId}`} fallback={<TeacherStill clipId={props.clipId} isAr={props.isAr} />}>
+    <RecoverableBoundary name={`teacher-video-${props.clipId}`} fallback={<TeacherStill {...props} />}>
       <TeacherVideoPanelInner {...props} />
     </RecoverableBoundary>
   );
 }
 
-function TeacherStill({ clipId, isAr }: { clipId: TeacherClipId; isAr: boolean }) {
+type LayoutProps = {
+  /** Horizontal padding of the parent that the full-bleed video cancels out. */
+  bleed?: number;
+  /**
+   * Top padding of the parent to cancel so the video starts at the very top of
+   * the screen, under the status bar (BoldVoice style). 0 keeps it in flow.
+   */
+  topBleed?: number;
+  /** The video starts at the top edge of the screen, behind the status bar. */
+  underStatusBar?: boolean;
+  /** Extra space above the Sound pill, for screens that overlay a top bar. */
+  controlsTop?: number;
+  compact?: boolean;
+};
+
+function usePanelLayout({ bleed = 20, topBleed = 0, underStatusBar = false, controlsTop = 0, compact = false }: LayoutProps) {
+  const { height: screenHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const height = Math.round(Math.min(560, Math.max(compact ? 280 : 320, screenHeight * (compact ? 0.46 : 0.55))));
+  const statusInset = underStatusBar || topBleed > 0 ? insets.top : 0;
+  return {
+    height,
+    statusInset,
+    pillTop: statusInset + 10 + controlsTop,
+    frameStyle: { height, marginHorizontal: -bleed, marginTop: -topBleed },
+  };
+}
+
+function TeacherStill(props: TeacherVideoPanelProps) {
   const { theme } = useAppTheme();
-  const clip = TEACHER_CLIPS[clipId];
+  const clip = TEACHER_CLIPS[props.clipId];
+  const layout = usePanelLayout(props);
+  const caption = splitCaption(props.isAr ? clip.captionAr : clip.captionEn)[0] ?? '';
   return (
-    <View testID={`teacher-video-${clipId}`} style={[styles.frame, { height: 260, backgroundColor: theme.midnight[0], borderColor: withAlpha(theme.accent, 0.3) }]}>
+    <View testID={`teacher-video-${props.clipId}`} style={[styles.frame, layout.frameStyle, { backgroundColor: theme.midnight[0] }]}>
       {clip.poster ? <Image source={clip.poster} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
-      <View style={[styles.captionBar, { backgroundColor: withAlpha(theme.bg, 0.86), borderColor: withAlpha(theme.accent, 0.25) }]}>
-        <TurnlyText style={[styles.captionText, { color: theme.text, alignSelf: 'stretch' }, isAr ? styles.textRtl : styles.textLtr]}>
-          {isAr ? clip.captionAr : clip.captionEn}
-        </TurnlyText>
+      <BottomFade color={theme.bg} />
+      <View pointerEvents="none" style={styles.captionDock}>
+        <View style={[styles.captionPill, { backgroundColor: 'rgba(8,11,22,0.62)' }]}>
+          <TurnlyText numberOfLines={1} style={[styles.captionText, { color: '#FFFFFF' }]}>{caption}</TurnlyText>
+        </View>
       </View>
     </View>
+  );
+}
+
+function BottomFade({ color }: { color: string }) {
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={[withAlpha(color, 0), withAlpha(color, 0.35), withAlpha(color, 0.92)]}
+      locations={[0, 0.55, 1]}
+      style={styles.bottomFade}
+    />
   );
 }
 
@@ -55,47 +99,50 @@ function TeacherVideoPanelInner({
   voice = false,
   coach = false,
   active = true,
-  greeting,
   onEnded,
+  bleed,
+  topBleed,
+  underStatusBar,
+  controlsTop,
 }: {
   clipId: TeacherClipId;
   isAr: boolean;
   compact?: boolean;
   /**
-   * Home "coach" mode (BoldVoice style): a large card that plays the teacher once
-   * with sound and captions the first time Home is shown in a session, then
-   * rests on the poster with a replay button. Pauses while Home is not visible.
+   * Home "coach" mode: plays the teacher once with sound the first time Home is
+   * shown in a session, then rests on the poster (tap the video to replay).
+   * Pauses while Home is not visible.
    */
   coach?: boolean;
   /** Whether the screen hosting the panel is focused; coach mode pauses otherwise. */
   active?: boolean;
-  /** Optional headline shown above the caption in coach mode. */
-  greeting?: string;
-  /** Onboarding mode: play once with the teacher's voice (subject to the session mute preference). */
+  /** Onboarding mode: play once with the teacher's voice (subject to the session sound preference). */
   voice?: boolean;
   onEnded?: () => void;
-}) {
+} & LayoutProps) {
   const { theme } = useAppTheme();
-  const { height: screenHeight } = useWindowDimensions();
+  const layout = usePanelLayout({ bleed, topBleed, underStatusBar, controlsTop, compact });
   const clip = TEACHER_CLIPS[clipId];
   const speaks = voice || coach;
   const [sessionMuted, setSessionMuted] = useTeacherMuted();
   const [localMuted, setLocalMuted] = useState(true);
   const muted = speaks ? sessionMuted : localMuted;
-  const setMuted = (update: (value: boolean) => boolean) => {
-    if (speaks) setSessionMuted(update(sessionMuted));
-    else setLocalMuted(update);
+  const setMuted = (value: boolean) => {
+    if (speaks) setSessionMuted(value);
+    else setLocalMuted(value);
   };
   const [ended, setEnded] = useState(coach && coachPlayedThisSession.has(clipId));
   const [videoFailed, setVideoFailed] = useState(false);
   const [frameWidth, setFrameWidth] = useState(0);
-  // Captions default to the app language; students can flip to the other language.
-  const [captionArabic, setCaptionArabic] = useState(isAr);
-  useEffect(() => { setCaptionArabic(isAr); }, [isAr]);
+  // Captions follow the app language (switch language in Settings).
+  const chunks = useMemo(() => splitCaption(isAr ? clip.captionAr : clip.captionEn), [clip, isAr]);
+  const [chunkIndex, setChunkIndex] = useState(0);
+
   const player = useVideoPlayer(clip.source, instance => {
     instance.loop = !speaks;
     instance.muted = speaks ? sessionMuted : true;
     instance.audioMixingMode = speaks ? 'duckOthers' : 'mixWithOthers';
+    instance.timeUpdateEventInterval = 0.2;
   });
 
   // The video fades up over its poster once the first frame is ready, so it
@@ -113,9 +160,16 @@ function TeacherVideoPanelInner({
     onEnded?.();
   });
 
+  // Captions advance with playback: each short line is shown for its share of the clip.
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    const next = captionIndexAt(chunks, currentTime, player.duration);
+    setChunkIndex(current => (current === next ? current : next));
+  });
+
   const replay = () => {
     setEnded(false);
-    if (muted) setMuted(() => false);
+    setChunkIndex(0);
+    if (muted) setMuted(false);
     safePlayer(() => {
       player.currentTime = 0;
       player.play();
@@ -141,7 +195,7 @@ function TeacherVideoPanelInner({
       safePlayer(() => player.pause());
       return undefined;
     }
-    // Coach: speak once per session; later visits rest on the poster with replay.
+    // Coach: speak once per session; later visits rest on the poster with tap-to-replay.
     if (!coachPlayedThisSession.has(clipId)) {
       if (startedRef.current) safePlayer(() => player.play());
       else {
@@ -155,229 +209,125 @@ function TeacherVideoPanelInner({
     return () => safePlayer(() => player.pause());
   }, [active, clipId, coach, player]);
 
-  const panelHeight = coach
-    ? Math.min(520, Math.max(340, screenHeight * 0.52))
-    : compact
-      ? Math.min(300, Math.max(230, screenHeight * 0.32))
-      : Math.min(350, Math.max(235, screenHeight * 0.42));
-  // Clips are vertical (9:16) face close-ups. Size the clip so the whole head,
-  // from hair to chin, sits above the caption bar; when that makes the clip
-  // narrower than the card, a blurred copy of the poster fills the sides.
-  const captionReserve = coach ? 118 : 62;
-  const coverHeight = frameWidth * (16 / 9);
-  const fitHeight = (panelHeight - captionReserve) / FACE_SPAN;
-  const mediaHeight = frameWidth > 0 ? Math.max(panelHeight, Math.min(coverHeight, fitHeight)) : 0;
-  const mediaWidth = mediaHeight * (9 / 16);
-  const letterboxed = frameWidth > 0 && mediaWidth < frameWidth - 1;
+  // Clips are vertical (9:16) face close-ups. Fill the full width (aspect-fill)
+  // and slide the frame so the face sits in the middle of the visible area.
+  const mediaHeight = frameWidth > 0 ? Math.max(layout.height, frameWidth * (16 / 9)) : 0;
+  const mediaWidth = mediaHeight > 0 ? Math.max(frameWidth, mediaHeight * (9 / 16)) : 0;
+  const visibleCenter = (layout.statusInset + layout.height) / 2;
+  const mediaTop = Math.min(0, Math.max(layout.height - mediaHeight, visibleCenter - mediaHeight * FACE_CENTER));
   const mediaStyle = mediaHeight > 0
-    ? {
-      position: 'absolute' as const,
-      top: -Math.min(mediaHeight - panelHeight, mediaHeight * HEAD_TOP),
-      left: letterboxed ? (frameWidth - mediaWidth) / 2 : 0,
-      width: letterboxed ? mediaWidth : frameWidth,
-      height: mediaHeight,
-    }
+    ? { position: 'absolute' as const, top: mediaTop, left: (frameWidth - mediaWidth) / 2, width: mediaWidth, height: mediaHeight }
     : StyleSheet.absoluteFillObject;
+
+  const caption = chunks[Math.min(chunkIndex, chunks.length - 1)] ?? '';
+
   return (
     <View
       testID={`teacher-video-${clipId}`}
       onLayout={event => setFrameWidth(event.nativeEvent.layout.width)}
-      style={[
-        styles.frame,
-        {
-          height: panelHeight,
-          backgroundColor: theme.midnight[0],
-          borderColor: withAlpha(theme.accent, 0.3),
-        },
-      ]}
+      style={[styles.frame, layout.frameStyle, { backgroundColor: theme.midnight[0] }]}
     >
-      {clip.poster && letterboxed ? (
-        <>
-          <Image source={clip.poster} resizeMode="cover" blurRadius={28} style={StyleSheet.absoluteFill} />
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(theme.midnight[0], 0.45) }]} />
-        </>
-      ) : null}
-      {clip.poster ? (
-        <Image
-          source={clip.poster}
-          resizeMode="cover"
-          style={mediaStyle}
-        />
-      ) : null}
-      {!videoFailed ? (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoFadeStyle]}>
-          <VideoView
-            testID="teacher-video-player"
-            player={player}
-            contentFit="cover"
-            nativeControls={false}
-            style={mediaStyle}
-            onFirstFrameRender={showVideo}
+      <Pressable
+        testID="teacher-video-replay"
+        accessibilityRole="button"
+        accessibilityLabel={isAr ? 'إعادة تشغيل رسالة المعلم' : 'Replay teacher message'}
+        onPress={replay}
+        style={StyleSheet.absoluteFill}
+      >
+        {clip.poster ? <Image source={clip.poster} resizeMode="cover" style={mediaStyle} /> : null}
+        {!videoFailed ? (
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoFadeStyle]}>
+            <VideoView
+              testID="teacher-video-player"
+              player={player}
+              contentFit="cover"
+              nativeControls={false}
+              style={mediaStyle}
+              onFirstFrameRender={showVideo}
+            />
+          </Animated.View>
+        ) : null}
+        {layout.statusInset > 0 ? (
+          <LinearGradient
+            pointerEvents="none"
+            colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)']}
+            style={[styles.topShade, { height: layout.statusInset + 70 }]}
           />
+        ) : null}
+        <BottomFade color={theme.bg} />
+      </Pressable>
+
+      <Pressable
+        testID="teacher-video-mute"
+        accessibilityRole="button"
+        accessibilityLabel={muted ? (isAr ? 'تشغيل الصوت' : 'Turn sound on') : (isAr ? 'إيقاف الصوت' : 'Turn sound off')}
+        onPress={() => setMuted(!muted)}
+        hitSlop={8}
+        style={[styles.soundPill, { top: layout.pillTop }]}
+      >
+        <TurnlyText style={styles.soundText}>
+          {isAr ? `الصوت: ${muted ? 'متوقف' : 'مفعّل'}` : `Sound: ${muted ? 'Off' : 'On'}`}
+        </TurnlyText>
+      </Pressable>
+
+      <View pointerEvents="none" style={styles.captionDock}>
+        <Animated.View
+          key={ended ? 'replay' : `c-${chunkIndex}`}
+          entering={FadeIn.duration(220)}
+          exiting={FadeOut.duration(120)}
+          style={styles.captionPill}
+        >
+          {speaks && ended ? (
+            <>
+              <Ionicons name="refresh" size={14} color="#FFFFFF" />
+              <TurnlyText numberOfLines={1} style={styles.captionText}>
+                {isAr ? 'اضغط على الفيديو للإعادة' : 'Tap the video to replay'}
+              </TurnlyText>
+            </>
+          ) : (
+            <TurnlyText testID="teacher-video-caption" numberOfLines={1} style={styles.captionText}>{caption}</TurnlyText>
+          )}
         </Animated.View>
-      ) : null}
-      <View pointerEvents="none" style={styles.imageScrim} />
-      {coach ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[withAlpha(theme.bg, 0), withAlpha(theme.bg, 0.55), withAlpha(theme.bg, 0.85)]}
-          locations={[0, 0.55, 1]}
-          style={styles.coachShade}
-        />
-      ) : null}
-      {coach && ended ? (
-        <Pressable
-          testID="teacher-video-replay-center"
-          accessibilityRole="button"
-          accessibilityLabel={isAr ? 'تشغيل رسالة المعلم' : 'Play teacher message'}
-          onPress={replay}
-          style={[styles.bigPlay, { backgroundColor: withAlpha(theme.gold, 0.92), shadowColor: theme.gold }]}
-        >
-          <Ionicons name="play" size={30} color={theme.onPrimary} style={{ marginLeft: 4 }} />
-        </Pressable>
-      ) : null}
-
-      <View style={[styles.topControls, isAr && styles.rowRtl]}>
-        <View style={[styles.placeholderBadge, { backgroundColor: withAlpha(theme.bg, 0.76), borderColor: withAlpha(theme.accent, 0.42) }]}>
-          <View style={[styles.liveDot, { backgroundColor: theme.success }]} />
-          <TurnlyText style={[styles.badgeText, { color: theme.text }]}>
-            {isAr ? clip.labelAr : clip.labelEn}
-          </TurnlyText>
-        </View>
-        <View style={[styles.controlGroup, isAr && styles.rowRtl]}>
-        <Pressable
-          testID="teacher-video-captions"
-          accessibilityRole="button"
-          accessibilityLabel={captionArabic
-            ? (isAr ? 'عرض الترجمة الإنجليزية' : 'Show English subtitles')
-            : (isAr ? 'عرض الترجمة العربية' : 'Show Arabic captions')}
-          onPress={() => setCaptionArabic(value => !value)}
-          style={[styles.iconButton, { backgroundColor: withAlpha(theme.bg, 0.72), borderColor: withAlpha(theme.text, 0.2) }]}
-        >
-          <TurnlyText style={[styles.captionToggleText, { color: theme.text }]}>{captionArabic ? 'EN' : 'ع'}</TurnlyText>
-        </Pressable>
-        <Pressable
-          testID="teacher-video-mute"
-          accessibilityRole="button"
-          accessibilityLabel={muted ? (isAr ? 'تشغيل الصوت' : 'Unmute coach video') : (isAr ? 'كتم الصوت' : 'Mute coach video')}
-          onPress={() => setMuted(value => !value)}
-          style={[styles.iconButton, { backgroundColor: withAlpha(theme.bg, 0.72), borderColor: withAlpha(theme.text, 0.2) }]}
-        >
-          <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={17} color={theme.text} />
-        </Pressable>
-        {speaks && ended ? (
-          <Pressable
-            testID="teacher-video-replay"
-            accessibilityRole="button"
-            accessibilityLabel={isAr ? 'إعادة تشغيل رسالة المعلم' : 'Replay teacher message'}
-            onPress={replay}
-            style={[styles.iconButton, { backgroundColor: withAlpha(theme.bg, 0.72), borderColor: withAlpha(theme.text, 0.2) }]}
-          >
-            <Ionicons name="refresh" size={17} color={theme.text} />
-          </Pressable>
-        ) : null}
-        </View>
-      </View>
-
-      <View style={[styles.captionBar, coach && styles.captionBarCoach, { backgroundColor: withAlpha(theme.bg, 0.86), borderColor: withAlpha(theme.accent, 0.25) }]}>
-        {coach && greeting ? (
-          <TurnlyText style={[styles.coachGreeting, { color: theme.text }, isAr ? styles.textRtl : styles.textLtr]}>{greeting}</TurnlyText>
-        ) : null}
-        <View style={[styles.captionRow, isAr && styles.rowRtl]}>
-          <Ionicons name="chatbubble-ellipses-outline" size={16} color={theme.goldLight} />
-          <TurnlyText style={[styles.captionText, coach && styles.captionTextCoach, { color: theme.text }, captionArabic ? styles.textRtl : styles.textLtr]}>
-            {captionArabic ? clip.captionAr : clip.captionEn}
-          </TurnlyText>
-        </View>
       </View>
     </View>
   );
 }
 
-/** Just above the top of the teacher's hair in the cropped clips (fraction of frame height). */
-const HEAD_TOP = 0.05;
-/** Share of the frame height from HEAD_TOP to just below the chin. */
-const FACE_SPAN = 0.62;
+/** Vertical centre of the teacher's face in the 9:16 clips (fraction of frame height). */
+const FACE_CENTER = 0.36;
 
 /** Coach clips speak once per app session; afterwards they wait for a replay tap. */
 const coachPlayedThisSession = new Set<TeacherClipId>();
 
 const styles = StyleSheet.create({
-  coachShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '48%' },
-  bigPlay: {
-    position: 'absolute',
-    alignSelf: 'center',
-    top: '38%',
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  captionBarCoach: { left: 12, right: 12, bottom: 12, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 6 },
-  captionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
-  coachGreeting: { fontSize: 18, lineHeight: 26, fontWeight: '700', alignSelf: 'stretch' },
-  captionTextCoach: { fontSize: 15, lineHeight: 22 },
-  controlGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  captionToggleText: { fontSize: 13, fontWeight: '700' },
-  textLtr: { textAlign: 'left', writingDirection: 'ltr' },
   frame: {
     position: 'relative',
     overflow: 'hidden',
-    width: '100%',
-    borderRadius: 24,
-    borderWidth: 1,
-    marginBottom: 12,
+    // Media keeps physical left/right regardless of the app's writing direction.
+    direction: 'ltr',
+    marginBottom: 8,
   },
-  imageScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(5,9,20,0.12)',
-  },
-  topControls: {
+  topShade: { position: 'absolute', top: 0, left: 0, right: 0 },
+  bottomFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '30%' },
+  soundPill: {
     position: 'absolute',
-    top: 12,
-    left: 12,
-    right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rowRtl: {},
-  placeholderBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
+    right: 14,
+    paddingHorizontal: 14,
     paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(8,11,22,0.55)',
   },
-  liveDot: { width: 7, height: 7, borderRadius: 4 },
-  badgeText: { fontSize: 12, fontWeight: '600' },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
+  soundText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
+  captionDock: { position: 'absolute', left: 16, right: 16, bottom: 14, alignItems: 'center' },
+  captionPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  captionBar: {
-    position: 'absolute',
-    left: 10,
-    right: 10,
-    bottom: 10,
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: 15,
-    paddingHorizontal: 12,
+    gap: 6,
+    maxWidth: '100%',
+    paddingHorizontal: 16,
     paddingVertical: 8,
-    alignItems: 'center',
-    gap: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(8,11,22,0.62)',
   },
-  captionText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  textRtl: { textAlign: 'right' },
+  captionText: { color: '#FFFFFF', fontSize: 15, lineHeight: 21, fontWeight: '500', textAlign: 'center', flexShrink: 1 },
 });

@@ -94,8 +94,8 @@ export default function PlacementAnalyzingScreen() {
   const ticked = STEP_AT.filter(at => percent >= at).length;
 
   return (
-    <LearningScreen>
-      <TeacherVideoPanel clipId="analyzing" isAr={isAr} compact voice />
+    <LearningScreen heroTop>
+      <TeacherVideoPanel clipId="analyzing" isAr={isAr} compact voice underStatusBar />
       <LearningCard style={styles.card}>
         <ProgressRing duration={ANALYSIS_MS} onPercent={onPercent} onDone={onDone}>
           {done ? (

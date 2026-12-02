@@ -2,10 +2,9 @@ import React from 'react';
 import { Image, StyleSheet, type ImageStyle, type StyleProp } from 'react-native';
 
 /**
- * The exact image and size used by the native iOS launch screen
- * (expo-splash-screen: assets/splash-logo.png at 132pt, centred on #070B17).
- * Rendering it at the same size and position in JS makes the handoff from the
- * native splash to the app invisible: no jump, no white frame.
+ * The gold SnapMath mark used by the animated launch. The native launch
+ * screen is plain #070B17 (no logo) so the mark can animate in from nothing
+ * without a jump or a white frame.
  */
 export const LAUNCH_MARK_SIZE = 132;
 export const LAUNCH_BACKGROUND = '#070B17';

@@ -10,9 +10,6 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-logo.png",
-          "imageWidth": 132,
-          "resizeMode": "contain",
           "backgroundColor": "#070B17"
         }
       ],
@@ -42,7 +39,7 @@
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "bundleIdentifier": "com.hamzaacademy.app",
-      "buildNumber": "77",
+      "buildNumber": "78",
       "backgroundColor": "#070B17",
       "infoPlist": {
         "NSCameraUsageDescription": "SnapMath uses your camera to scan math problems and provide instant step-by-step solutions.",
