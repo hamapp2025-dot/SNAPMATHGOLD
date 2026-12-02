@@ -13,7 +13,7 @@ import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/Tu
 import { TurnlyButton } from '../src/components/TurnlyUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
@@ -127,16 +127,12 @@ function AuthField({
           borderColor: focused ? activeBorder : idleBorder,
           backgroundColor: focused ? activeSurface : idleSurface,
         },
-        isAr && s.rowReverse,
       ]}>
-      <Ionicons
-        name={icon}
-        size={18}
-        color={focused ? highlightColor : mutedColor}
-        style={isAr ? s.iconRtl : s.iconLtr}
-      />
       <TextInput
+        accessibilityLabel={placeholder}
+        testID={`auth-field-${icon}`}
         style={[s.input, { color: textColor }, isAr && s.textRight]}
+        textContentType={secureTextEntry ? 'password' : keyboardType === 'email-address' ? 'emailAddress' : 'name'}
         placeholder={placeholder}
         placeholderTextColor={mutedColor}
         value={value}
@@ -186,8 +182,18 @@ type SocialCircleButtonProps = {
   dimmed?: boolean;
 };
 
+function GoogleMark({ size = 26 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48">
+      <Path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <Path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <Path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <Path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </Svg>
+  );
+}
+
 function SocialCircleButton({
-  theme,
   icon,
   label,
   onPress,
@@ -195,36 +201,34 @@ function SocialCircleButton({
   disabled = false,
   dimmed = false,
 }: SocialCircleButtonProps) {
-  const ui = getThemeSemantics(theme);
-  // BoldVoice-style full-width provider buttons: Apple is solid white (Apple's
-  // own button style on dark), Google a raised neutral surface.
+  // BoldVoice-style round provider buttons. Google and Apple share one size so
+  // neither is more prominent (Apple's rule for icon-only Sign in with Apple).
   const isApple = icon === 'logo-apple';
-  const bg = isApple ? '#FFFFFF' : ui.panelRaised;
-  const fg = isApple ? '#000000' : theme.text;
+  const isGoogle = icon === 'logo-google';
+  const fg = isApple ? '#FFFFFF' : '#1F1F1F';
 
   return (
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={label}
-      testID={isApple ? 'auth-apple' : icon === 'logo-google' ? 'auth-google' : undefined}
+      testID={isApple ? 'auth-apple' : isGoogle ? 'auth-google' : undefined}
       activeOpacity={0.86}
       disabled={disabled}
       onPress={onPress}
       style={[
-        s.socialPill,
+        s.socialCircle,
         {
-          backgroundColor: bg,
-          borderColor: isApple ? '#FFFFFF' : theme.border,
+          backgroundColor: isApple ? '#000000' : '#FFFFFF',
+          borderColor: isApple ? 'rgba(255,255,255,0.28)' : '#FFFFFF',
           opacity: dimmed ? 0.72 : disabled && !loading ? 0.78 : 1,
         },
       ]}>
       {loading ? (
         <ActivityIndicator color={fg} size="small" />
+      ) : isGoogle ? (
+        <GoogleMark />
       ) : (
-        <>
-          <Ionicons name={icon} size={20} color={isApple ? '#000000' : icon === 'logo-google' ? '#EA4335' : fg} />
-          <Text style={[s.socialPillText, { color: fg }]}>{label}</Text>
-        </>
+        <Ionicons name={icon} size={28} color={fg} />
       )}
     </TouchableOpacity>
   );
@@ -403,7 +407,6 @@ export default function AuthScreen() {
   const params = useLocalSearchParams<{ next?: string | string[]; mode?: string | string[] }>();
   const { theme } = useAppTheme();
   const { t, isAr } = useT();
-  const isLightTheme = theme.id === 'light';
   const ui = useMemo(() => getThemeSemantics(theme), [theme]);
   const nextRoute = normalizeNextRoute(params.next);
   const initialMode = useMemo(
@@ -593,7 +596,6 @@ export default function AuthScreen() {
   };
 
   const socialAuthDisabled = loading || providerLoading !== null;
-  const socialDividerText = isAr ? 'أو باستخدام البريد الإلكتروني' : 'Or use your email';
 
   const enterApp = async () => {
     setError(null);
@@ -743,69 +745,68 @@ export default function AuthScreen() {
     }
   };
 
+  const isLogin = mode === 'login';
+  const title = isLogin
+    ? (isAr ? 'تسجيل الدخول' : 'Log In')
+    : fromPlan
+      ? (isAr ? 'احفظ خطتك' : 'Save your plan')
+      : (isAr ? 'إنشاء حساب' : 'Sign Up');
+  const submitLabel = isLogin ? (isAr ? 'تسجيل الدخول' : 'Log In') : (isAr ? 'إنشاء حساب' : 'Sign Up');
+  // Log In and Sign Up are separate screens (same route, new mode), not tabs.
+  const switchMode = (target: AuthMode) => {
+    setError(null);
+    router.replace({ pathname: '/auth', params: nextRoute === '/auth' ? { mode: target } : { next: nextRoute, mode: target } });
+  };
+  const goBack = () => (fromPlan
+    ? router.replace('/personalized-plan')
+    : router.replace({ pathname: '/welcome', params: { next: nextRoute } }));
+
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
-      <View style={[s.topOrb, { backgroundColor: withAlpha(theme.accent, isLightTheme ? 0.14 : 0.1), shadowColor: theme.accent }]} />
-      <View style={[s.bottomOrb, { backgroundColor: withAlpha(theme.primary, isLightTheme ? 0.14 : 0.08), shadowColor: theme.primary }]} />
-      <LinearGradient
-        colors={
-          isLightTheme
-            ? [withAlpha(theme.primary, 0.08), withAlpha(theme.accent, 0.05), 'transparent']
-            : ['rgba(7,10,23,0.18)', 'rgba(7,10,23,0.42)', 'rgba(7,10,23,0.9)']
-        }
-        style={StyleSheet.absoluteFillObject}
-      />
-
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={s.keyboard}>
+          {/* Top bar follows the writing direction: back sits at the start (right in Arabic). */}
+          <View style={s.topBar}>
+            <TouchableOpacity
+              testID="auth-back"
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'رجوع' : 'Back'}
+              onPress={goBack}
+              hitSlop={12}
+              style={s.topIcon}>
+              <Ionicons name={isAr ? 'arrow-forward' : 'arrow-back'} size={24} color={theme.text} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="auth-help"
+              accessibilityRole="button"
+              accessibilityLabel={isAr ? 'المساعدة' : 'Help'}
+              onPress={() => router.push('/support')}
+              hitSlop={12}
+              style={s.topIcon}>
+              <Ionicons name="help-circle-outline" size={26} color={theme.text} />
+            </TouchableOpacity>
+          </View>
+
           <ScrollView
+            style={s.keyboard}
             contentContainerStyle={s.scroll}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled">
-            <TouchableOpacity
-              onPress={() => (fromPlan
-                ? router.replace('/personalized-plan')
-                : router.replace({ pathname: '/welcome', params: { next: nextRoute } }))}
-              activeOpacity={0.85}
-              style={[s.backPill, { borderColor: ui.accentBorder, backgroundColor: ui.panelRaised }, isAr && s.backPillRtl]}>
-              <Ionicons
-                name={isAr ? 'arrow-forward' : 'arrow-back'}
-                size={18}
-                color={theme.text}
-              />
-            </TouchableOpacity>
-
-            <View style={s.heroBlock}>
-              <View style={s.brandRow}>
-                <SnapMathLogo size={56} showLabel={false} />
-                <View style={s.brandTextWrap}>
-                  <Text style={[s.brandName, { color: theme.text }]}>{t('appName')}</Text>
-                  <Text style={[s.brandMeta, { color: theme.accent }]}>ACADEMY</Text>
-                </View>
-              </View>
-
-              <Text style={[s.heroTitle, { color: theme.text }]}>{copy.title}</Text>
-              <Text style={[s.heroSub, { color: theme.muted }]}>{copy.subtitle}</Text>
+            <View style={s.brandRow}>
+              <SnapMathLogo size={40} showLabel={false} />
+              <Text style={[s.brandName, { color: theme.text }]}>{t('appName')}</Text>
             </View>
+
+            <Text testID="auth-title" style={[s.heroTitle, { color: theme.text }]}>{title}</Text>
+            {fromPlan && !isLogin ? (
+              <Text style={[s.heroSub, { color: theme.muted }]}>{copy.subtitle}</Text>
+            ) : null}
 
             {showProviderSection ? (
               <>
                 <View style={s.socialRow}>
-                  {showAppleProvider ? (
-                    <AppleProviderButton
-                      theme={theme}
-                      isAr={isAr}
-                      disabled={socialAuthDisabled}
-                      loading={providerLoading === 'apple'}
-                      onLoadingChange={(loadingNow) => setProviderLoading(loadingNow ? 'apple' : null)}
-                      onAppleCredential={handleAppleCredential}
-                      mapProviderError={mapProviderError}
-                      setError={setError}
-                    />
-                  ) : null}
-
                   {showGoogleProvider ? (
                     <GoogleProviderButton
                       theme={theme}
@@ -820,156 +821,117 @@ export default function AuthScreen() {
                       onUnavailablePress={() => showProviderAlert('google')}
                     />
                   ) : null}
-
-                  {showFacebookProvider ? (
-                    <SocialCircleButton
+                  {showAppleProvider ? (
+                    <AppleProviderButton
                       theme={theme}
-                      icon="logo-facebook"
-                      label={isAr ? 'Facebook قريباً' : 'Facebook coming soon'}
-                      onPress={() => showProviderAlert('facebook')}
+                      isAr={isAr}
                       disabled={socialAuthDisabled}
-                      dimmed
+                      loading={providerLoading === 'apple'}
+                      onLoadingChange={(loadingNow) => setProviderLoading(loadingNow ? 'apple' : null)}
+                      onAppleCredential={handleAppleCredential}
+                      mapProviderError={mapProviderError}
+                      setError={setError}
                     />
                   ) : null}
                 </View>
 
-                <View style={[s.providerDivider, isAr && s.rowReverse]}>
+                <View style={s.providerDivider}>
                   <View style={[s.providerDividerLine, { backgroundColor: theme.border }]} />
-                  <Text style={[s.providerDividerText, { color: theme.muted }]}>{socialDividerText}</Text>
+                  <Text style={[s.providerDividerText, { color: theme.muted }]}>{isAr ? 'أو' : 'OR'}</Text>
                   <View style={[s.providerDividerLine, { backgroundColor: theme.border }]} />
                 </View>
               </>
             ) : null}
-            <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border, shadowColor: theme.logoShadow, shadowOpacity: isLightTheme ? 0.08 : 0.24 }]}>
-              <View style={[s.tabRow, { backgroundColor: theme.surfaceSoft }]}>
-                {(['login', 'signup'] as const).map((value) => {
-                  const active = mode === value;
-                  return (
-                    <TouchableOpacity
-                      key={value}
-                      onPress={() => {
-                        setMode(value);
-                        setError(null);
-                      }}
-                      activeOpacity={0.86}
-                      style={[s.tabBtn, active && s.tabBtnActive, active && { backgroundColor: theme.accent }]}>
-                      <Text style={[s.tabText, { color: active ? theme.primaryInk : theme.muted }]}>
-                        {value === 'login' ? t('authSignInTab') : t('authSignUpTab')}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
 
-              <Text style={[s.cardTitle, { color: theme.text }]}>{copy.cardTitle}</Text>
-              <Text style={[s.cardSub, { color: theme.muted }]}>{copy.cardSub}</Text>
-
-
-              {mode === 'signup' ? (
-                <View style={s.fieldWrap}>
-                  <Text style={[s.fieldLabel, { color: theme.muted }, isAr && s.textRight]}>{t('authFullName')}</Text>
-                  <AuthField
-                    icon="person-outline"
-                    value={name}
-                    onChangeText={setName}
-                    placeholder={t('authYourNamePlaceholder')}
-                    isAr={isAr}
-                    autoCapitalize="words"
-                    autoFocus
-                  />
-                </View>
-              ) : null}
-
-              <View style={s.fieldWrap}>
-                <Text style={[s.fieldLabel, { color: theme.muted }, isAr && s.textRight]}>{t('email')}</Text>
+            <View style={s.fields}>
+              {!isLogin ? (
                 <AuthField
-                  icon="mail-outline"
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder={t('authEmailPlaceholder')}
+                  icon="person-outline"
+                  value={name}
+                  onChangeText={setName}
+                  placeholder={isAr ? 'الاسم' : 'Name'}
                   isAr={isAr}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoFocus={mode === 'login'}
+                  autoCapitalize="words"
                 />
-              </View>
-
-              <View style={s.fieldWrap}>
-                <Text style={[s.fieldLabel, { color: theme.muted }, isAr && s.textRight]}>{t('password')}</Text>
-                <AuthField
-                  icon="lock-closed-outline"
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder={t('authPasswordPlaceholder')}
-                  isAr={isAr}
-                  secureTextEntry
-                  showToggle
-                  revealed={showPass}
-                  onToggleReveal={() => setShowPass((value) => !value)}
-                />
-              </View>
-
-              {mode === 'login' ? (
-                <TouchableOpacity
-                  style={[s.forgotRow, isAr && s.forgotRowRtl]}
-                  onPress={handleForgotPassword}
-                  activeOpacity={0.8}>
-                  <Text style={[s.forgotText, { color: theme.accent }]}>{t('forgotPass')}</Text>
-                </TouchableOpacity>
               ) : null}
-
-              {error ? (
-                <View style={[s.errorBanner, isAr && s.rowReverse, { borderColor: withAlpha(theme.danger, 0.22), backgroundColor: ui.dangerSoft }]}>
-                  <Ionicons name="alert-circle-outline" size={16} color={theme.danger} />
-                  <Text testID="auth-error" style={[s.errorText, { color: theme.danger }, isAr && s.textRight]}>{error}</Text>
-                </View>
-              ) : null}
-
-              <TurnlyButton
-                testID="auth-submit"
-                label={mode === 'login' ? t('authSignInTab') : t('authCreateAccount')}
-                style={[s.ctaWrap, s.cta]}
-                onPress={enterApp}
-                disabled={loading}>
-                  {loading ? (
-                    <ActivityIndicator color={theme.primaryButtonInk} size="small" />
-                  ) : (
-                    <>
-                      <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>
-                        {mode === 'login' ? t('authSignInTab') : t('authCreateAccount')}
-                      </Text>
-                      <Ionicons
-                        name={isAr ? 'arrow-back' : 'arrow-forward'}
-                        size={18}
-                        color={theme.primaryButtonInk}
-                      />
-                    </>
-                  )}
-              </TurnlyButton>
-
+              <AuthField
+                icon="mail-outline"
+                value={email}
+                onChangeText={setEmail}
+                placeholder={isAr ? 'البريد الإلكتروني' : 'Email'}
+                isAr={isAr}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+              <AuthField
+                icon="lock-closed-outline"
+                value={password}
+                onChangeText={setPassword}
+                placeholder={isAr ? 'كلمة المرور' : 'Password'}
+                isAr={isAr}
+                secureTextEntry
+                showToggle
+                revealed={showPass}
+                onToggleReveal={() => setShowPass((value) => !value)}
+              />
             </View>
 
-            <TouchableOpacity
-              testID="auth-guest"
-              onPress={enterAsGuest}
-              activeOpacity={0.8}
-              style={s.guestWrap}>
-              <View style={[s.guestInner, { borderColor: ui.accentBorder, backgroundColor: ui.panelRaised }, isAr && s.rowReverse]}>
-                <Ionicons name="compass-outline" size={17} color={theme.accent} />
-                <Text style={[s.guestText, { color: theme.accent }]}>
+            {isLogin ? (
+              <TouchableOpacity testID="auth-forgot" style={s.forgotRow} onPress={handleForgotPassword} activeOpacity={0.8}>
+                <Text style={[s.forgotText, { color: theme.muted }]}>
+                  {isAr ? 'نسيت كلمة المرور؟ ' : 'Forgot password? '}
+                  <Text style={{ color: theme.accent, fontWeight: '700' }}>{isAr ? 'إعادة تعيين' : 'Reset'}</Text>
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+
+            {error ? (
+              <View style={[s.errorBanner, { borderColor: withAlpha(theme.danger, 0.22), backgroundColor: ui.dangerSoft }]}>
+                <Ionicons name="alert-circle-outline" size={16} color={theme.danger} />
+                <Text testID="auth-error" style={[s.errorText, { color: theme.danger }, isAr && s.textRight]}>{error}</Text>
+              </View>
+            ) : null}
+
+            <View style={s.links}>
+              <TouchableOpacity testID="auth-switch-mode" onPress={() => switchMode(isLogin ? 'signup' : 'login')} activeOpacity={0.8}>
+                <Text style={[s.linkText, { color: theme.muted }]}>
+                  {isLogin ? (isAr ? 'ليس لديك حساب؟ ' : "Don't have an account? ") : (isAr ? 'لديك حساب؟ ' : 'Already have an account? ')}
+                  <Text style={{ color: theme.accent, fontWeight: '700' }}>
+                    {isLogin ? (isAr ? 'إنشاء حساب' : 'Sign Up') : (isAr ? 'تسجيل الدخول' : 'Log In')}
+                  </Text>
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity testID="auth-guest" onPress={enterAsGuest} activeOpacity={0.8}>
+                <Text style={[s.guestText, { color: theme.muted }]}>
                   {fromPlan ? (isAr ? 'المتابعة بدون حساب' : 'Continue without an account') : t('authExploreGuest')}
                 </Text>
-              </View>
-            </TouchableOpacity>
-
-            <Text style={[s.guestHint, { color: theme.muted }]}>
-              {fromPlan
-                ? (isAr ? 'أنشئ حساباً لحفظ خطتك ونتيجة تقييمك على كل أجهزتك.' : 'Create an account to keep your plan and placement result on every device.')
-                : isAr
-                  ? 'ابدأ كضيف الآن، ويمكنك إنشاء حساب لاحقاً بدون تعقيد.'
-                  : 'Start as a guest now, then create an account later when you are ready.'}
-            </Text>
+              </TouchableOpacity>
+            </View>
           </ScrollView>
+
+          <View style={s.footer}>
+            <TurnlyButton
+              testID="auth-submit"
+              label={submitLabel}
+              style={s.cta}
+              onPress={enterApp}
+              disabled={loading}>
+              {loading ? (
+                <ActivityIndicator color={theme.primaryButtonInk} size="small" />
+              ) : (
+                <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>{submitLabel}</Text>
+              )}
+            </TurnlyButton>
+            <View style={s.legalRow}>
+              <TouchableOpacity testID="auth-privacy" onPress={() => router.push({ pathname: '/legal', params: { document: 'privacy' } })} hitSlop={8}>
+                <Text style={[s.legalText, { color: theme.muted }]}>{isAr ? 'الخصوصية' : 'Privacy'}</Text>
+              </TouchableOpacity>
+              <Text style={[s.legalText, { color: theme.muted }]}>·</Text>
+              <TouchableOpacity testID="auth-terms" onPress={() => router.push({ pathname: '/legal', params: { document: 'terms' } })} hitSlop={8}>
+                <Text style={[s.legalText, { color: theme.muted }]}>{isAr ? 'الشروط' : 'Terms'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
@@ -977,306 +939,35 @@ export default function AuthScreen() {
 }
 
 const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: BG,
-    overflow: 'hidden',
-  },
-  safe: {
-    flex: 1,
-    paddingHorizontal: 18,
-  },
-  keyboard: {
-    flex: 1,
-  },
-  topOrb: {
-    position: 'absolute',
-    top: -56,
-    left: -40,
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    backgroundColor: 'rgba(201,168,76,0.10)',
-    shadowColor: GOLD,
-    shadowOpacity: 0.18,
-    shadowRadius: 40,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  bottomOrb: {
-    position: 'absolute',
-    right: -70,
-    bottom: 120,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(80,100,210,0.08)',
-    shadowColor: '#6387FF',
-    shadowOpacity: 0.12,
-    shadowRadius: 56,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  scroll: {
-    flexGrow: 1,
-    paddingTop: 8,
-    paddingBottom: 20,
-  },
-  backPill: {
-    alignSelf: 'flex-start',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: 'rgba(12,16,38,0.76)',
-  },
-  backPillRtl: {
-  },
-  heroBlock: {
-    alignItems: 'center',
-    marginTop: 12,
-    marginBottom: 18,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    marginBottom: 12,
-  },
-  brandTextWrap: {
-    alignItems: 'center',
-  },
-  brandName: {
-    color: TEXT,
-    fontSize: 20,
-    fontFamily: 'Amiri_700Bold',
-  },
-  brandMeta: {
-    color: GOLD_LIGHT,
-    fontSize: 10,
-    letterSpacing: 4,
-    marginTop: 1,
-    fontFamily: 'Amiri_700Bold',
-  },
-  heroTitle: {
-    color: TEXT,
-    fontSize: 28,
-    lineHeight: 34,
-    textAlign: 'center',
-    maxWidth: 320,
-    fontFamily: 'Amiri_700Bold',
-  },
-  heroSub: {
-    color: MUTED,
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: 'center',
-    maxWidth: 320,
-    marginTop: 8,
-    fontFamily: 'Amiri_400Regular',
-  },
-  card: {
-    borderRadius: 28,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: SURFACE,
-    shadowColor: '#000000',
-    shadowOpacity: 0.24,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 18 },
-  },
-  tabRow: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    marginBottom: 18,
-  },
-  tabBtn: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: 16,
-  },
-  tabBtnActive: {
-    backgroundColor: GOLD,
-  },
-  tabText: {
-    fontSize: 15,
-    fontFamily: 'Amiri_700Bold',
-  },
-  tabTextActive: {
-    color: INK,
-  },
-  tabTextInactive: {
-    color: MUTED,
-  },
-  cardTitle: {
-    color: TEXT,
-    fontSize: 22,
-    textAlign: 'center',
-    fontFamily: 'Amiri_700Bold',
-  },
-  cardSub: {
-    color: MUTED,
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 6,
-    marginBottom: 18,
-    fontFamily: 'Amiri_400Regular',
-  },
-  fieldWrap: {
-    marginBottom: 12,
-  },
-  fieldLabel: {
-    color: MUTED,
-    fontSize: 13,
-    marginBottom: 8,
-    fontFamily: 'Amiri_700Bold',
-  },
-  inputShell: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 56,
-    paddingHorizontal: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: SURFACE_SOFT,
-  },
-  inputShellActive: {
-    borderColor: 'rgba(233,215,162,0.58)',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-  },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    borderWidth: 0,
-    height: '100%',
-    color: TEXT,
-    fontSize: 16,
-    fontFamily: 'Amiri_400Regular',
-  },
-  iconLtr: {},
-  iconRtl: {},
-  forgotRow: {
-    alignItems: 'flex-end',
-    marginTop: -2,
-    marginBottom: 14,
-  },
-  forgotRowRtl: {
-  },
-  forgotText: {
-    color: GOLD_LIGHT,
-    fontSize: 14,
-    fontFamily: 'Amiri_700Bold',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 14,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(240,132,132,0.22)',
-    backgroundColor: 'rgba(240,132,132,0.12)',
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: 'Amiri_400Regular',
-  },
-  ctaWrap: {
-    marginTop: 4,
-    borderRadius: 28,
-    overflow: 'hidden',
-  },
-  cta: {
-    height: 58,
-    borderRadius: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  ctaText: {
-    color: INK,
-    fontSize: 17,
-    fontFamily: 'Amiri_700Bold',
-  },
-  providerDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 18,
-    marginBottom: 14,
-  },
-  providerDividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  providerDividerText: {
-    fontSize: 12,
-    fontFamily: 'Amiri_400Regular',
-  },
-  socialRow: {
-    gap: 12,
-    marginBottom: 4,
-  },
-  socialPill: {
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    alignSelf: 'stretch',
-  },
-  socialPillText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  guestWrap: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  guestInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minWidth: 220,
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(233,215,162,0.18)',
-    backgroundColor: 'rgba(255,255,255,0.04)',
-  },
-  guestText: {
-    color: GOLD_LIGHT,
-    fontSize: 14,
-    fontFamily: 'Amiri_700Bold',
-  },
-  guestHint: {
-    color: MUTED,
-    textAlign: 'center',
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 12,
-    paddingHorizontal: 20,
-    fontFamily: 'Amiri_400Regular',
-  },
-  rowReverse: {
-  },
-  textRight: {
-    textAlign: 'right',
-  },
+  container: { flex: 1, backgroundColor: BG },
+  safe: { flex: 1, paddingHorizontal: 20 },
+  keyboard: { flex: 1 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52 },
+  topIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flexGrow: 1, paddingTop: 12, paddingBottom: 24 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 28 },
+  brandName: { fontSize: 18, fontWeight: '700' },
+  heroTitle: { fontSize: 30, fontWeight: '800', textAlign: 'center', lineHeight: 40 },
+  heroSub: { fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: 8, paddingHorizontal: 8 },
+  socialRow: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 32 },
+  socialCircle: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  providerDivider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 28, marginBottom: 4 },
+  providerDividerLine: { flex: 1, height: 1 },
+  providerDividerText: { fontSize: 13, fontWeight: '700' },
+  fields: { gap: 12, marginTop: 24 },
+  inputShell: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 56, paddingHorizontal: 22, borderRadius: 28, borderWidth: 1, borderColor: BORDER, backgroundColor: SURFACE_SOFT },
+  input: { flex: 1, minWidth: 0, borderWidth: 0, height: '100%', color: TEXT, fontSize: 16, backgroundColor: 'transparent', paddingHorizontal: 0, borderRadius: 0 },
+  textRight: { textAlign: 'right' },
+  forgotRow: { alignItems: 'center', marginTop: 16 },
+  forgotText: { fontSize: 14, textAlign: 'center' },
+  errorBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, marginTop: 14 },
+  errorText: { flex: 1, fontSize: 13, lineHeight: 19 },
+  links: { alignItems: 'center', gap: 14, marginTop: 24 },
+  linkText: { fontSize: 14, textAlign: 'center' },
+  guestText: { fontSize: 13, textAlign: 'center', textDecorationLine: 'underline' },
+  footer: { paddingTop: 10, paddingBottom: 6, gap: 12 },
+  cta: { height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { fontSize: 17, fontWeight: '800' },
+  legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  legalText: { fontSize: 12 },
 });
