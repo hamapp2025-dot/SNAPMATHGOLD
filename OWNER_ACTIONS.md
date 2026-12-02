@@ -11,8 +11,10 @@ no additional source handoff is needed.
    `com.hamzaacademy.app` and iOS build 61.
 2. **Firebase and Google Cloud:** verify owner access to Firebase project
    `hamza-academy-9d832`, confirm Email/Password and Apple providers, and set the
-   Google iOS/web OAuth client IDs. Both Google client ID fields are currently
-   blank. Exact values needed (then rebuild; the Google button appears once set):
+   Google iOS/web OAuth client IDs (set in build 76; Google provider enabled).
+   Remaining: set the app name/logo on the Google OAuth consent screen (it shows
+   "project-287980652608"), and add the web origin if Google sign-in is needed
+   on the web build. Exact values needed (then rebuild; the Google button appears once set):
    - Firebase Console → Authentication → Sign-in method → enable **Google**.
      Copy its **Web client ID** (`…apps.googleusercontent.com`) into
      `app.json` → `expo.extra.googleWebClientId`.
