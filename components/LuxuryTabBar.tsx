@@ -305,7 +305,7 @@ export default function LuxuryTabBar({
           <View style={[styles.topSheen, { backgroundColor: topSheen }]} />
         </View>
 
-        <View style={[styles.rowOverlay, { flexDirection: isAr ? 'row-reverse' : 'row' }]}>
+        <View style={[styles.rowOverlay, { flexDirection: 'row' }]}>
           {visibleRoutes.map((route, orderIndex) => {
             const focused = selectedRouteName === route.name;
             const isActiveRoute = activeRouteName === route.name;

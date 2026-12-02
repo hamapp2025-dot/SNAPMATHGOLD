@@ -256,7 +256,7 @@ const s = StyleSheet.create({
     paddingBottom: 14,
     gap: 12,
   },
-  headerRtl: { flexDirection: 'row-reverse' },
+  headerRtl: {},
   iconBtn: {
     width: 42,
     height: 42,
@@ -426,6 +426,6 @@ const s = StyleSheet.create({
     paddingVertical: 12,
   },
   backBtnText: { fontSize: 14, fontFamily: 'Amiri_700Bold' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   textRtl: { textAlign: 'right' },
 });

@@ -68,7 +68,7 @@ export default function AuthScreen({ onLogin, onBack, navigation }) {
       <SafeAreaView style={s.safe} edges={['top']}>
         <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={s.keyboard}>
           <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-            <View style={[s.header, {flexDirection: isAr ? 'row-reverse' : 'row'}]}>
+            <View style={[s.header, {flexDirection: 'row'}]}>
               <TouchableOpacity onPress={() => navigation?.canGoBack?.() ? navigation.goBack() : onBack?.()} activeOpacity={0.8}>
                 <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={28} color={TEXT_PRIMARY}/>
               </TouchableOpacity>

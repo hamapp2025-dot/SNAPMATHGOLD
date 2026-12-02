@@ -295,7 +295,7 @@ export default function DailyPlanScreen() {
 const styles = StyleSheet.create({
   skeleton: { height: 240, borderRadius: 24, opacity: 0.6 },
   planMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
   poster: { width: '100%', aspectRatio: 16 / 9, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', position: 'relative' },
   posterScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,10,24,0.22)' },

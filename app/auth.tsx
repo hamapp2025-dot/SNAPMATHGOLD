@@ -196,31 +196,35 @@ function SocialCircleButton({
   dimmed = false,
 }: SocialCircleButtonProps) {
   const ui = getThemeSemantics(theme);
-  const circleBg = ui.accentSoft;
-  const circleBorder = ui.accentBorder;
-  const circleShadow = theme.logoShadow;
-  const circleIcon = theme.accent;
+  // BoldVoice-style full-width provider buttons: Apple is solid white (Apple's
+  // own button style on dark), Google a raised neutral surface.
+  const isApple = icon === 'logo-apple';
+  const bg = isApple ? '#FFFFFF' : ui.panelRaised;
+  const fg = isApple ? '#000000' : theme.text;
 
   return (
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={label}
-      activeOpacity={0.82}
+      testID={isApple ? 'auth-apple' : icon === 'logo-google' ? 'auth-google' : undefined}
+      activeOpacity={0.86}
       disabled={disabled}
       onPress={onPress}
       style={[
-        s.socialCircle,
+        s.socialPill,
         {
-          backgroundColor: circleBg,
-          borderColor: circleBorder,
-          shadowColor: circleShadow,
+          backgroundColor: bg,
+          borderColor: isApple ? '#FFFFFF' : theme.border,
           opacity: dimmed ? 0.72 : disabled && !loading ? 0.78 : 1,
         },
       ]}>
       {loading ? (
-        <ActivityIndicator color={circleIcon} size="small" />
+        <ActivityIndicator color={fg} size="small" />
       ) : (
-        <Ionicons name={icon} size={28} color={circleIcon} />
+        <>
+          <Ionicons name={icon} size={20} color={isApple ? '#000000' : icon === 'logo-google' ? '#EA4335' : fg} />
+          <Text style={[s.socialPillText, { color: fg }]}>{label}</Text>
+        </>
       )}
     </TouchableOpacity>
   );
@@ -589,7 +593,7 @@ export default function AuthScreen() {
   };
 
   const socialAuthDisabled = loading || providerLoading !== null;
-  const socialDividerText = isAr ? 'أو تابع باستخدام' : 'Or continue with';
+  const socialDividerText = isAr ? 'أو باستخدام البريد الإلكتروني' : 'Or use your email';
 
   const enterApp = async () => {
     setError(null);
@@ -786,6 +790,56 @@ export default function AuthScreen() {
               <Text style={[s.heroSub, { color: theme.muted }]}>{copy.subtitle}</Text>
             </View>
 
+            {showProviderSection ? (
+              <>
+                <View style={s.socialRow}>
+                  {showAppleProvider ? (
+                    <AppleProviderButton
+                      theme={theme}
+                      isAr={isAr}
+                      disabled={socialAuthDisabled}
+                      loading={providerLoading === 'apple'}
+                      onLoadingChange={(loadingNow) => setProviderLoading(loadingNow ? 'apple' : null)}
+                      onAppleCredential={handleAppleCredential}
+                      mapProviderError={mapProviderError}
+                      setError={setError}
+                    />
+                  ) : null}
+
+                  {showGoogleProvider ? (
+                    <GoogleProviderButton
+                      theme={theme}
+                      isAr={isAr}
+                      disabled={socialAuthDisabled}
+                      loading={providerLoading === 'google'}
+                      isConfigured={canUseGoogleProvider}
+                      onLoadingChange={(loadingNow) => setProviderLoading(loadingNow ? 'google' : null)}
+                      onGoogleToken={handleGoogleToken}
+                      mapProviderError={mapProviderError}
+                      setError={setError}
+                      onUnavailablePress={() => showProviderAlert('google')}
+                    />
+                  ) : null}
+
+                  {showFacebookProvider ? (
+                    <SocialCircleButton
+                      theme={theme}
+                      icon="logo-facebook"
+                      label={isAr ? 'Facebook قريباً' : 'Facebook coming soon'}
+                      onPress={() => showProviderAlert('facebook')}
+                      disabled={socialAuthDisabled}
+                      dimmed
+                    />
+                  ) : null}
+                </View>
+
+                <View style={[s.providerDivider, isAr && s.rowReverse]}>
+                  <View style={[s.providerDividerLine, { backgroundColor: theme.border }]} />
+                  <Text style={[s.providerDividerText, { color: theme.muted }]}>{socialDividerText}</Text>
+                  <View style={[s.providerDividerLine, { backgroundColor: theme.border }]} />
+                </View>
+              </>
+            ) : null}
             <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border, shadowColor: theme.logoShadow, shadowOpacity: isLightTheme ? 0.08 : 0.24 }]}>
               <View style={[s.tabRow, { backgroundColor: theme.surfaceSoft }]}>
                 {(['login', 'signup'] as const).map((value) => {
@@ -810,56 +864,6 @@ export default function AuthScreen() {
               <Text style={[s.cardTitle, { color: theme.text }]}>{copy.cardTitle}</Text>
               <Text style={[s.cardSub, { color: theme.muted }]}>{copy.cardSub}</Text>
 
-              {showProviderSection ? (
-                <>
-                  <View style={s.socialRow}>
-                    {showAppleProvider ? (
-                      <AppleProviderButton
-                        theme={theme}
-                        isAr={isAr}
-                        disabled={socialAuthDisabled}
-                        loading={providerLoading === 'apple'}
-                        onLoadingChange={(loadingNow) => setProviderLoading(loadingNow ? 'apple' : null)}
-                        onAppleCredential={handleAppleCredential}
-                        mapProviderError={mapProviderError}
-                        setError={setError}
-                      />
-                    ) : null}
-
-                    {showGoogleProvider ? (
-                      <GoogleProviderButton
-                        theme={theme}
-                        isAr={isAr}
-                        disabled={socialAuthDisabled}
-                        loading={providerLoading === 'google'}
-                        isConfigured={canUseGoogleProvider}
-                        onLoadingChange={(loadingNow) => setProviderLoading(loadingNow ? 'google' : null)}
-                        onGoogleToken={handleGoogleToken}
-                        mapProviderError={mapProviderError}
-                        setError={setError}
-                        onUnavailablePress={() => showProviderAlert('google')}
-                      />
-                    ) : null}
-
-                    {showFacebookProvider ? (
-                      <SocialCircleButton
-                        theme={theme}
-                        icon="logo-facebook"
-                        label={isAr ? 'Facebook قريباً' : 'Facebook coming soon'}
-                        onPress={() => showProviderAlert('facebook')}
-                        disabled={socialAuthDisabled}
-                        dimmed
-                      />
-                    ) : null}
-                  </View>
-
-                  <View style={[s.providerDivider, isAr && s.rowReverse]}>
-                    <View style={[s.providerDividerLine, { backgroundColor: theme.border }]} />
-                    <Text style={[s.providerDividerText, { color: theme.muted }]}>{socialDividerText}</Text>
-                    <View style={[s.providerDividerLine, { backgroundColor: theme.border }]} />
-                  </View>
-                </>
-              ) : null}
 
               {mode === 'signup' ? (
                 <View style={s.fieldWrap}>
@@ -1028,7 +1032,6 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(12,16,38,0.76)',
   },
   backPillRtl: {
-    alignSelf: 'flex-end',
   },
   heroBlock: {
     alignItems: 'center',
@@ -1167,7 +1170,6 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   forgotRowRtl: {
-    alignItems: 'flex-start',
   },
   forgotText: {
     color: GOLD_LIGHT,
@@ -1224,21 +1226,22 @@ const s = StyleSheet.create({
     fontFamily: 'Amiri_400Regular',
   },
   socialRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 20,
+    gap: 12,
     marginBottom: 4,
   },
-  socialCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+  socialPill: {
+    height: 54,
+    borderRadius: 27,
     borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
+    gap: 10,
+    alignSelf: 'stretch',
+  },
+  socialPillText: {
+    fontSize: 16,
+    fontWeight: '700',
   },
   guestWrap: {
     marginTop: 16,
@@ -1272,7 +1275,6 @@ const s = StyleSheet.create({
     fontFamily: 'Amiri_400Regular',
   },
   rowReverse: {
-    flexDirection: 'row-reverse',
   },
   textRight: {
     textAlign: 'right',

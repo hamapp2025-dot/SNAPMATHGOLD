@@ -8,3 +8,5 @@
 - [Onboarding flow decisions](onboarding-flow.md) — sign-up after plan with guest handoff, no fake reviews, voice rules, web RTL double-flip trap.
 - [Native video teardown](native-video-teardown.md) — released expo-video players throw on iOS; guard calls, keep video failures local, don't label them offline.
 - [Owner tester access](tester-access.md) — tester Premium is a UID allow-list (app + AI proxy); RC connection can't grant entitlements.
+- [App-wide RTL layout](rtl-layout.md) — root direction only; no per-screen row-reverse; iOS swaps textAlign; Modals need own direction.
+- [Lesson snaps](lesson-snaps.md) — lessons ≤5 min split into parts sharing the parent video; ~1-min snaps cut on scene changes.

@@ -480,7 +480,7 @@ function VideoStage({ lesson, onComplete, t, fontBold, fontReg, textAlign, isAr 
         <View style={vs.learnCard}>
           <Text style={[vs.learnTitle, { textAlign }]}>{isAr ? 'في هذا الدرس:' : 'In this lesson:'}</Text>
           {BULLETS.map((b, i) => (
-            <View key={i} style={[vs.bullet, { flexDirection: isAr ? 'row-reverse' : 'row' }]}>
+            <View key={i} style={[vs.bullet, { flexDirection: 'row' }]}>
               <View style={vs.bulletIcon}><Ionicons name={b.icon} size={16} color={GOLD} /></View>
               <Text style={[vs.bulletText, { textAlign }]}>{b.text}</Text>
             </View>
@@ -560,7 +560,7 @@ const vs = StyleSheet.create({
 function StageHeader({ icon, title, subtitle, score, total, isAr }) {
   return (
     <View style={sh.wrap}>
-      <View style={[sh.left, { flexDirection: isAr ? 'row-reverse' : 'row' }]}>
+      <View style={[sh.left, { flexDirection: 'row' }]}>
         <Ionicons name={icon || 'document-text-outline'} size={28} color={GOLD} style={sh.iconWrap} />
         <View>
           <Text style={[sh.title, { textAlign: isAr ? 'right' : 'left' }]}>{title}</Text>
@@ -742,7 +742,7 @@ export default function LessonScreen({ route, navigation }) {
   return (
     <SafeAreaView style={s.safe}>
       {/* TOP BAR — back always left (chevron-back), then toggle, then title */}
-      <View style={[s.topBar, { flexDirection: isAr ? 'row-reverse' : 'row' }]}>
+      <View style={[s.topBar, { flexDirection: 'row' }]}>
         <TouchableOpacity onPress={goBack} style={s.backBtn} activeOpacity={0.7}>
           <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={WHITE} />
         </TouchableOpacity>

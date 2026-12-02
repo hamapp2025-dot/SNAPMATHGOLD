@@ -103,7 +103,6 @@ const s = StyleSheet.create({
     zIndex: 9999,
   },
   bannerRtl: {
-    flexDirection: 'row-reverse',
   },
   title: {
     color: '#FFFFFF',
@@ -123,7 +122,6 @@ const s = StyleSheet.create({
     gap: 6,
   },
   actionsRtl: {
-    flexDirection: 'row-reverse',
   },
   actionBtn: {
     padding: 4,

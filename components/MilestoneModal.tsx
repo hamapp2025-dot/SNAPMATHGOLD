@@ -3,6 +3,7 @@
  * Uses a simple "burst" of emoji confetti + a scale-in card animation.
  */
 import React, { useEffect, useRef } from 'react';
+import { useT } from '../src/config/LanguageContext';
 import {
   Animated,
   Modal,
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export default function MilestoneModal({ visible, title, subtitle, onClose }: Props) {
+  const { isAr } = useT();
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
@@ -78,7 +80,7 @@ export default function MilestoneModal({ visible, title, subtitle, onClose }: Pr
 
   return (
     <Modal transparent animationType="none" visible={visible} onRequestClose={onClose}>
-      <Animated.View style={[s.backdrop, { opacity: opacityAnim }]}>
+      <Animated.View style={[s.backdrop, { opacity: opacityAnim, direction: isAr ? 'rtl' : 'ltr' }]}>
         <TouchableOpacity style={s.backdropTouch} activeOpacity={1} onPress={onClose} />
 
         {confettiAnims.map((a, i) => (

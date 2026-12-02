@@ -404,7 +404,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 60 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
   headerTitle: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   textRtl: { textAlign: 'right' },
   textRtlFlow: { writingDirection: 'rtl' },
   textLtrFlow: { writingDirection: 'ltr' },

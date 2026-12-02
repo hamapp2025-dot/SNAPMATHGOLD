@@ -426,7 +426,7 @@ function UnitThumbnail({ index, title, lessonCount, progress, isAr, theme, onPre
         <UnitMathIllustration index={index} />
         <TurnlyText variant="number" style={styles.unitIndex}>{String(index + 1).padStart(2, '0')}</TurnlyText>
       </View>
-      <View style={[styles.unitInfo, isAr && { alignItems: 'flex-end' }]}>
+      <View style={[styles.unitInfo, null]}>
         <TurnlyText style={[styles.unitTitle, { color: theme.text }, isAr && { textAlign: 'right' }]} numberOfLines={2}>{title}</TurnlyText>
         <TurnlyText style={[styles.unitMeta, { color: theme.muted }]}>{lessonCount} {isAr ? 'دروس' : 'lessons'}</TurnlyText>
         <View style={styles.unitProgressTrack}>
@@ -538,7 +538,7 @@ function UnitMathIllustration({ index }: { index: number }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 18, gap: 18 },
-  rtl: { flexDirection: 'row-reverse' },
+  rtl: {},
   greeting: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   weekStrip: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   pathLesson: { minHeight: 68, width: '100%', flexDirection: 'row', justifyContent: 'flex-start', paddingHorizontal: 5, borderRadius: 0 },
   pathNode: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   pathLessonCopy: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 2 },
-  alignEnd: { alignItems: 'flex-end' },
+  alignEnd: {},
   pathUnit: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.6 },
   pathLessonTitle: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   kicker: { fontSize: 13, textTransform: 'uppercase' },

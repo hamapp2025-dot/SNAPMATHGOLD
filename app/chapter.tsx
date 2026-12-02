@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  headerRtl: { flexDirection: 'row-reverse' },
+  headerRtl: {},
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   headerTitle: {
     fontSize: 18,
@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingBottom: 80 },
   lessonStack: { marginBottom: 10 },
   lessonRow: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
-  lessonRowRtl: { flexDirection: 'row-reverse' },
+  lessonRowRtl: {},
   timelineCol: { width: 64, alignItems: 'center' },
   timelineLine: {
     width: 3,
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   lessonCardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  lessonCardTopRtl: { flexDirection: 'row-reverse' },
+  lessonCardTopRtl: {},
   lessonTitleWrap: { flex: 1, minWidth: 0 },
   lessonTitle: {
     fontSize: 15,
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 12,
   },
-  lessonMetaRowRtl: { flexDirection: 'row-reverse' },
+  lessonMetaRowRtl: {},
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',

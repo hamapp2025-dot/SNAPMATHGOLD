@@ -178,7 +178,7 @@ export default function LessonSummaryScreen() {
         <Ionicons name="checkmark-circle" size={22} color="#2ED573" />
       </LinearGradient>
 
-      <View style={[s.summaryTabs, { backgroundColor: theme.surfaceSoft, borderColor: theme.border }, isAr && { flexDirection: 'row-reverse' }]}>
+      <View style={[s.summaryTabs, { backgroundColor: theme.surfaceSoft, borderColor: theme.border }, null]}>
         {([
           { id: 'key-points' as const, en: 'Key points', ar: 'النقاط الرئيسية' },
           { id: 'details' as const, en: 'Details', ar: 'التفاصيل' },
@@ -205,7 +205,7 @@ export default function LessonSummaryScreen() {
           </Text>
           <View style={[s.summaryCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             {bullets.map((b, i) => (
-              <View key={i} style={[s.bulletRow, isAr && { flexDirection: 'row-reverse' }, i > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
+              <View key={i} style={[s.bulletRow, null, i > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
                 <View style={s.bulletDot}>
                   <Ionicons name="checkmark-circle" size={16} color={theme.accent} />
                 </View>
@@ -399,7 +399,7 @@ const s = StyleSheet.create({
   practiceHintText: { flex: 1, fontSize: 13, fontFamily: 'Amiri_400Regular' },
   pathCard: { borderRadius: 20, borderWidth: 1, padding: 16, overflow: 'hidden', marginBottom: 16, gap: 14 },
   pathTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  pathTopRowRtl: { flexDirection: 'row-reverse' },
+  pathTopRowRtl: {},
   pathBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   pathBadgeText: { fontSize: 12, fontFamily: 'Amiri_700Bold' },
   pathMeta: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
@@ -409,7 +409,7 @@ const s = StyleSheet.create({
   pathPrimaryActionText: { fontSize: 15, fontFamily: 'Amiri_700Bold' },
   pathSecondaryAction: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13 },
   pathSecondaryActionInner: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  pathSecondaryActionInnerRtl: { flexDirection: 'row-reverse' },
+  pathSecondaryActionInnerRtl: {},
   pathSecondaryTitle: { fontSize: 14, fontFamily: 'Amiri_700Bold', marginBottom: 2 },
   pathSecondarySub: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
   nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 20 },

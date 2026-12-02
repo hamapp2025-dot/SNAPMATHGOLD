@@ -98,7 +98,7 @@ export default function NotificationsPromptScreen() {
           <TurnlyText variant="kicker" style={{ color: theme.accent }}>
             {isAr ? 'وقت التذكير' : 'REMIND ME'}
           </TurnlyText>
-          <View style={{ flexDirection: isAr ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {TIMES.map(time => {
               const selected = reminder.hour === time.hour && reminder.minute === time.minute;
               return (
@@ -130,7 +130,7 @@ export default function NotificationsPromptScreen() {
           ) : null}
         </LearningCard>
       ) : (
-        <LearningCard style={{ flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
+        <LearningCard style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="information-circle-outline" size={19} color={theme.muted} />
           <TurnlyText style={{ flex: 1, color: theme.muted, fontSize: 13, lineHeight: 20, textAlign: isAr ? 'right' : 'left' }}>
             {isAr

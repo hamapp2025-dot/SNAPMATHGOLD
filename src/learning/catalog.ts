@@ -38,12 +38,14 @@ const FIRST_CHAPTERS = [
   { startSec: 210, endSec: 300.032, titleEn: 'Exam traps and a quick recap', titleAr: 'أخطاء شائعة وخلاصة سريعة', match: /factor|remainder/i },
 ];
 export const CONCEPT_CLIPS: ConceptClip[] = ALL_UNITS.flatMap(unit => unit.lessons.flatMap(lesson => {
-  const media = LESSON_MEDIA_ASSET_OVERRIDES[lesson.id as keyof typeof LESSON_MEDIA_ASSET_OVERRIDES];
-  const original = ORIGINALS[lesson.id];
-  const chapters = lesson.id === 'u1-l1' ? FIRST_CHAPTERS : [{
-    startSec: 0, endSec: original?.duration ?? media.videoDurationSec,
-    titleEn: lesson.titleEn, titleAr: lesson.titleAr, match: /./,
-  }];
+  const media = LESSON_MEDIA_ASSET_OVERRIDES[(lesson.mediaLessonId ?? lesson.id) as keyof typeof LESSON_MEDIA_ASSET_OVERRIDES];
+  // Later parts of a split lesson clip their range out of the parent's subtitled video.
+  const original = lesson.mediaLessonId && lesson.part && lesson.part.index > 1 ? undefined : ORIGINALS[lesson.id];
+  const chapters = lesson.id === 'u1-l1' ? FIRST_CHAPTERS
+    : !original && lesson.snaps?.length ? lesson.snaps.map((snap, index) => ({
+      ...snap, titleEn: `${lesson.titleEn} · ${index + 1}`, titleAr: `${lesson.titleAr} · ${index + 1}`, match: /./,
+    }))
+    : [{ startSec: 0, endSec: original?.duration ?? media.videoDurationSec, titleEn: lesson.titleEn, titleAr: lesson.titleAr, match: /./ }];
   const pool = LEARNING_QUESTIONS.filter(question => question.lessonId === lesson.id);
   return chapters.map((chapter, index) => {
     const aligned = pool.filter(question => chapter.match.test(question.qEn));

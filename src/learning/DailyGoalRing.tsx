@@ -150,7 +150,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   rowRtl: {
-    flexDirection: 'row-reverse',
   },
   ring: {
     width: RING_SIZE,
@@ -188,7 +187,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   labelsRtl: {
-    alignItems: 'flex-end',
   },
   goal: {
     fontSize: 20,

@@ -77,6 +77,13 @@ export function TurnlyText({
     fontVariant: ['lining-nums', 'tabular-nums'],
   };
 
+  // iOS (Fabric) mirrors 'left'/'right' for text laid out right-to-left. Screens
+  // pass physical alignment ('right' for Arabic, as on web), so pre-swap it on
+  // iOS to keep the result physical under the app-wide RTL direction.
+  if (Platform.OS === 'ios' && isAr && (flat.textAlign === 'left' || flat.textAlign === 'right')) {
+    adjusted.textAlign = flat.textAlign === 'left' ? 'right' : 'left';
+  }
+
   return <NativeText {...props} style={[style, adjusted]}>{children}</NativeText>;
 }
 

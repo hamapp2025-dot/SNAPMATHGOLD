@@ -141,7 +141,7 @@ const ui = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 48, paddingBottom: 44, gap: 16 },
   header: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   textRtl: { textAlign: 'right' },
   back: { width: 42, minHeight: 42, paddingHorizontal: 0 },
   headerTitle: { flex: 1, fontSize: 22 },

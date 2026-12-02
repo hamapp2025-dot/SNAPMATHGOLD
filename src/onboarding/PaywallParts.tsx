@@ -99,7 +99,7 @@ export function ReviewsRow({ reviews, isAr }: { reviews: PaywallReview[]; isAr: 
 }
 
 const styles = StyleSheet.create({
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
   timeline: { gap: 16, paddingVertical: 4 },
   lineTrack: { position: 'absolute', top: 20, bottom: 20, width: 2, borderRadius: 1, overflow: 'hidden' },

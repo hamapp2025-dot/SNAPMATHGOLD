@@ -539,7 +539,7 @@ function PracticeSessionContent({
             onPress={() => router.push('/subscription')}
             activeOpacity={0.9}
             style={{
-              flexDirection: isAr ? 'row-reverse' : 'row',
+              flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
               marginBottom: 14,
@@ -777,7 +777,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 14,
   },
-  headerRtl: { flexDirection: 'row-reverse' },
+  headerRtl: {},
   headerIconBtn: {
     width: 42,
     height: 42,
@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 999 },
   scroll: { paddingHorizontal: 20, paddingBottom: 128 },
   metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 12 },
-  metaRowRtl: { flexDirection: 'row-reverse' },
+  metaRowRtl: {},
   metaPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  metaPillRtl: { flexDirection: 'row-reverse' },
+  metaPillRtl: {},
   metaText: { flexShrink: 1, fontSize: 12, fontFamily: 'Amiri_400Regular' },
   sessionHero: {
     borderWidth: 1,
@@ -831,7 +831,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  sessionHeroPillRtl: { flexDirection: 'row-reverse' },
+  sessionHeroPillRtl: {},
   sessionHeroPillText: {
     fontSize: 12,
     fontFamily: 'Amiri_700Bold',
@@ -875,7 +875,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 14,
   },
-  choiceBtnRtl: { flexDirection: 'row-reverse' },
+  choiceBtnRtl: {},
   choiceCircle: {
     width: 28,
     height: 28,
@@ -892,7 +892,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 16,
   },
-  hintToggleRtl: { flexDirection: 'row-reverse' },
+  hintToggleRtl: {},
   hintToggleText: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   hintBox: {
     marginTop: 10,
@@ -943,7 +943,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-  summaryRowRtl: { flexDirection: 'row-reverse' },
+  summaryRowRtl: {},
   summaryItem: { flex: 1, alignItems: 'center' },
   summaryValue: { fontSize: 24, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   summaryLabel: { fontSize: 12, marginTop: 4, fontFamily: 'Amiri_400Regular' },
@@ -962,7 +962,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 10,
   },
-  nextRouteTopRtl: { flexDirection: 'row-reverse' },
+  nextRouteTopRtl: {},
   nextRouteBadge: {
     flexDirection: 'row',
     alignItems: 'center',

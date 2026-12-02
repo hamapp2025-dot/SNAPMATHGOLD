@@ -113,7 +113,6 @@ const s = StyleSheet.create({
     gap: 12,
   },
   rowRtl: {
-    flexDirection: 'row-reverse',
   },
   iconWrap: {
     width: 42,

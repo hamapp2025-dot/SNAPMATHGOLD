@@ -235,14 +235,14 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: Platform.OS === 'ios' ? 58 : 36, paddingBottom: 132 },
 
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 },
-  headerRowRtl: { flexDirection: 'row-reverse' },
+  headerRowRtl: {},
   title: { fontSize: 32, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   sub: { fontSize: 13, fontFamily: 'Amiri_400Regular', marginTop: 3 },
   shareBtn: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 
   snapshotBanner: { borderRadius: 20, padding: 18, marginBottom: 16 },
   snapshotRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  snapshotRowRtl: { flexDirection: 'row-reverse' },
+  snapshotRowRtl: {},
   snapshotAvatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(0,0,0,0.2)', alignItems: 'center', justifyContent: 'center' },
   snapshotAvatarText: { color: '#1B1D30', fontSize: 22, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   snapshotName: { color: '#1B1D30', fontSize: 20, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
@@ -252,7 +252,7 @@ const s = StyleSheet.create({
   levelLbl: { color: 'rgba(27,29,48,0.65)', fontSize: 10, fontFamily: 'Amiri_400Regular' },
 
   statsRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  statsRowRtl: { flexDirection: 'row-reverse' },
+  statsRowRtl: {},
   stat: { flex: 1, borderRadius: 14, borderWidth: 1, alignItems: 'center', paddingVertical: 12, gap: 4 },
   statValue: { fontSize: 18, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   statLabel: { fontSize: 10, fontFamily: 'Amiri_400Regular', letterSpacing: 0.3 },
@@ -264,7 +264,7 @@ const s = StyleSheet.create({
   emptyText: { fontSize: 14, fontFamily: 'Amiri_400Regular', textAlign: 'center', lineHeight: 22 },
 
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  activityRowRtl: { flexDirection: 'row-reverse' },
+  activityRowRtl: {},
   activityIconWrap: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   activityTitle: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 2 },
   activityMeta: { fontSize: 11, fontFamily: 'Amiri_400Regular' },
@@ -272,7 +272,7 @@ const s = StyleSheet.create({
   gradeText: { fontSize: 13, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 
   examRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  examRowRtl: { flexDirection: 'row-reverse' },
+  examRowRtl: {},
   examScore: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   examScoreText: { color: WHITE, fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   examTitle: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 2 },

@@ -416,7 +416,7 @@ function StepCard({ step, index, total, theme, isAr }: { step: Step; index: numb
 }
 const sc = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderRadius: 14, borderWidth: 1, padding: 14, marginBottom: 10 },
-  cardRtl: { flexDirection: 'row-reverse' },
+  cardRtl: {},
   numBadge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   numText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   label: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 3 },
@@ -949,7 +949,7 @@ const s = StyleSheet.create({
   actionBtnPrimary: { flex: 1, borderRadius: 14, overflow: 'hidden' },
   actionBtnGrad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 },
   actionBtnPrimaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   textRtl: { textAlign: 'right' },
   textRtlFlow: { writingDirection: 'rtl' },
   textLtrFlow: { writingDirection: 'ltr' },

@@ -611,7 +611,7 @@ const s = StyleSheet.create({
 
   // Header
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Platform.OS === 'ios' ? 58 : 36, paddingHorizontal: 20, paddingBottom: 12 },
-  headerRtl: { flexDirection: 'row-reverse' },
+  headerRtl: {},
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 
@@ -622,7 +622,7 @@ const s = StyleSheet.create({
   introBannerSub: { color: 'rgba(27,29,48,0.75)', fontSize: 14, fontFamily: 'Amiri_400Regular', marginTop: 4 },
   infoCard: { borderRadius: 18, borderWidth: 1, marginBottom: 14, overflow: 'hidden' },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
-  infoRowRtl: { flexDirection: 'row-reverse' },
+  infoRowRtl: {},
   infoIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(201,168,76,0.12)', alignItems: 'center', justifyContent: 'center' },
   infoText: { flex: 1, fontSize: 14, fontFamily: 'Amiri_400Regular', lineHeight: 20 },
   tipBox: { borderRadius: 14, borderWidth: 1, padding: 14, alignItems: 'center', marginBottom: 20 },
@@ -648,7 +648,7 @@ const s = StyleSheet.create({
   // Quiz content
   quizContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 60 },
   quizMetaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 12 },
-  quizMetaRowRtl: { flexDirection: 'row-reverse' },
+  quizMetaRowRtl: {},
   quizMetaPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -658,13 +658,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  quizMetaPillRtl: { flexDirection: 'row-reverse' },
+  quizMetaPillRtl: {},
   quizMetaText: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
   unitLabel: { fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold', letterSpacing: 0.5, marginBottom: 8, textTransform: 'uppercase' },
   question: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold', lineHeight: 26, marginBottom: 24 },
   optionsWrap: { gap: 10 },
   optionBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1.5, padding: 14 },
-  optionBtnRtl: { flexDirection: 'row-reverse' },
+  optionBtnRtl: {},
   optionLetter: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   optionLetterText: { fontSize: 13, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   optionText: { fontSize: 15, fontFamily: 'Amiri_400Regular', lineHeight: 22 },
@@ -681,7 +681,7 @@ const s = StyleSheet.create({
   resultSub: { fontSize: 15, fontFamily: 'Amiri_400Regular', color: 'rgba(27,29,48,0.75)', marginTop: 4 },
 
   statsRow: { flexDirection: 'row', borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 20 },
-  statsRowRtl: { flexDirection: 'row-reverse' },
+  statsRowRtl: {},
   statItem: { flex: 1, alignItems: 'center', gap: 4 },
   statVal: { fontSize: 20, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   statLabel: { fontSize: 11, fontFamily: 'Amiri_400Regular' },
@@ -690,9 +690,9 @@ const s = StyleSheet.create({
   reviewCard: { borderRadius: 14, borderWidth: 1, padding: 14, marginBottom: 10 },
   reviewQ: { fontSize: 14, fontFamily: 'Amiri_700Bold', marginBottom: 10, lineHeight: 20 },
   reviewAnswerRow: { flexDirection: 'row', gap: 10 },
-  reviewAnswerRowRtl: { flexDirection: 'row-reverse' },
+  reviewAnswerRowRtl: {},
   reviewWrong: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: 'rgba(255,59,48,0.08)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 8 },
-  reviewAnswerCellRtl: { flexDirection: 'row-reverse' },
+  reviewAnswerCellRtl: {},
   reviewAnswerIcon: { marginTop: 2 },
   reviewAnswerTextWrap: { flex: 1, gap: 2 },
   reviewAnswerLabel: { fontSize: 11, fontFamily: 'Amiri_700Bold' },

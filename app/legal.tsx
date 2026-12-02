@@ -23,7 +23,7 @@ export default function LegalScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 32 }]}>
-        <View style={[styles.header, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.header, null]}>
           <TurnlyButton testID="legal-back" variant="ghost" small label={isAr ? 'رجوع' : 'Back'} onPress={() => navigation.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}>
             <Ionicons name={isAr ? 'arrow-forward' : 'arrow-back'} size={22} color={theme.text} />
           </TurnlyButton>

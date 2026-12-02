@@ -32,7 +32,7 @@ const MILESTONES: [number, number, string, string][] = [
 function StepBubble({ num, title, sub, isAr }: { num: string; title: string; sub: string; isAr: boolean }) {
   const { theme } = useAppTheme();
   return (
-    <View style={[st.stepRow, isAr && { flexDirection: 'row-reverse' }]}>
+    <View style={[st.stepRow, null]}>
       <View style={[st.numCircle, { backgroundColor: withAlpha(theme.accent, 0.13), borderColor: withAlpha(theme.accent, 0.33) }]}>
         <Text style={[st.numText, { color: theme.accent }]}>{num}</Text>
       </View>
@@ -51,7 +51,7 @@ function MilestoneTier({
 }) {
   const { theme } = useAppTheme();
   return (
-    <View style={[st.milestoneRow, isAr && { flexDirection: 'row-reverse' }, reached && st.milestoneReached]}>
+    <View style={[st.milestoneRow, null, reached && st.milestoneReached]}>
       <View style={[st.milestoneBadge, reached && { backgroundColor: withAlpha(theme.accent, 0.2), borderColor: theme.accent }]}>
         <Ionicons name={reached ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={reached ? theme.accent : theme.muted} />
       </View>
@@ -175,7 +175,7 @@ export default function ReferralScreen() {
 
         {/* Progress bar to next milestone */}
         <View style={[s.progressCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[s.progressHeaderRow, isAr && { flexDirection: 'row-reverse' }]}>
+          <View style={[s.progressHeaderRow, null]}>
             <Text style={[s.progressTitle, { color: theme.text }]}>
               {t('referralProgressTo', { label: nextMilestone ? (isAr ? nextMilestone[3] : nextMilestone[2]) : t('referralLegend') })}
             </Text>
@@ -252,7 +252,7 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 58 : 36, paddingBottom: 50 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   headerTitle: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 
   hero: { borderRadius: 22, padding: 22, alignItems: 'center', marginBottom: 16 },

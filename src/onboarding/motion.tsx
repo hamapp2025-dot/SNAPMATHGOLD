@@ -439,7 +439,7 @@ export function Halo({ size, color, delay = 0 }: { size: number; color: string; 
 const styles = StyleSheet.create({
   track: { width: '100%', overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, bottom: 0 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   textRtl: { textAlign: 'right', writingDirection: 'rtl' },
   choice: {
     minHeight: 60,

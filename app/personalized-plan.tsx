@@ -180,9 +180,9 @@ function PlanStep({ icon, title, detail, theme, isAr }: {
   icon: keyof typeof Ionicons.glyphMap; title: string; detail: string; theme: ReturnType<typeof useAppTheme>['theme']; isAr: boolean;
 }) {
   return (
-    <View style={{ minHeight: 54, flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Ionicons name={icon} size={21} color={theme.accent} />
-      <View style={{ flex: 1, alignItems: isAr ? 'flex-end' : 'flex-start', gap: 2 }}>
+      <View style={{ flex: 1, alignItems: 'flex-start', gap: 2 }}>
         <TurnlyText style={{ color: theme.text, fontSize: 15, fontWeight: '600' }}>{title}</TurnlyText>
         <TurnlyText style={{ color: theme.muted, fontSize: 13, lineHeight: 19, textAlign: isAr ? 'right' : 'left' }}>{detail}</TurnlyText>
       </View>

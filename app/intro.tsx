@@ -1,3 +1,4 @@
+import CoachStage from '../src/media/CoachStage';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -153,7 +154,7 @@ export default function IntroScreen() {
           <Animated.View pointerEvents="none" style={[s.glow, { backgroundColor: withAlpha(theme.gold, 0.1), shadowColor: theme.gold }, glowStyle]} />
           {goesToWelcome && WELCOME_POSTER ? (
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, posterStyle]}>
-              <Image source={WELCOME_POSTER} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <CoachStage poster={WELCOME_POSTER} />
             </Animated.View>
           ) : null}
           <View pointerEvents="none" style={s.center}>

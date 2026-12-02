@@ -1,3 +1,4 @@
+import { LESSON_PART_SNAPS, type LessonSnapRange } from './lessonSnaps';
 import { EXTRA_PRACTICE } from './practiceBank.generated';
 
 export type Grade12Unit = {
@@ -36,6 +37,12 @@ export type Grade12Lesson = {
   keyFormulas: { label: string; formula: string; formulaAr?: string }[];
   examples: Grade12LessonExample[];
   practiceQ: Grade12PracticeQuestion[];
+  /** Lesson whose video this part plays (long videos are split into ≤5-minute parts). */
+  mediaLessonId?: string;
+  /** Position of this part within its parent lesson, when split. */
+  part?: { index: number; total: number };
+  /** ~1-minute snaps within the video; omitted means the whole video is one snap. */
+  snaps?: LessonSnapRange[];
 };
 
 const FORMULA_LABEL_AR: Record<string, string> = {
@@ -638,8 +645,37 @@ function mergeExtraPractice(units: Grade12Unit[]) {
   }
 }
 
+/**
+ * Lessons are capped at five minutes. Long videos become consecutive parts that
+ * share the parent video; part 1 keeps the original id so saved progress stays.
+ */
+function splitLongLessons(units: Grade12Unit[]) {
+  for (const unit of units) {
+    unit.lessons = unit.lessons.flatMap((lesson) => {
+      const parts = LESSON_PART_SNAPS[lesson.id];
+      if (!parts) return [lesson];
+      if (parts.length === 1) return [{ ...lesson, snaps: parts[0] }];
+      const total = parts.length;
+      return parts.map((snaps, index) => ({
+        ...lesson,
+        id: index === 0 ? lesson.id : `${lesson.id}-p${index + 1}`,
+        titleEn: `${lesson.titleEn} · Part ${index + 1}`,
+        titleAr: `${lesson.titleAr} · الجزء ${index + 1}`,
+        mediaLessonId: lesson.id,
+        part: { index: index + 1, total },
+        snaps,
+        examples: lesson.examples.length >= total
+          ? lesson.examples.filter((_, i) => i % total === index)
+          : lesson.examples,
+        practiceQ: lesson.practiceQ.filter((_, i) => i % total === index),
+      }));
+    });
+  }
+}
+
 export const ALL_UNITS: Grade12Unit[] = [...SEMESTER_1_UNITS, ...SEMESTER_2_UNITS];
 mergeExtraPractice(ALL_UNITS);
+splitLongLessons(ALL_UNITS);
 validateGrade12Data(ALL_UNITS);
 
 export function getLocalizedFormulaLabel(label: string, isAr: boolean, fallbackIndex?: number): string {

@@ -302,7 +302,7 @@ export default function LessonFeedbackScreen() {
           </Text>
         ) : null}
 
-        <View style={[s.starRow, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[s.starRow, null]}>
           {[1, 2, 3, 4, 5].map((i) => (
             <Star key={i} filled={i <= rating} onPress={() => setRating(i)} />
           ))}
@@ -353,7 +353,7 @@ export default function LessonFeedbackScreen() {
       <Text style={[s.title, { color: theme.text, marginTop: 28 }, isAr && s.textRtl]}>
         {isAr ? 'مساعدة إضافية في هذه المواضيع' : 'More Help on These Topics'}
       </Text>
-      <View style={[s.helpRow, isAr && { flexDirection: 'row-reverse' }]}>
+      <View style={[s.helpRow, null]}>
         {helpTopics.map((topic) => (
           <HelpCard
             key={`${topic.titleEn}-${topic.titleAr}`}
@@ -375,7 +375,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 50 },
 
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 24 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   backText: { fontSize: 14, fontFamily: 'Amiri_400Regular' },
 
   ratingSection: { alignItems: 'center', marginBottom: 30 },

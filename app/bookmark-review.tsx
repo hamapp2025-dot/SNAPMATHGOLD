@@ -302,7 +302,7 @@ export default function BookmarkReviewScreen() {
 
         {/* Question */}
         <View style={[s.qCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[s.qNumRow, isAr && { flexDirection: 'row-reverse' }]}>
+          <View style={[s.qNumRow, null]}>
             <View style={[s.qNumBadge, { backgroundColor: theme.accent }]}>
               <Text style={[s.qNumText, { color: theme.primaryInk }]}>{isAr ? `س${current + 1}` : `Q${current + 1}`}</Text>
             </View>
@@ -411,7 +411,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headerRowRtl: { flexDirection: 'row-reverse' },
+  headerRowRtl: {},
   iconBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   progressWrap: { flex: 1, alignItems: 'center', gap: 5 },
   progressTrack: { width: '100%', height: 6, borderRadius: 3, overflow: 'hidden' },
@@ -430,7 +430,7 @@ const s = StyleSheet.create({
   qText: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold', lineHeight: 26 },
 
   optionBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1.5, padding: 14, marginBottom: 10 },
-  optionBtnRtl: { flexDirection: 'row-reverse' },
+  optionBtnRtl: {},
   optionLetter: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   optionLetterText: { fontSize: 13, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   optionText: { fontSize: 15, fontFamily: 'Amiri_400Regular', lineHeight: 22 },
@@ -451,7 +451,7 @@ const s = StyleSheet.create({
   resultSub: { fontSize: 14, fontFamily: 'Amiri_400Regular', color: 'rgba(27,29,48,0.7)', marginTop: 4 },
   resultContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 100 },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1, padding: 12, marginBottom: 8 },
-  reviewRowRtl: { flexDirection: 'row-reverse' },
+  reviewRowRtl: {},
   reviewDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   reviewQ: { flex: 1, fontSize: 14, fontFamily: 'Amiri_400Regular', lineHeight: 20 },
   resultActions: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', gap: 12, padding: 20, paddingBottom: Platform.OS === 'ios' ? 34 : 20, backgroundColor: 'transparent' },
@@ -460,7 +460,7 @@ const s = StyleSheet.create({
   solidBtn: { flex: 1, borderRadius: 28, overflow: 'hidden' },
   solidBtnGrad: { height: 54, alignItems: 'center', justifyContent: 'center' },
   solidBtnText: { fontSize: 15, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   textRtl: { textAlign: 'right' },
   textRtlFlow: { writingDirection: 'rtl' },
   textLtrFlow: { writingDirection: 'ltr' },

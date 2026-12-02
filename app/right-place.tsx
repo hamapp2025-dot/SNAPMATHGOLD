@@ -152,5 +152,5 @@ const styles = StyleSheet.create({
   guest: { alignItems: 'center', paddingVertical: 4 },
   guestText: { fontSize: 14, textDecorationLine: 'underline' },
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
 });

@@ -299,7 +299,7 @@ export default function OnboardingScreen() {
 const s = StyleSheet.create({
   container: { flex: 1 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
   topBarBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   progressWrap: { flex: 1 },

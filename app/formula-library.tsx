@@ -71,7 +71,7 @@ export default function FormulaLibraryScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { paddingTop: 56, paddingHorizontal: 18, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   back: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontSize: 22 },
   content: { paddingHorizontal: 18, paddingBottom: 28, gap: 14 },

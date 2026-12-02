@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import 'react-native-reanimated';
@@ -190,31 +190,54 @@ function RootLayoutInner() {
 }
 
 /**
- * Launch handoff. The native splash shows the launch mark on #070B17; this
- * overlay repeats it at the same size and position, then fades away to reveal
- * the first screen. Students starting onboarding land on the intro, which
- * begins from the same mark, so the change is invisible.
+ * Animated launch (~1.5s). The native splash is plain navy (#070B17), so the
+ * gold mark visibly animates in here: it scales and fades in while a gold ring
+ * pulses outward, holds briefly, then the overlay lifts into the first screen.
  */
 function LaunchOverlay({ onDone }: { onDone: () => void }) {
   const opacity = useRef(new Animated.Value(1)).current;
+  const mark = useRef(new Animated.Value(0)).current;
+  const ring = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const animation = Animated.sequence([
-      Animated.delay(160),
-      Animated.timing(opacity, { toValue: 0, duration: 340, useNativeDriver: true }),
+      Animated.parallel([
+        Animated.spring(mark, { toValue: 1, damping: 12, stiffness: 140, mass: 0.8, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.delay(180),
+          Animated.timing(ring, { toValue: 1, duration: 720, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        ]),
+      ]),
+      Animated.delay(120),
+      Animated.parallel([
+        Animated.timing(opacity, { toValue: 0, duration: 380, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.timing(mark, { toValue: 1.25, duration: 380, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ]),
     ]);
     animation.start(({ finished }) => {
       if (finished) onDone();
     });
     return () => animation.stop();
-  }, [onDone, opacity]);
+  }, [mark, onDone, opacity, ring]);
 
   return (
     <Animated.View
       testID="app-launch-overlay"
       pointerEvents="none"
       style={[styles.launchOverlay, { backgroundColor: LAUNCH_BACKGROUND, opacity }]}>
-      <LaunchMark />
+      <Animated.View
+        style={[styles.launchRing, {
+          opacity: ring.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.7, 0] }),
+          transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.6, 2.1] }) }],
+        }]}
+      />
+      <Animated.View
+        style={{
+          opacity: mark.interpolate({ inputRange: [0, 0.6, 1, 1.25], outputRange: [0, 1, 1, 1], extrapolate: 'clamp' }),
+          transform: [{ scale: mark.interpolate({ inputRange: [0, 1, 1.25], outputRange: [0.55, 1, 1.12] }) }],
+        }}>
+        <LaunchMark />
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -240,15 +263,14 @@ function AppBootstrap({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (!ready || !showLaunchOverlay) return;
     // Animation completion can be interrupted; it must never strand the app
     // behind a launch overlay, including when animation frames are suspended.
-    const deadline = setTimeout(dismissLaunchOverlay, 2400);
+    const deadline = setTimeout(dismissLaunchOverlay, 3000);
     return () => clearTimeout(deadline);
   }, [ready, showLaunchOverlay, dismissLaunchOverlay]);
 
   if (!ready) {
     return (
-      <View testID="app-font-loading" style={[styles.fontLoading, { backgroundColor: LAUNCH_BACKGROUND }]}>
-        <LaunchMark />
-      </View>
+      // Plain navy, matching the native splash; the mark animates in once ready.
+      <View testID="app-font-loading" style={[styles.fontLoading, { backgroundColor: LAUNCH_BACKGROUND }]} />
     );
   }
 
@@ -304,6 +326,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  launchRing: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    borderWidth: 2,
+    borderColor: '#F4C542',
   },
   launchOverlay: {
     ...StyleSheet.absoluteFillObject,

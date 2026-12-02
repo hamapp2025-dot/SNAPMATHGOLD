@@ -12,7 +12,17 @@ no additional source handoff is needed.
 2. **Firebase and Google Cloud:** verify owner access to Firebase project
    `hamza-academy-9d832`, confirm Email/Password and Apple providers, and set the
    Google iOS/web OAuth client IDs. Both Google client ID fields are currently
-   blank.
+   blank. Exact values needed (then rebuild; the Google button appears once set):
+   - Firebase Console → Authentication → Sign-in method → enable **Google**.
+     Copy its **Web client ID** (`…apps.googleusercontent.com`) into
+     `app.json` → `expo.extra.googleWebClientId`.
+   - Google Cloud Console (same project) → Credentials → create an **iOS** OAuth
+     client for bundle `com.hamzaacademy.app` (or take `CLIENT_ID` from
+     Firebase's iOS `GoogleService-Info.plist`). Put it in
+     `expo.extra.googleIosClientId`.
+   - Add the iOS client's **reversed client ID**
+     (`com.googleusercontent.apps.<id>`) to `ios/SnapMathAcademy/Info.plist` →
+     `CFBundleURLTypes` → `CFBundleURLSchemes`, so Google can return to the app.
 3. **App Store Connect and Apple Developer:** verify the three auto-renewing
    subscriptions (`premium_monthly`, `premium_semester`, `premium_annual`),
    localized prices, the seven-day introductory offer, and Apple sign-in

@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   placeholderBadge: {
     flexDirection: 'row',
     alignItems: 'center',

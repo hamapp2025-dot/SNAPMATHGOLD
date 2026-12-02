@@ -62,7 +62,7 @@ export default function SoundDetailScreen() {
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
       <LinearGradient colors={[accent, accent + 'CC']} style={s.topGrad}>
-        <View style={[s.header, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[s.header, null]}>
           <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}>
             <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={WHITE} />
           </TouchableOpacity>
@@ -110,7 +110,7 @@ export default function SoundDetailScreen() {
                   key={f.label}
                   style={[
                     s.formulaRow,
-                    isAr && { flexDirection: 'row-reverse' },
+                    null,
                     i > 0 && { borderTopWidth: 1, borderTopColor: theme.border },
                   ]}
                 >
@@ -131,7 +131,7 @@ export default function SoundDetailScreen() {
         {/* Tip */}
         <Text style={[s.section, { color: theme.text }]}>{isAr ? 'نصيحة المدرب' : 'Coach Tip'}</Text>
         <View style={[s.tipCard, { backgroundColor: theme.surface, borderColor: `${accent}44` }]}>
-          <View style={[s.tipRow, isAr && { flexDirection: 'row-reverse' }]}>
+          <View style={[s.tipRow, null]}>
             <Ionicons name="bulb-outline" size={20} color={accent} style={{ flexShrink: 0 }} />
             <Text style={[s.tipText, { color: theme.text }, isAr && { textAlign: 'right' }]}>
               {stabilizeMixedMathText(isAr ? tip.ar : tip.en, isAr)}
@@ -140,7 +140,7 @@ export default function SoundDetailScreen() {
         </View>
 
         {/* Stats row */}
-        <View style={[s.statsRow, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[s.statsRow, null]}>
           {[
             { icon: 'book-outline' as const, val: String(unit.lessons.length), label: isAr ? 'درس' : 'Lessons' },
             { icon: 'code-working-outline' as const, val: String(formulas.length), label: isAr ? 'صيغة' : 'Formulas' },

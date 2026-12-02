@@ -39,9 +39,9 @@ export default function LeaderboardScreen() {
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView style={s.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadData(); }} tintColor={GOLD} />}>
-        <View style={[s.headerRow, { flexDirection: isAr ? 'row-reverse' : 'row' }]}>
+        <View style={[s.headerRow, { flexDirection: 'row' }]}>
           <LanguageToggle />
-          <View style={[s.headerTitleWrap, { alignItems: isAr ? 'flex-end' : 'flex-start' }]}>
+          <View style={[s.headerTitleWrap, { alignItems: 'flex-start' }]}>
             <Text style={[arabicHeading, s.headerAr]}>لوحة المتصدرين</Text>
             <Text style={[s.headerEn, { fontFamily: FONTS.bodyEn }]}>{isAr ? 'لوحة الترتيب' : 'Leaderboard'}</Text>
           </View>
@@ -69,7 +69,7 @@ export default function LeaderboardScreen() {
         </View>
 
         {rest.map((u, i) => (
-          <View key={u.id} style={[s.rankRow, { flexDirection: isAr ? 'row-reverse' : 'row' }]}>
+          <View key={u.id} style={[s.rankRow, { flexDirection: 'row' }]}>
             <Text style={[s.rankNum, { fontFamily: FONTS.semiEn }]}>{i + 4}</Text>
             <View style={s.avatar}><Text style={s.avatarTxt}>{u.name?.[0] || '?'}</Text></View>
             <View style={{ flex: 1 }}>

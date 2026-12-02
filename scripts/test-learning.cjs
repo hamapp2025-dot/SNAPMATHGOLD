@@ -106,8 +106,8 @@ test('daily plan is deterministic, resumable and ordered', () => {
   assert.equal(e.planProgress(e.parseLearningState(JSON.stringify(state)), plan).completedSteps, 3);
   assert.equal(e.buildDailyPlan(e.initialLearningState(), [], [], [], day), null);
 });
-test('all 26 concept clips are real bounded assets with aligned practice and no fabricated narration', () => {
-  assert.equal(c.CONCEPT_CLIPS.length, 26);
+test('all 46 concept clips are real bounded assets with aligned practice and no fabricated narration', () => {
+  assert.equal(c.CONCEPT_CLIPS.length, 46);
   for (const clip of c.CONCEPT_CLIPS) {
     assert(clip.endSec > clip.startSec && clip.endSec - clip.startSec <= 180);
     assert(clip.questionIds.length >= 2 && clip.questionIds.length <= 3);
@@ -119,6 +119,25 @@ test('all 26 concept clips are real bounded assets with aligned practice and no 
   assert.equal(first[0].endSec, first[1].startSec);
   assert.equal(first[1].endSec, first[2].startSec);
   assert.equal(first[2].endSec, 300.032);
+});
+test('lessons are capped at five minutes and split videos play in order as ~1-minute snaps', () => {
+  const g = load('src/data/grade12.ts');
+  const m = load('src/media/lessonMedia.ts');
+  const ids = g.ALL_UNITS[0].lessons.map(lesson => lesson.id);
+  assert.deepEqual(ids, ['u1-l1', 'u1-l1-p2', 'u1-l1-p3', 'u1-l1-p4', 'u1-l2', 'u1-l2-p2', 'u1-l2-p3']);
+  for (const unit of g.ALL_UNITS) for (const lesson of unit.lessons) {
+    const media = m.getLessonMediaBlueprint(lesson, unit);
+    assert(media.videoDurationSec <= 300, `${lesson.id} is ${media.videoDurationSec}s`);
+    const snaps = m.getLessonSnaps(lesson, media);
+    for (const [i, snap] of snaps.entries()) {
+      assert(snap.endSec - snap.startSec <= 80, `${lesson.id} snap ${i}`);
+      if (i) assert.equal(snap.startSec, snaps[i - 1].endSec);
+    }
+    assert(lesson.practiceQ.length >= 2, lesson.id);
+  }
+  const parts = g.ALL_UNITS[0].lessons.filter(lesson => lesson.mediaLessonId === 'u1-l1');
+  assert.equal(parts.at(-1).snaps.at(-1).endSec, 1064.35);
+  assert.equal(g.findLessonById('u2-l1').lesson.snaps.length, 4);
 });
 test('partial video positions resume without prematurely completing the concept', () => {
   let state = placed();

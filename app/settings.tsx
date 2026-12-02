@@ -270,7 +270,7 @@ export default function SettingsScreen() {
 
       {/* Language toggle — prominent row */}
       <View style={[s.langCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={[s.langLabelWrap, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[s.langLabelWrap, null]}>
           <Ionicons name="language-outline" size={20} color={theme.accent} />
           <Text style={[s.langLabel, { color: theme.text }, isAr ? s.textRtlFlow : s.textLtrFlow, isAr && s.textRtl]}>
             {stabilizeMixedMathText(isAr ? 'لغة التطبيق' : 'App Language', isAr)}
@@ -476,7 +476,7 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, borderBottomWidth: 1, paddingBottom: 12 },
-  headerRtl: { flexDirection: 'row-reverse' },
+  headerRtl: {},
   headerTitle: { fontSize: 17, fontFamily: 'Amiri_700Bold' },
   sectionTitle: { color: '#8A92B5', fontSize: 16, letterSpacing: 0.8, marginTop: 16, marginBottom: 8, fontFamily: 'Amiri_700Bold' },
   sectionTitleRtl: { letterSpacing: 0, textAlign: 'right' },
@@ -516,7 +516,7 @@ const s = StyleSheet.create({
   langLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   langLabel: { fontSize: 15, fontFamily: 'Amiri_700Bold' },
   row: { minHeight: 74, paddingHorizontal: 20, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   noBorder: { borderBottomWidth: 0 },
   rowLabel: { fontSize: 17, flex: 1, paddingRight: 12, fontFamily: 'Amiri_700Bold' },
   rowLabelRtl: { textAlign: 'right', paddingRight: 0, paddingLeft: 12 },

@@ -146,7 +146,6 @@ const s = StyleSheet.create({
     marginBottom: 16,
   },
   rowRtl: {
-    flexDirection: 'row-reverse',
   },
   badge: {
     flexDirection: 'row',

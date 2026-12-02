@@ -135,7 +135,7 @@ function RankRow({
         <View style={{ flex: 1 }}>
           <Text style={[s.rowName, { color: theme.text }, isAr && { textAlign: 'right' }]}>{entry.name}</Text>
           {!weekly && entry.streak > 0 && (
-            <View style={[s.streakRow, isAr && { flexDirection: 'row-reverse' }]}> 
+            <View style={[s.streakRow, null]}> 
               <Ionicons name="flame" size={11} color="#FF6B3D" />
               <Text style={s.streakTxt}>{entry.streak}</Text>
             </View>
@@ -350,7 +350,7 @@ export default function LeaderboardScreen() {
           style={[StyleSheet.absoluteFill, { borderRadius: 16 }]}
         />
         <Text style={[s.myStatsTitle, { color: theme.text }]}>{isAr ? 'إحصائياتك' : 'Your Stats'}</Text>
-        <View style={[s.myStatsRow, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[s.myStatsRow, null]}>
           <View style={s.statBox}>
             <Text style={[s.statNum, { color: theme.accent }]}>{(tab === 'weekly' ? weeklyXP : totalXP).toLocaleString('en-US')}</Text>
             <Text style={[s.statLabel, { color: theme.muted }]}>{tab === 'weekly' ? (isAr ? 'XP هذا الأسبوع' : 'Weekly XP') : 'XP'}</Text>
@@ -376,7 +376,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
 
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  headerRowRtl: { flexDirection: 'row-reverse' },
+  headerRowRtl: {},
   backBtn: {
     width: 40,
     height: 40,
@@ -390,13 +390,13 @@ const s = StyleSheet.create({
   title: { fontSize: 34, fontWeight: '700', fontFamily: 'Amiri_700Bold', textAlign: 'center' },
 
   tabRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  tabRowRtl: { flexDirection: 'row-reverse' },
+  tabRowRtl: {},
   tabBtn: { flex: 1, borderRadius: 14, borderWidth: 1, paddingVertical: 10, alignItems: 'center' },
   tabText: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 
   leagueBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, padding: 12, marginBottom: 16 },
   leagueBannerText: { fontSize: 13, fontFamily: 'Amiri_400Regular' },
-  leagueBannerRtl: { flexDirection: 'row-reverse' },
+  leagueBannerRtl: {},
   leagueBannerTextRtl: { textAlign: 'right' },
 
   rankNumWrap: { width: 40 },
@@ -413,7 +413,7 @@ const s = StyleSheet.create({
 
   listCard: { borderRadius: 18, borderWidth: 1, overflow: 'hidden', marginBottom: 16 },
   rankRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 14, gap: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  rankRowRtl: { flexDirection: 'row-reverse' },
+  rankRowRtl: {},
   rankRowMe: { borderWidth: 0 },
   rankNum: { fontSize: 15, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   rowAvatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

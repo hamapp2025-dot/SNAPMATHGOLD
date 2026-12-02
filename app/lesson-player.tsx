@@ -18,13 +18,14 @@ import { useXP, XP_LESSON_COMPLETE, XP_PERFECT_QUIZ } from '../src/hooks/useXP';
 import { useScoreHistory } from '../src/hooks/useScoreHistory';
 import { useBookmarks } from '../src/hooks/useBookmarks';
 import { getMasteryLevelForLessonCompletion, setMasteryLevel } from '../src/hooks/useMastery';
-import { formatMediaDuration, getLessonMediaBlueprint, getLessonMediaStatusLabel } from '../src/media/lessonMedia';
+import { formatMediaDuration, getLessonMediaBlueprint, getLessonMediaStatusLabel, getLessonSnaps } from '../src/media/lessonMedia';
 import { useSubscription } from '../src/subscriptions/SubscriptionContext';
 import { canOpenUnit } from '../src/subscriptions/subscriptionAccess';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { getLocalizedQuestionOption } from '../src/utils/questionOptions';
 import { withAlpha } from '../src/theme/colorUtils';
 import LessonVideoPlayer, { type LessonVideoControls } from '../src/media/LessonVideoPlayer';
+import SnapPlayer from '../src/media/SnapPlayer';
 
 const { width: SW } = Dimensions.get('window');
 const WHITE = '#FFFFFF';
@@ -117,6 +118,19 @@ function LessonPlayerContent() {
     return Math.min(parsed, 295);
   }, [params.startAtSec]);
   const showSampleManimPreview = !lessonVideoSource && !lesson.videoId;
+  const snaps = useMemo(() => getLessonSnaps(lesson, lessonMedia), [lesson, lessonMedia]);
+  const initialSnap = useMemo(() => {
+    if (!requestedStartSec) return 0;
+    const found = snaps.findIndex(snap => requestedStartSec >= snap.startSec && requestedStartSec < snap.endSec);
+    return found < 0 ? 0 : found;
+  }, [requestedStartSec, snaps]);
+  // Like BoldVoice, opening a lesson goes straight into the full-screen coach player.
+  const [snapPlayerOpen, setSnapPlayerOpen] = useState(!!lessonVideoSource);
+  useEffect(() => { setSnapPlayerOpen(!!lessonVideoSource); }, [lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const finishSnaps = useCallback(() => {
+    setSnapPlayerOpen(false);
+    setActiveStage(1);
+  }, []);
 
   const bookmarked = isBookmarked(lesson.id);
   const setVideoControls = useCallback((controls: LessonVideoControls | null) => {
@@ -178,9 +192,59 @@ function LessonPlayerContent() {
     });
   };
 
-  const renderVideoSection = () => (
+  const totalSnapSec = snaps.reduce((sum, snap) => sum + (snap.endSec - snap.startSec), 0);
+  const renderSnapCover = () => (
+    <TouchableOpacity
+      testID="lesson-play"
+      accessibilityRole="button"
+      accessibilityLabel={isAr ? 'ابدأ الدرس' : 'Start lesson'}
+      activeOpacity={0.9}
+      onPress={() => setSnapPlayerOpen(true)}
+      style={[s.snapCover, { borderColor: withAlpha(theme.accent, 0.3), backgroundColor: theme.surface }]}>
+      <View style={s.snapThumb}>
+        {lessonPosterSource ? (
+          <Image testID="lesson-poster" source={lessonPosterSource} resizeMode="cover" style={StyleSheet.absoluteFillObject} />
+        ) : null}
+        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.55)']} style={StyleSheet.absoluteFillObject} />
+        <View style={[s.snapThumbPlay, { backgroundColor: theme.accent }]}>
+          <Ionicons name="play" size={20} color={theme.primaryInk} />
+        </View>
+      </View>
+      <View style={s.snapInfo}>
+        <Text style={[s.snapKicker, { color: theme.accent, textAlign: isAr ? 'right' : 'left' }]}>
+          {lesson.part
+            ? (isAr ? `الجزء ${lesson.part.index} من ${lesson.part.total}` : `Part ${lesson.part.index} of ${lesson.part.total}`)
+            : (isAr ? 'درس قصير' : 'Short lesson')}
+        </Text>
+        <Text style={[s.snapTitle, { color: theme.text, textAlign: isAr ? 'right' : 'left' }]} numberOfLines={3}>{lessonTitle}</Text>
+        <View style={s.snapBars}>
+          {snaps.map(snap => <View key={snap.index} style={[s.snapBar, { backgroundColor: withAlpha(theme.accent, 0.35) }]} />)}
+        </View>
+        <Text testID="lesson-media-duration" style={[s.snapMeta, { color: theme.muted, textAlign: isAr ? 'right' : 'left' }]}>
+          {snaps.length > 1
+            ? (isAr ? `${snaps.length} مقاطع قصيرة · ${formatMediaDuration(totalSnapSec, isAr)}` : `${snaps.length} snaps · ${formatMediaDuration(totalSnapSec, isAr)}`)
+            : formatMediaDuration(totalSnapSec, isAr)}
+        </Text>
+        <View style={[s.snapStart, { backgroundColor: theme.accent }]}>
+          <Ionicons name="play" size={15} color={theme.primaryInk} />
+          <Text style={[s.snapStartText, { color: theme.primaryInk }]}>{isAr ? 'شاهد الدرس' : 'Watch lesson'}</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+
+  const renderVideoSection = () => lessonVideoSource ? (
+    <View>
+      {renderSnapCover()}
+      <TouchableOpacity onPress={() => setShowModal(true)} style={s.skipVideoLink}>
+        <Text style={{ color: theme.muted, fontSize: 13 }}>
+          {isAr ? 'تخطي الفيديو والانتقال للتدريب' : 'Skip video and go to practice'}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
     <View style={[s.videoWrap, { borderColor: withAlpha(theme.accent, 0.3) }]}>
-      <View style={[s.videoHeader, { backgroundColor: withAlpha(theme.accent, 0.08) }, isAr && { flexDirection: 'row-reverse' }]}>
+      <View style={[s.videoHeader, { backgroundColor: withAlpha(theme.accent, 0.08) }, null]}>
         <Ionicons name="play-circle" size={18} color={theme.accent} />
         <Text style={[s.videoHeaderText, { color: theme.accent }]}>
           {lessonVideoSource
@@ -374,6 +438,20 @@ function LessonPlayerContent() {
 
   return (
     <View style={[s.root, { backgroundColor: theme.bg }]}>
+      {lessonVideoSource ? (
+        <SnapPlayer
+          visible={snapPlayerOpen}
+          isAr={isAr}
+          title={lessonTitle}
+          source={lessonVideoSource}
+          posterSource={lessonPosterSource}
+          snaps={snaps}
+          questions={lesson.practiceQ}
+          initialSnap={initialSnap}
+          onClose={() => setSnapPlayerOpen(false)}
+          onFinish={finishSnaps}
+        />
+      ) : null}
       {/* ── Accent header bar ── */}
       <View style={[s.headerBar, { backgroundColor: theme.midnight[0], borderBottomColor: theme.border }]}>
         <View style={[s.headerRow, isAr && s.headerRowRtl]}>
@@ -556,7 +634,7 @@ function LessonPlayerContent() {
                         {stabilizeMixedMathText((isAr ? ex.answerAr : ex.answerEn) ?? ex.answer ?? '', isAr)}
                       </Text>
                     ) : (
-                      <View style={[s.exRevealRow, isAr && { flexDirection: 'row-reverse' }]}>
+                      <View style={[s.exRevealRow, null]}>
                         <Ionicons name="eye-outline" size={16} color={MUTED} />
                         <Text style={s.exRevealLabel}>{isAr ? 'اضغط لعرض الجواب' : 'Tap to reveal answer'}</Text>
                       </View>
@@ -828,11 +906,22 @@ function LessonPlayerContent() {
 const PANEL_W = (SW - 20 * 2 - 10) / 2;
 
 const s = StyleSheet.create({
+  snapCover: { flexDirection: 'row', gap: 14, padding: 12, borderRadius: 24, borderWidth: 1, marginBottom: 4 },
+  snapThumb: { width: 112, aspectRatio: 9 / 16, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  snapThumbPlay: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  snapInfo: { flex: 1, justifyContent: 'center', gap: 8 },
+  snapKicker: { fontSize: 12, fontWeight: '700' },
+  snapTitle: { fontSize: 18, fontWeight: '800', lineHeight: 26 },
+  snapBars: { flexDirection: 'row', gap: 4 },
+  snapBar: { flex: 1, height: 3, borderRadius: 2 },
+  snapMeta: { fontSize: 12 },
+  snapStart: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 21, marginTop: 2 },
+  snapStartText: { fontSize: 14, fontWeight: '800' },
   root: { flex: 1 },
 
   headerBar: { paddingTop: 56, paddingBottom: 12, paddingHorizontal: 18, borderBottomWidth: 1 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  headerRowRtl: { flexDirection: 'row-reverse' },
+  headerRowRtl: {},
   backBtn: { width: 36, alignItems: 'center' },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   headerSymbol: { color: WHITE, fontSize: 16, fontWeight: '700', fontFamily: 'Cairo_700Bold', textAlign: 'center', lineHeight: 22 },
@@ -840,7 +929,7 @@ const s = StyleSheet.create({
 
   stagesWrap: { width: '100%', marginTop: 2 },
   stagesRow: { width: '100%', flexDirection: 'row', gap: 4, paddingBottom: 4 },
-  stagesRowRtl: { flexDirection: 'row-reverse' },
+  stagesRowRtl: {},
   stagePill: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 1, borderRadius: 20, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.15)' },
   stagePillActive: { backgroundColor: 'rgba(255,255,255,0.92)' },
   stagePillText: { width: '100%', flexShrink: 1, color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '600', fontFamily: 'Amiri_700Bold', textAlign: 'center' },
@@ -899,7 +988,6 @@ const s = StyleSheet.create({
     paddingVertical: 8,
   },
   snapshotMetaPillRtl: {
-    flexDirection: 'row-reverse',
   },
   snapshotMetaText: {
     flexShrink: 1,
@@ -993,7 +1081,7 @@ const s = StyleSheet.create({
   videoSecondaryBtnText: { fontSize: 14, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   formulaCard: { borderRadius: 14, borderWidth: 1, padding: 14 },
   formulaRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  formulaRowRtl: { flexDirection: 'row-reverse' },
+  formulaRowRtl: {},
   formulaNumWrap: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   formulaNum: { fontSize: 13, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   formulaLabel: { fontSize: 12, fontFamily: 'Amiri_400Regular', marginBottom: 3 },
@@ -1002,7 +1090,7 @@ const s = StyleSheet.create({
   // Lesson list
   lessonList: { gap: 8, marginBottom: 24 },
   lessonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, borderWidth: 1, padding: 12 },
-  lessonRowRtl: { flexDirection: 'row-reverse' },
+  lessonRowRtl: {},
   lessonNum: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   lessonNumText: { fontSize: 13, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   lessonRowTitle: { fontSize: 14, fontWeight: '600', fontFamily: 'Amiri_700Bold' },
@@ -1012,7 +1100,7 @@ const s = StyleSheet.create({
   exampleCard: { borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   practiceCard: { borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   exHeader: { flexDirection: 'row', alignItems: 'flex-start', padding: 14, gap: 10 },
-  exHeaderRtl: { flexDirection: 'row-reverse' },
+  exHeaderRtl: {},
   exNum: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   exNumText: { fontSize: 12, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   exQ: { flex: 1, fontSize: 14, fontWeight: '600', fontFamily: 'Amiri_700Bold', lineHeight: 22 },
@@ -1024,10 +1112,10 @@ const s = StyleSheet.create({
   // Options
   optionsWrap: { paddingHorizontal: 14, paddingBottom: 14, gap: 8 },
   optionBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10 },
-  optionBtnRtl: { flexDirection: 'row-reverse' },
+  optionBtnRtl: {},
   optionText: { fontSize: 14, fontFamily: 'Amiri_400Regular', flex: 1 },
   practiceExplainCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, marginTop: 4 },
-  practiceExplainCardRtl: { flexDirection: 'row-reverse' },
+  practiceExplainCardRtl: {},
   practiceExplainText: { flex: 1, fontSize: 13, lineHeight: 20, fontFamily: 'Amiri_400Regular' },
 
   // Score
@@ -1038,7 +1126,7 @@ const s = StyleSheet.create({
   summaryCard: { borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 16 },
   summaryTitle: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 14 },
   summaryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 8 },
-  summaryRowRtl: { flexDirection: 'row-reverse' },
+  summaryRowRtl: {},
   summaryDot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   summaryFormula: { flex: 1, fontSize: 14, fontFamily: 'Amiri_400Regular', lineHeight: 22 },
   masteryCard: { borderRadius: 16, borderWidth: 2, padding: 20, marginBottom: 24, alignItems: 'center' },
@@ -1073,7 +1161,7 @@ const s = StyleSheet.create({
   celebrateBtnGrad: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   celebrateBtnText: { fontSize: 17, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   celebrateDismiss: { fontSize: 14, fontFamily: 'Amiri_400Regular', textDecorationLine: 'underline' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   textRtlFlow: { writingDirection: 'rtl' },
   textLtrFlow: { writingDirection: 'ltr' },
 });

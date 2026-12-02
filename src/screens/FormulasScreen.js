@@ -122,7 +122,7 @@ export default function FormulasScreen({ navigation }) {
                     <TouchableOpacity onPress={() => toggleFav(key)}>
                       <Ionicons name="star-outline" size={20} color={isFav ? GOLD : TEXT_TERTIARY} />
                     </TouchableOpacity>
-                    <View style={{ flex: 1, alignItems: isAr ? 'flex-end' : 'flex-start' }}>
+                    <View style={{ flex: 1, alignItems: 'flex-start' }}>
                       <Text style={[s.formulaEn, { fontFamily: fontSemi, fontSize: TYPE_SCALE.bodySmall, color: TEXT_PRIMARY, textAlign: align }]}>{isAr ? item.nameAr : item.nameEn}</Text>
                     </View>
                   </View>

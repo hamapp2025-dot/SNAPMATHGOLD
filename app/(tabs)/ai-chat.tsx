@@ -661,7 +661,7 @@ function AIChatContent() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={90}>
           {/* Header */}
-          <LinearGradient colors={theme.primaryGradient} style={[ch.header, isAr && { flexDirection: 'row-reverse' }]}>
+          <LinearGradient colors={theme.primaryGradient} style={[ch.header, null]}>
             <TouchableOpacity onPress={() => setActiveChat(null)} style={[ch.backBtn, { backgroundColor: ui.glass }]}>
               <Ionicons name={isAr ? 'arrow-forward' : 'arrow-back'} size={20} color={theme.primaryInk} />
             </TouchableOpacity>
@@ -777,7 +777,7 @@ function AIChatContent() {
   return (
     <>
       {/* Accent header matching BoldVoice style */}
-      <LinearGradient colors={theme.primaryGradient} style={[s.pageHeader, isAr && { flexDirection: 'row-reverse' }]}>
+      <LinearGradient colors={theme.primaryGradient} style={[s.pageHeader, null]}>
         <View style={{ flex: 1 }}>
           <Text
             variant="heading"
@@ -916,7 +916,7 @@ function AIChatContent() {
                     borderColor: theme.id === 'light' ? withAlpha(theme.primary, 0.16) : 'transparent',
                   },
                   isAr && s.rowReverse,
-                  isAr && { alignSelf: 'flex-end' },
+                  null,
                 ]}
                 activeOpacity={0.9}
                 onPress={() => handlePathPress(recommendedPath)}>
@@ -1003,7 +1003,7 @@ function AIChatContent() {
         <View style={[s.sheetBackdrop, { backgroundColor: ui.scrim }]}>
           <TouchableOpacity style={StyleSheet.absoluteFill} onPress={() => setShowHistory(false)} activeOpacity={1} />
           <View style={[s.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <View style={[s.sheetBar, isAr && { flexDirection: 'row-reverse' }]}>
+            <View style={[s.sheetBar, null]}>
               <Text
                 style={[
                   s.sheetTitle,
@@ -1111,7 +1111,7 @@ const s = StyleSheet.create({
 
   // ── Segment ──
   segRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  segRowRtl: { flexDirection: 'row-reverse' },
+  segRowRtl: {},
   segBtn: {
     flex: 1, height: 44, borderRadius: 22,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
@@ -1125,7 +1125,7 @@ const s = StyleSheet.create({
   sectionTitle: { fontSize: 19, fontWeight: '700', fontFamily: 'Amiri_700Bold', marginBottom: 12, marginTop: 4 },
   sectionCaption: { fontSize: 13, lineHeight: 20, fontFamily: 'Amiri_400Regular', marginBottom: 14, marginTop: -4 },
 
-  rowReverse: { flexDirection: 'row-reverse' },
+  rowReverse: {},
 
   // ── Hero card ──
   heroCard: {
@@ -1167,7 +1167,7 @@ const s = StyleSheet.create({
 
   // ── Quick start ──
   quickRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
-  quickRowRtl: { flexDirection: 'row-reverse' },
+  quickRowRtl: {},
   quickCard: {
     flex: 1, height: 110, borderRadius: 16, overflow: 'hidden',
     padding: 14, justifyContent: 'flex-end',
@@ -1228,7 +1228,7 @@ const s = StyleSheet.create({
   sheetBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   sheetTitle: { fontSize: 18, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   sheetItem: { borderRadius: 14, borderWidth: 1, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sheetItemRtl: { flexDirection: 'row-reverse' },
+  sheetItemRtl: {},
   sheetIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   sheetItemTitle: { fontSize: 15, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   sheetItemSub: { fontSize: 12, marginTop: 2, fontFamily: 'Amiri_400Regular' },
@@ -1283,7 +1283,7 @@ const ch = StyleSheet.create({
     borderTopWidth: 1,
     paddingBottom: Platform.OS === 'ios' ? 26 : 10,
   },
-  inputBarRtl: { flexDirection: 'row-reverse' },
+  inputBarRtl: {},
   attachBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   input: {
     flex: 1,

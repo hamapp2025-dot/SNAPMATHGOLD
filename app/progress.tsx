@@ -233,7 +233,7 @@ function HistoryChart({ attempts, isAr, theme }: {
         score: items.length ? Math.round(correct / items.length * 100) : 0,
       };
     });
-    return isAr ? result.reverse() : result;
+    return result; // the app-wide RTL direction mirrors the row for Arabic
   }, [attempts, isAr]);
 
   return (
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   legacyXpRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   unitRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7 },
   legacyRow: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   legacyTitle: { fontSize: 14, fontFamily: 'Amiri_700Bold' },
   legacyMeta: { fontSize: 12, fontFamily: 'Amiri_400Regular' },
   legacyScore: { fontSize: 14, fontFamily: 'Amiri_700Bold' },

@@ -81,7 +81,7 @@ export default function PlacementResultScreen() {
         </TurnlyText>
         {result.topics.map((topic, topicIndex) => (
           <View key={topic.id} style={{ gap: 7 }}>
-            <View style={{ flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <TurnlyText style={{ color: theme.text, fontSize: 14, flex: 1, textAlign: isAr ? 'right' : 'left' }}>
                 {isAr ? topic.titleAr : topic.titleEn}
               </TurnlyText>

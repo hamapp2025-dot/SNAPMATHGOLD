@@ -70,7 +70,7 @@ function UnitCard({
             style={[StyleSheet.absoluteFillObject, { borderRadius: 20 }]}
           />
         )}
-        <View style={[s.unitCardInner, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[s.unitCardInner, null]}>
           {/* Icon bubble */}
           <View
             style={[
@@ -84,7 +84,7 @@ function UnitCard({
           </View>
 
           <View style={{ flex: 1 }}>
-            <View style={[s.unitMeta, isAr && { flexDirection: 'row-reverse' }]}>
+            <View style={[s.unitMeta, null]}>
               <Text style={[s.unitNum, { color: theme.accent }]}>{isAr ? `الوحدة ${num}` : `Unit ${num}`}</Text>
               <Text style={[s.lessonCount, { color: theme.muted }]}>
                 {unit.lessons.length} {isAr ? 'درس' : 'lessons'}
@@ -365,7 +365,7 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   scroll: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   headerTitle: { fontSize: 20, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 
   courseOverview: { borderRadius: 20, borderWidth: 1, padding: 16, marginBottom: 22 },

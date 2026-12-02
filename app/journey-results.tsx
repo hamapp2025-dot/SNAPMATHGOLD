@@ -100,7 +100,7 @@ export default function JourneyResultsScreen() {
           theme={theme} isAr={isAr}
         />
         <View style={{ height: 1, backgroundColor: theme.border }} />
-        <View style={{ flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <TurnlyText style={{ color: theme.muted }}>{isAr ? 'نقاط الخبرة المكتسبة' : 'XP earned'}</TurnlyText>
           <TurnlyText variant="number" style={{ color: theme.gold, fontSize: 21 }}>+{reward} XP</TurnlyText>
         </View>
@@ -128,7 +128,7 @@ function ResultRow({ icon, text, theme, isAr }: {
   icon: keyof typeof Ionicons.glyphMap; text: string; theme: ReturnType<typeof useAppTheme>['theme']; isAr: boolean;
 }) {
   return (
-    <View style={{ flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
       <Ionicons name={icon} size={18} color={theme.accent} style={{ marginTop: 2 }} />
       <TurnlyText style={{ color: theme.text, flex: 1, fontSize: 14, lineHeight: 21, textAlign: isAr ? 'right' : 'left' }}>{text}</TurnlyText>
     </View>

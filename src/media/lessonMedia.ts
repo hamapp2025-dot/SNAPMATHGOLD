@@ -365,14 +365,19 @@ export function getLessonMediaBlueprint(
   lesson: Grade12Lesson,
   unit: Grade12Unit,
 ): LessonMediaBlueprint {
-  const custom = CUSTOM_BLUEPRINTS[lesson.id];
-  const assetOverride = getLessonMediaAssetOverride(lesson.id);
+  const mediaId = lesson.mediaLessonId ?? lesson.id;
+  const custom = CUSTOM_BLUEPRINTS[mediaId];
+  const fullOverride = getLessonMediaAssetOverride(mediaId);
+  // A split part reports its own length, not the whole parent video.
+  const assetOverride = lesson.snaps?.length
+    ? { ...fullOverride, videoDurationSec: lesson.snaps[lesson.snaps.length - 1].endSec - lesson.snaps[0].startSec }
+    : fullOverride;
 
   if (custom) {
     return {
       lessonId: lesson.id,
       ...custom,
-      status: resolveLessonMediaStatus(lesson.id, custom),
+      status: resolveLessonMediaStatus(mediaId, custom),
       ...assetOverride,
     };
   }
@@ -380,7 +385,7 @@ export function getLessonMediaBlueprint(
   const defaultBlueprint = buildDefaultBlueprint(lesson, unit);
   return {
     ...defaultBlueprint,
-    status: resolveLessonMediaStatus(lesson.id, defaultBlueprint),
+    status: resolveLessonMediaStatus(mediaId, defaultBlueprint),
     ...assetOverride,
   };
 }
@@ -412,4 +417,14 @@ export function formatMediaDuration(totalSeconds: number, isAr: boolean): string
   }
 
   return `${minutes}m ${seconds}s`;
+}
+
+export type LessonSnap = { index: number; startSec: number; endSec: number };
+
+/** The ordered ~1-minute snaps a lesson plays; short lessons are a single snap. */
+export function getLessonSnaps(lesson: Grade12Lesson, media: Pick<LessonMediaBlueprint, 'videoDurationSec'>): LessonSnap[] {
+  const ranges = lesson.snaps?.length
+    ? lesson.snaps
+    : [{ startSec: 0, endSec: media.videoDurationSec ?? 0 }];
+  return ranges.map((range, index) => ({ index, ...range }));
 }

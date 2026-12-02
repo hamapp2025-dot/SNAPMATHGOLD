@@ -405,7 +405,6 @@ const s = StyleSheet.create({
     gap: 10,
   },
   rowRtl: {
-    flexDirection: 'row-reverse',
   },
   kickerPill: {
     flexDirection: 'row',

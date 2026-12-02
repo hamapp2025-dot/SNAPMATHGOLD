@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEventListener } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import CoachStage from '../src/media/CoachStage';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -133,10 +134,11 @@ export default function WelcomeScreen() {
 
   return (
     <View testID="welcome-screen" style={[s.container, { backgroundColor: theme.bg }]}>
-      {WELCOME_POSTER_SOURCE ? <Image source={WELCOME_POSTER_SOURCE} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
-      {WELCOME_VIDEO_SOURCE && !videoFailed ? (
-        <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
-      ) : null}
+      <CoachStage poster={WELCOME_POSTER_SOURCE}>
+        {WELCOME_VIDEO_SOURCE && !videoFailed ? (
+          <VideoView player={player} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} contentFit="cover" nativeControls={false} />
+        ) : null}
+      </CoachStage>
       <LinearGradient
         colors={[withAlpha(theme.bg, 0.05), withAlpha(theme.bg, 0.1), withAlpha(theme.bg, 0.78), withAlpha(theme.bg, 0.98)]}
         locations={[0, 0.38, 0.66, 1]}
@@ -203,7 +205,7 @@ const s = StyleSheet.create({
   container: { flex: 1, overflow: 'hidden' },
   safe: { flex: 1, paddingHorizontal: 20 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
   brandPill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 999, paddingLeft: 8, paddingRight: 12, paddingVertical: 6 },
   brandText: { fontSize: 13, fontWeight: '700' },

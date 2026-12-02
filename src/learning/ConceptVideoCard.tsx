@@ -86,7 +86,7 @@ export function ConceptVideoCard({ clip, day, savedPosition, onComplete, onPosit
         {!started ? <View pointerEvents="none" style={styles.caption}><TurnlyText variant="heading" style={styles.title}>{title}</TurnlyText></View> : null}
         <View pointerEvents="none" style={styles.track}><View style={[styles.fill, { backgroundColor: theme.gold, width: `${Math.max(0, Math.min(100, (position - clip.startSec) / length * 100))}%` }]} /></View>
       </View>
-      <View style={[styles.controls, isAr && { flexDirection: 'row-reverse' }]}>
+      <View style={[styles.controls, null]}>
         <TurnlyText style={{ color: theme.muted, fontSize: 13 }}>{clock(clip.startSec)} — {clock(clip.endSec)}</TurnlyText>
         <TurnlyButton testID="daily-plan-expand" variant="ghost" small label={isAr ? 'تكبير المعادلات' : 'Expand formulas'} onPress={() => setExpanded(value => !value)}>
           <Ionicons name={expanded ? 'contract-outline' : 'expand-outline'} size={18} color={theme.accent} />

@@ -171,7 +171,7 @@ const CARD_W = (SW - 20 * 2 - 12) / 2; // 2 columns, 12px gap
 const s = StyleSheet.create({
   container: { flex: 1, paddingTop: 56 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 10 },
-  headerRtl: { flexDirection: 'row-reverse' },
+  headerRtl: {},
   headerTitle: { fontSize: 20, fontWeight: '600', fontFamily: 'Amiri_700Bold' },
 
   // Tabs — exactly like BoldVoice: underline style, full width split
@@ -244,7 +244,7 @@ const s = StyleSheet.create({
 
   // Play button at bottom-right
   playWrap: { marginTop: 'auto', alignItems: 'flex-end' },
-  playWrapRtl: { alignItems: 'flex-start' },
+  playWrapRtl: {},
   playBtn: {
     width: 36,
     height: 36,

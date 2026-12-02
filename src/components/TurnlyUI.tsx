@@ -112,7 +112,7 @@ export function TurnlyButton({ variant = 'primary', small, label, children, onPr
         }}
         style={[
             ui.button,
-            { flexDirection: isAr ? 'row-reverse' : 'row' },
+            { flexDirection: 'row' },
             small && ui.buttonSmall,
             restStyle,
             variant === 'outline' && { backgroundColor: 'transparent', borderColor: theme.border, borderWidth: 1 },
@@ -134,9 +134,11 @@ export function TurnlyButton({ variant = 'primary', small, label, children, onPr
 
 export function TurnlySheet({ visible, onClose, children, footer }: { visible: boolean; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
   const { theme } = useAppTheme();
+  const { isAr } = useT();
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={ui.sheetBackdrop}>
+      {/* Modals render outside the app root, so they set their own writing direction. */}
+      <View style={[ui.sheetBackdrop, { direction: isAr ? 'rtl' : 'ltr' }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close dialog" onPress={onClose} style={StyleSheet.absoluteFillObject} />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[ui.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>

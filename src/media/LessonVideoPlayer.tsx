@@ -61,14 +61,16 @@ export default function LessonVideoPlayer({
     onControlsReady?.({
       seekBySeconds: (delta) => {
         const duration = player.duration > 0 ? player.duration : Number.POSITIVE_INFINITY;
-        player.currentTime = Math.max(0, Math.min(player.currentTime + delta, duration));
+        // Seeking stays inside the active clip so a snap never skips into the next one.
+        const end = endPositionSec !== undefined ? Math.min(duration, endPositionSec - 0.2) : duration;
+        player.currentTime = Math.max(initialPositionSec, Math.min(player.currentTime + delta, end));
       },
       setPlaybackRate: (rate) => {
         player.playbackRate = rate;
       },
     });
     return () => onControlsReady?.(null);
-  }, [onControlsReady, player]);
+  }, [endPositionSec, initialPositionSec, onControlsReady, player]);
 
   useEffect(() => {
     initialSeekAppliedRef.current = false;
@@ -91,11 +93,10 @@ export default function LessonVideoPlayer({
       clipEndedRef.current = false;
     }
 
-    if (initialPositionSec > 0 && !initialSeekAppliedRef.current) {
-      if (player.status !== 'readyToPlay') return;
-      player.currentTime = initialPositionSec;
-      initialSeekAppliedRef.current = true;
-    } else if (initialPositionSec === 0) {
+    if (!initialSeekAppliedRef.current) {
+      if (initialPositionSec > 0 && player.status !== 'readyToPlay') return;
+      // Moving back to the first snap of a loaded video must also rewind to 0.
+      if (initialPositionSec > 0 || player.currentTime > 0.5) player.currentTime = initialPositionSec;
       initialSeekAppliedRef.current = true;
     }
 
@@ -116,10 +117,8 @@ export default function LessonVideoPlayer({
       return;
     }
 
-    if (initialPositionSec > 0 && !initialSeekAppliedRef.current) {
-      player.currentTime = initialPositionSec;
-      initialSeekAppliedRef.current = true;
-    } else if (initialPositionSec === 0) {
+    if (!initialSeekAppliedRef.current) {
+      if (initialPositionSec > 0 || player.currentTime > 0.5) player.currentTime = initialPositionSec;
       initialSeekAppliedRef.current = true;
     }
 

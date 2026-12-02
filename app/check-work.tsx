@@ -322,6 +322,6 @@ const styles = StyleSheet.create({
   editButton: { flexDirection: 'row', gap: 7 },
   busyCard: { minHeight: 54, borderWidth: 1, borderRadius: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 11 },
   smallPrint: { fontSize: 12, textAlign: 'center' },
-  rowRtl: { flexDirection: 'row-reverse' },
+  rowRtl: {},
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
 });

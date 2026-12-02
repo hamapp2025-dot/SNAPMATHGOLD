@@ -368,9 +368,9 @@ export default function SubscriptionScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 20, gap: 16 },
-  rowRtl: { flexDirection: 'row-reverse' },
-  alignEnd: { alignItems: 'flex-end' },
-  alignStart: { alignItems: 'flex-start' },
+  rowRtl: {},
+  alignEnd: {},
+  alignStart: {},
   arabicText: { writingDirection: 'rtl', textAlign: 'right' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42 },
   backButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },

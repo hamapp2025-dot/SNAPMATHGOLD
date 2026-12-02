@@ -28,7 +28,7 @@ function DiffBadge({ diff, isAr }: { diff: ExamBlueprint['difficulty']; isAr: bo
 }
 const db = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeRtl: { flexDirection: 'row-reverse' },
+  badgeRtl: {},
   dot: { width: 6, height: 6, borderRadius: 3 },
   text: { fontSize: 11, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 });
@@ -46,7 +46,7 @@ function ExamCard({ exam, isAr, onPress }: { exam: ExamBlueprint; isAr: boolean;
       <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
         <View>
           <LinearGradient colors={theme.primaryGradient} style={fe.card}>
-            <View style={[fe.topRow, isAr && { flexDirection: 'row-reverse' }]}>
+            <View style={[fe.topRow, null]}>
               <View style={[fe.iconWrap, { backgroundColor: featuredChipBg }]}>
                 <Ionicons name={exam.icon as any} size={22} color={theme.primaryInk} />
               </View>
@@ -56,12 +56,12 @@ function ExamCard({ exam, isAr, onPress }: { exam: ExamBlueprint; isAr: boolean;
             </View>
             <Text style={[fe.title, { color: theme.primaryInk }, isAr && { textAlign: 'right' }]}>{isAr ? exam.titleAr : exam.titleEn}</Text>
             <Text style={[fe.desc, { color: featuredMetaColor }, isAr && { textAlign: 'right' }]}>{isAr ? exam.descAr : exam.descEn}</Text>
-            <View style={[fe.metaRow, isAr && { flexDirection: 'row-reverse' }]}>
-              <View style={[fe.metaItem, isAr && { flexDirection: 'row-reverse' }]}>
+            <View style={[fe.metaRow, null]}>
+              <View style={[fe.metaItem, null]}>
                 <Ionicons name="help-circle-outline" size={14} color={featuredMetaColor} />
                 <Text style={[fe.metaText, { color: featuredMetaColor }]}>{exam.questions} {isAr ? 'سؤال' : 'questions'}</Text>
               </View>
-              <View style={[fe.metaItem, isAr && { flexDirection: 'row-reverse' }]}>
+              <View style={[fe.metaItem, null]}>
                 <Ionicons name="timer-outline" size={14} color={featuredMetaColor} />
                 <Text style={[fe.metaText, { color: featuredMetaColor }]}>{exam.minutes} {isAr ? 'دقيقة' : 'min'}</Text>
               </View>
@@ -87,7 +87,7 @@ function ExamCard({ exam, isAr, onPress }: { exam: ExamBlueprint; isAr: boolean;
         onPressIn={onPressIn}
         onPressOut={onPressOut}
         activeOpacity={1}>
-        <View style={[ec.topRow, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[ec.topRow, null]}>
           <View style={[ec.iconCircle, { backgroundColor: withAlpha(theme.accent, 0.12) }]}>
             <Ionicons name={exam.icon as any} size={18} color={theme.accent} />
           </View>
@@ -96,14 +96,14 @@ function ExamCard({ exam, isAr, onPress }: { exam: ExamBlueprint; isAr: boolean;
             <Text style={[ec.desc, { color: theme.muted }, isAr && { textAlign: 'right' }]} numberOfLines={2}>{isAr ? exam.descAr : exam.descEn}</Text>
           </View>
         </View>
-        <View style={[ec.bottomRow, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[ec.bottomRow, null]}>
           <DiffBadge diff={exam.difficulty} isAr={isAr} />
           <View style={{ flex: 1 }} />
-          <View style={[ec.meta, isAr && { flexDirection: 'row-reverse' }]}>
+          <View style={[ec.meta, null]}>
             <Ionicons name="help-circle-outline" size={12} color={theme.muted} />
             <Text style={[ec.metaText, { color: theme.muted }]}>{exam.questions}</Text>
           </View>
-          <View style={[ec.meta, isAr && { flexDirection: 'row-reverse' }]}>
+          <View style={[ec.meta, null]}>
             <Ionicons name="timer-outline" size={12} color={theme.muted} />
             <Text style={[ec.metaText, { color: theme.muted }]}>{exam.minutes}m</Text>
           </View>
@@ -128,7 +128,7 @@ const fe = StyleSheet.create({
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { color: 'rgba(27,29,48,0.7)', fontSize: 13, fontFamily: 'Amiri_400Regular' },
   startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  startBtnRtl: { flexDirection: 'row-reverse' },
+  startBtnRtl: {},
   startText: { color: '#1B1D30', fontSize: 15, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
 });
 
@@ -161,7 +161,7 @@ function ExamsContent() {
   return (
     <ScrollView style={[s.container, { backgroundColor: theme.bg }]} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       {/* Header */}
-      <View style={[s.headerRow, isAr && { flexDirection: 'row-reverse' }]}>
+      <View style={[s.headerRow, null]}>
         <View style={isAr ? s.headerTextWrapRtl : undefined}>
           <Text style={[s.title, isAr && s.textRtl, { color: theme.text }]}>{isAr ? 'الاختبارات' : 'Exams'}</Text>
           <Text style={[s.sub, isAr && s.textRtl, { color: theme.muted }]}>
@@ -177,7 +177,7 @@ function ExamsContent() {
       </View>
 
       {/* Stats row */}
-      <View style={[s.statsRow, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && { flexDirection: 'row-reverse' }]}>
+      <View style={[s.statsRow, { backgroundColor: theme.surface, borderColor: theme.border }, null]}>
         {[
           { icon: 'trophy-outline', val: String(examHistory.length), label: isAr ? 'مكتملة' : 'Completed' },
           { icon: 'layers-outline', val: String(availableExams.length), label: isAr ? 'متاحة الآن' : 'Available' },
@@ -203,7 +203,7 @@ function ExamsContent() {
 
       {/* Tip card */}
       <View style={[s.tipCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={[s.tipRow, isAr && { flexDirection: 'row-reverse' }]}>
+        <View style={[s.tipRow, null]}>
           <Ionicons name="bulb-outline" size={20} color={theme.accent} />
           <Text style={[s.tipTitle, { color: theme.text }]}>{isAr ? 'نصيحة للامتحان' : 'Exam Tip'}</Text>
         </View>
@@ -221,7 +221,7 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 56, paddingBottom: 132 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 },
-  headerTextWrapRtl: { alignItems: 'flex-end' },
+  headerTextWrapRtl: {},
   title: { fontSize: 34, fontWeight: '700', fontFamily: 'Amiri_700Bold' },
   sub: { fontSize: 14, marginTop: 3, fontFamily: 'Amiri_400Regular' },
   lastScore: { borderRadius: 14, borderWidth: 1, padding: 10, alignItems: 'center', minWidth: 70 },
