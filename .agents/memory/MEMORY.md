@@ -7,3 +7,4 @@
 - [Release packaging and verification](release-packaging.md) — native AppIcon is committed (EAS ships it as-is); no install-time binary downloads; separate build/TestFlight evidence.
 - [Onboarding flow decisions](onboarding-flow.md) — sign-up after plan with guest handoff, no fake reviews, voice rules, web RTL double-flip trap.
 - [Native video teardown](native-video-teardown.md) — released expo-video players throw on iOS; guard calls, keep video failures local, don't label them offline.
+- [Owner tester access](tester-access.md) — tester Premium is a UID allow-list (app + AI proxy); RC connection can't grant entitlements.
