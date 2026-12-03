@@ -13,6 +13,7 @@ import { markEntryRouteResolved } from '../src/onboarding/launchGate';
 type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
 
 const PENDING_JOURNEY_ROUTES: Record<string, Href> = {
+  questions: '/onboarding',
   'right-place': '/right-place',
   placement: '/placement',
   'placement-analyzing': '/placement-analyzing',

@@ -16,6 +16,7 @@ import { FeatureList, PlanPop, ReviewsRow, TrialTimeline } from '../src/onboardi
 import { PAYWALL_REVIEWS } from '../src/config/paywallReviews';
 import { haptic } from '../src/utils/haptics';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
+import OnboardingPaywall from '../src/onboarding/OnboardingPaywall';
 
 const DURATION_ORDER: SubscriptionDuration[] = ['monthly', 'semester', 'annual'];
 
@@ -73,10 +74,16 @@ export default function SubscriptionScreen() {
     router.replace('/(tabs)/profile');
   };
 
+  // After the paywall the teacher-led placement check builds the personal plan.
   const continueAfterPaywall = async () => {
-    await saveJourneyStage('notifications');
-    router.replace('/notifications-prompt');
+    await saveJourneyStage('placement').catch(() => {});
+    router.replace('/placement');
   };
+
+  if (isOnboardingFlow) {
+    return <OnboardingPaywall isAr={isAr} onDone={continueAfterPaywall} />;
+  }
+
 
   const handlePrimaryAction = async () => {
     if (isPremiumActive) {

@@ -1,79 +1,64 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
+import { auth } from '../firebaseConfig';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { TurnlyButton } from '../src/components/TurnlyUI';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { useT } from '../src/config/LanguageContext';
-import { withAlpha } from '../src/theme/colorUtils';
-import { journeyStageKey } from '../src/learning/journeyFlow';
+import { saveJourneyStage } from '../src/learning/journeyFlow';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
 import { ChoiceCard, RiseIn, SmoothProgressBar } from '../src/onboarding/motion';
+import { ALL_UNITS } from '../src/data/grade12';
+import { useNotifications } from '../src/hooks/useNotifications';
 import { haptic } from '../src/utils/haptics';
+import {
+  FLOW_STEP_KEY, ONBOARDING_KEY, loadAnswers, loadFlowStep, saveAnswers, saveFlowStep,
+  type OnboardingAnswers,
+} from '../src/onboarding/flow/answers';
+import { OVERALL_TOTAL, PART_A, STEPS, overallIndex, type Option, type StepDef } from '../src/onboarding/flow/steps';
+import {
+  FirstStepView, InfoView, MethodologyView, NameView, PlanContainsView, SocialProofView, SummaryView, TeacherNoteView,
+} from '../src/onboarding/flow/StepViews';
 
-const TOTAL_STEPS = 5;
+export { ONBOARDING_KEY };
+
 /** Pause after a pick so the pop and tick register before the next question slides in. */
 const AUTO_ADVANCE_MS = 480;
-export const ONBOARDING_KEY = '@snapmath_onboarding_done';
 
-type Option = { id: string; labelEn: string; labelAr: string; icon: string };
+const TOPICS: Option[] = ALL_UNITS.map(unit => ({
+  id: unit.id,
+  en: unit.titleEn.replace(/^Unit \d+ · /, ''),
+  ar: unit.titleAr.replace(/^الوحدة \d+ · /, ''),
+  icon: 'book-outline',
+}));
 
-const STUDY_GOALS: Option[] = [
-  { id: 'exam-score', labelEn: 'Improve my exam score', labelAr: 'أرفع علامتي في الامتحان', icon: 'trending-up-outline' },
-  { id: 'understand', labelEn: 'Understand the big ideas', labelAr: 'أفهم الأفكار الأساسية', icon: 'bulb-outline' },
-  { id: 'consistency', labelEn: 'Build a steady study habit', labelAr: 'أبني عادة دراسة منتظمة', icon: 'calendar-outline' },
-];
-
-const LEARNING_LEVELS: Option[] = [
-  { id: 'new', labelEn: 'I’m new to these topics', labelAr: 'هذه المواضيع جديدة عليّ', icon: 'leaf-outline' },
-  { id: 'developing', labelEn: 'I know some of the basics', labelAr: 'أعرف بعض الأساسيات', icon: 'trending-up-outline' },
-  { id: 'confident', labelEn: 'I’m ready for a challenge', labelAr: 'أنا مستعد للتحدي', icon: 'flash-outline' },
-];
-
-const WEAK_AREAS: Option[] = [
-  { id: 'polynomials', labelEn: 'Polynomials and factors', labelAr: 'كثيرات الحدود والتحليل', icon: 'git-branch-outline' },
-  { id: 'calculus', labelEn: 'Differentiation and integration', labelAr: 'التفاضل والتكامل', icon: 'trending-up-outline' },
-  { id: 'trigonometry', labelEn: 'Trigonometry', labelAr: 'حساب المثلثات', icon: 'triangle-outline' },
-  { id: 'statistics', labelEn: 'Probability and statistics', labelAr: 'الاحتمالات والإحصاء', icon: 'bar-chart-outline' },
-  { id: 'not-sure', labelEn: 'I’m not sure yet', labelAr: 'لست متأكداً بعد', icon: 'help-circle-outline' },
-];
-
-const DAILY_GOALS: Option[] = [
-  { id: '10', labelEn: '10 min / day', labelAr: '١٠ دقائق / يوم', icon: 'flash-outline' },
-  { id: '20', labelEn: '20 min / day', labelAr: '٢٠ دقيقة / يوم', icon: 'flame-outline' },
-  { id: '30', labelEn: '30 min / day', labelAr: '٣٠ دقيقة / يوم', icon: 'trending-up-outline' },
-  { id: '60', labelEn: '1 hour / day', labelAr: 'ساعة / يوم', icon: 'trophy-outline' },
-];
-
-// Steps 2 and 3 have their own slots so they never replay the welcome or placement lines.
-const CLIPS = ['goal', 'howItWorks', 'yourLevel', 'weakAreas', 'dailyTime'] as const;
-
-function Heading({ title, sub, isAr }: { title: string; sub: string; isAr: boolean }) {
+function Heading({ title, sub, isAr }: { title: string; sub?: string; isAr: boolean }) {
   const { theme } = useAppTheme();
   return (
     <View style={s.heading}>
       <Text style={[s.stepTitle, { color: theme.text, fontFamily: isAr ? 'Cairo_700Bold' : 'CormorantGaramond_700Bold' }]}>{title}</Text>
-      <Text style={[s.stepSub, { color: theme.muted }]}>{sub}</Text>
+      {sub ? <Text style={[s.stepSub, { color: theme.muted }]}>{sub}</Text> : null}
     </View>
   );
 }
 
-function OptionList({ options, selected, onPick, isAr, disabled }: {
-  options: Option[]; selected: string | null; onPick: (id: string) => void; isAr: boolean; disabled: boolean;
+function OptionList({ options, isSelected, onPick, isAr, disabled }: {
+  options: Option[]; isSelected: (id: string) => boolean; onPick: (id: string) => void; isAr: boolean; disabled: boolean;
 }) {
   return (
     <View style={s.cardList}>
       {options.map((option, index) => (
-        <RiseIn key={option.id} delay={140 + index * 70} distance={14}>
+        <RiseIn key={option.id} delay={140 + index * 60} distance={14}>
           <ChoiceCard
             testID={`onboarding-option-${option.id}`}
-            label={isAr ? option.labelAr : option.labelEn}
-            icon={option.icon as any}
-            selected={selected === option.id}
+            label={isAr ? option.ar : option.en}
+            icon={option.icon}
+            selected={isSelected(option.id)}
             onPress={() => onPick(option.id)}
             isAr={isAr}
             disabled={disabled}
@@ -88,210 +73,274 @@ function OptionList({ options, selected, onPick, isAr, disabled }: {
 export default function OnboardingScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
-  const { t, isAr } = useT();
+  const { isAr, lang, setLang } = useT();
   const insets = useSafeAreaInsets();
+  const reminders = useNotifications();
 
-  const [step, setStep] = useState(1);
+  const [index, setIndex] = useState<number | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [grade, setGrade] = useState<string | null>('g12');
-  const [studyGoal, setStudyGoal] = useState<string | null>(null);
-  const [goal, setGoal] = useState<string | null>(null);
-  const [startUnit, setStartUnit] = useState<string | null>('u1');
-  const [startingLevel, setStartingLevel] = useState<string | null>(null);
-  const [weakArea, setWeakArea] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<OnboardingAnswers>({});
   const [advancing, setAdvancing] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [notice, setNotice] = useState('');
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const answersRef = useRef<OnboardingAnswers>({});
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const entries = await AsyncStorage.multiGet([
-        '@snapmath_grade',
-        '@snapmath_goal',
-        '@snapmath_study_goal',
-        '@snapmath_start_unit',
-        '@snapmath_starting_level',
-        '@snapmath_weak_area',
+      const [saved, stepId, name] = await Promise.all([
+        loadAnswers(),
+        loadFlowStep(),
+        AsyncStorage.getItem('@snapmath_name').catch(() => null),
       ]);
       if (!active) return;
-      const saved = Object.fromEntries(entries);
-      if (saved['@snapmath_grade']) setGrade(saved['@snapmath_grade']);
-      if (saved['@snapmath_goal']) setGoal(saved['@snapmath_goal']);
-      if (saved['@snapmath_study_goal']) setStudyGoal(saved['@snapmath_study_goal']);
-      if (saved['@snapmath_start_unit']) setStartUnit(saved['@snapmath_start_unit']);
-      if (saved['@snapmath_starting_level']) setStartingLevel(saved['@snapmath_starting_level']);
-      if (saved['@snapmath_weak_area']) setWeakArea(saved['@snapmath_weak_area']);
+      const merged: OnboardingAnswers = { appLanguage: lang, ...saved };
+      if (!merged.name && name && name !== 'Guest' && name !== 'ضيف') merged.name = name;
+      answersRef.current = merged;
+      setAnswers(merged);
+      const resumeAt = stepId ? STEPS.findIndex(step => step.id === stepId) : -1;
+      setIndex(resumeAt >= 0 ? resumeAt : 0);
+      void saveJourneyStage('questions').catch(() => {});
     })();
     return () => {
       active = false;
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const completeOnboarding = async (finalGoal: string | null) => {
-    setSaving(true);
+  const step: StepDef | null = index === null ? null : STEPS[index] ?? null;
+
+  const update = useCallback((patch: Partial<OnboardingAnswers>) => {
+    const next = { ...answersRef.current, ...patch };
+    answersRef.current = next;
+    setAnswers(next);
+    void saveAnswers(next).catch(() => {});
+  }, []);
+
+  const goTo = useCallback((nextIndex: number, dir: 1 | -1) => {
+    setDirection(dir);
+    setIndex(nextIndex);
+    setAdvancing(false);
+    setNotice('');
+    const id = STEPS[nextIndex]?.id;
+    if (id) void saveFlowStep(id);
+  }, []);
+
+  const finish = async () => {
+    setBusy(true);
     setSaveFailed(false);
     try {
+      await saveAnswers(answersRef.current);
       await AsyncStorage.multiSet([
         [ONBOARDING_KEY, '1'],
         ['@snapmath_seen_welcome', '1'],
-        ['@snapmath_grade', grade ?? 'g12'],
-        ['@snapmath_goal', finalGoal ?? '20'],
-        ['@snapmath_start_unit', startUnit ?? 'u1'],
-        ['@snapmath_study_goal', studyGoal ?? 'exam-score'],
-        ['@snapmath_starting_level', startingLevel ?? 'developing'],
-        ['@snapmath_weak_area', weakArea ?? 'not-sure'],
-        [journeyStageKey(), 'right-place'],
       ]);
+      await AsyncStorage.removeItem(FLOW_STEP_KEY);
+      await saveJourneyStage('paywall');
     } catch {
-      setSaving(false);
-      setAdvancing(false);
+      setBusy(false);
       setSaveFailed(true);
       return;
     }
     haptic.success();
-    router.replace('/right-place');
+    router.replace({ pathname: '/subscription', params: { source: 'onboarding' } });
   };
 
-  const goForward = (finalGoal: string | null = goal) => {
-    if (step < TOTAL_STEPS) {
-      setDirection(1);
-      setStep(current => current + 1);
-      setAdvancing(false);
-    } else {
-      void completeOnboarding(finalGoal);
+  const forward = async () => {
+    if (index === null) return;
+    const current = STEPS[index];
+    // Step 10: account creation sits between the two parts.
+    if (current.id === PART_A[PART_A.length - 1].id) {
+      const nextId = STEPS[index + 1].id;
+      await saveFlowStep(nextId);
+      if (!auth.currentUser) {
+        await saveJourneyStage('questions').catch(() => {});
+        router.replace({ pathname: '/auth', params: { mode: 'signup', next: '/onboarding' } });
+        return;
+      }
     }
+    if (index >= STEPS.length - 1) {
+      await finish();
+      return;
+    }
+    goTo(index + 1, 1);
   };
 
-  /** Single-choice pick: record, let the pop + tick play, then slide to the next step. */
-  const pick = (setter: (id: string) => void) => (id: string) => {
-    if (advancing || saving) return;
-    setter(id);
+  const back = () => {
+    if (index === null || index === 0 || advancing) return;
+    haptic.light();
+    goTo(index - 1, -1);
+  };
+
+  const pickSingle = (id: string) => {
+    if (!step?.field || advancing || busy) return;
+    update({ [step.field]: id } as Partial<OnboardingAnswers>);
+    if (step.id === 'appLanguage' && (id === 'ar' || id === 'en') && id !== lang) void (setLang as unknown as (next: string) => Promise<void>)(id);
+    if (step.id === 'reminder') {
+      const [h, m] = id.split(':').map(Number);
+      void reminders.setTime(h, m, isAr).catch(() => {});
+    }
     setAdvancing(true);
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => goForward(step === TOTAL_STEPS ? id : goal), AUTO_ADVANCE_MS);
+    advanceTimer.current = setTimeout(() => { void forward(); }, AUTO_ADVANCE_MS);
   };
 
-  const goBack = () => {
-    if (step <= 1 || advancing) return;
-    haptic.light();
-    setDirection(-1);
-    setStep(current => current - 1);
+  const toggleMulti = (id: string) => {
+    if (!step?.field) return;
+    haptic.select();
+    const list = (answersRef.current[step.field] as string[] | undefined) ?? [];
+    update({ [step.field]: list.includes(id) ? list.filter(item => item !== id) : [...list, id] } as Partial<OnboardingAnswers>);
   };
 
-  const stepLabels = [
-    isAr ? 'الهدف' : 'Your goal',
-    isAr ? 'مسارك' : 'Your path',
-    isAr ? 'المستوى' : 'Your level',
-    isAr ? 'نقاط الدعم' : 'Support areas',
-    isAr ? 'الوقت اليومي' : 'Daily time',
-  ];
+  const enableReminders = async () => {
+    if (!reminders.supported) {
+      update({ reminderEnabled: false });
+      void forward();
+      return;
+    }
+    setBusy(true);
+    try {
+      const on = await reminders.toggle(true, isAr);
+      update({ reminderEnabled: on });
+      if (!on) {
+        setNotice(isAr ? 'ما تفعّل التذكير. بتقدر تشغّله لاحقاً من الإعدادات.' : 'Reminders weren’t allowed. You can turn them on later in Settings.');
+      }
+    } catch {
+      update({ reminderEnabled: false });
+    } finally {
+      setBusy(false);
+    }
+    void forward();
+  };
+
+  if (index === null || !step) {
+    return <View style={[s.container, { backgroundColor: theme.bg }]} />;
+  }
+
+  const name = (answers.name ?? '').trim();
+  const title = isAr ? step.title.ar : step.title.en;
+  const sub = step.sub ? (isAr ? step.sub.ar : step.sub.en) : undefined;
+  const multiValue = step.field ? (answers[step.field] as string[] | undefined) ?? [] : [];
+  const hasVideo = !!step.clip;
+  const position = overallIndex(step.id);
+
+  const continueDisabled = busy
+    || (step.kind === 'name' && name.length === 0)
+    || (step.kind === 'multi' && multiValue.length === 0);
+  const showContinue = step.kind !== 'single' && step.kind !== 'notifications';
+  const continueLabel = step.id === 'planContains'
+    ? (isAr ? 'يلّا نبدأ' : 'Let’s go')
+    : step.id === 'socialProof' && !auth.currentUser
+      ? (isAr ? 'أنشئ حسابي' : 'Create my account')
+      : (isAr ? 'متابعة' : 'Continue');
   const slideFrom = (isAr ? -1 : 1) * direction * 42;
-  const selectedGoal = STUDY_GOALS.find(item => item.id === studyGoal);
 
   return (
     <View style={[s.container, { backgroundColor: theme.bg }]}>
       <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-        <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {/* Full-bleed coach video at the very top, under the status bar (BoldVoice). */}
-          <TeacherVideoPanel key={`coach-${step}`} clipId={CLIPS[step - 1]} isAr={isAr} voice underStatusBar controlsTop={48} />
-          <RiseIn key={`step-${step}`} fromX={slideFrom} distance={0} duration={420}>
-            {step === 1 ? (
-              <>
-                <Heading isAr={isAr} title={isAr ? 'ما هدفك في الرياضيات؟' : 'What is your math goal?'} sub={isAr ? 'سنرتب خطتك حول ما تريد تحقيقه.' : 'We’ll shape your learning path around what matters to you.'} />
-                <OptionList options={STUDY_GOALS} selected={studyGoal} onPick={pick(setStudyGoal)} isAr={isAr} disabled={advancing} />
-              </>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView
+            contentContainerStyle={[s.scrollContent, !hasVideo && { paddingTop: insets.top + 64 }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {hasVideo ? (
+              <TeacherVideoPanel key={`coach-${step.id}`} clipId={step.clip!} isAr={isAr} voice underStatusBar controlsTop={48} />
             ) : null}
-            {step === 2 ? (
-              <>
-                <Heading
-                  isAr={isAr}
-                  title={isAr ? 'خطوات قصيرة، مصممة لهدفك' : 'Small steps, shaped around your goal'}
-                  sub={isAr
-                    ? `سنبدأ بهدفك: ${selectedGoal?.labelAr ?? 'تعلّم الرياضيات'}، ثم نختار نقطة بداية مناسبة ونبني عليها.`
-                    : `Your goal: ${selectedGoal?.labelEn ?? 'learn math'}. We’ll find the right starting point and build from there.`}
-                />
-                {[
-                  { icon: 'play-circle-outline', text: isAr ? 'درس قصير بفكرة واحدة' : 'A short lesson, one idea at a time' },
-                  { icon: 'checkmark-circle-outline', text: isAr ? 'تدريب موجّه مع تغذية راجعة فورية' : 'Guided practice with instant feedback' },
-                  { icon: 'refresh-circle-outline', text: isAr ? 'مراجعة لما يحتاج إلى تثبيت' : 'Review exactly where you need it' },
-                ].map((item, index) => (
-                  <RiseIn key={item.text} delay={200 + index * 140}>
-                    <View style={[s.pathRow, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && s.rowRtl]}>
-                      <View style={[s.pathIcon, { backgroundColor: withAlpha(theme.accent, 0.14) }]}>
-                        <Ionicons name={item.icon as any} size={20} color={theme.accent} />
-                      </View>
-                      <Text style={[s.pathText, { color: theme.text }, isAr && s.rtl]}>{item.text}</Text>
-                    </View>
-                  </RiseIn>
-                ))}
-              </>
-            ) : null}
-            {step === 3 ? (
-              <>
-                <Heading isAr={isAr} title={isAr ? 'كيف تصف مستواك الآن؟' : 'Where are you starting from?'} sub={isAr ? 'هذا يساعدنا على اختيار بداية مناسبة؛ التقييم القصير سيضبط خطتك أكثر.' : 'This gives us a starting point; the short assessment will fine-tune your plan.'} />
-                <OptionList options={LEARNING_LEVELS} selected={startingLevel} onPick={pick(setStartingLevel)} isAr={isAr} disabled={advancing} />
-              </>
-            ) : null}
-            {step === 4 ? (
-              <>
-                <Heading isAr={isAr} title={isAr ? 'أي المواضيع تحتاج فيها إلى دعم؟' : 'Where would you like more support?'} sub={isAr ? 'اختر الأقرب إليك الآن؛ تقييم المستوى سيحدد خطتك بدقة.' : 'Choose what feels closest. Your placement check will refine the plan.'} />
-                <OptionList options={WEAK_AREAS} selected={weakArea} onPick={pick(setWeakArea)} isAr={isAr} disabled={advancing} />
-              </>
-            ) : null}
-            {step === 5 ? (
-              <>
-                <Heading isAr={isAr} title={isAr ? 'كم من الوقت يمكنك تخصيصه يومياً؟' : 'How much time can you set aside each day?'} sub={isAr ? 'اختر هدفاً واقعياً؛ يمكنك تغييره لاحقاً.' : 'Choose a realistic daily goal. You can change it later.'} />
-                <OptionList options={DAILY_GOALS} selected={goal} onPick={pick(setGoal)} isAr={isAr} disabled={advancing || saving} />
-              </>
-            ) : null}
-          </RiseIn>
-        </ScrollView>
+            <RiseIn key={`step-${step.id}`} fromX={slideFrom} distance={0} duration={420}>
+              {step.kind === 'info' ? <InfoView icon={step.icon} isAr={isAr} /> : null}
+              {step.kind === 'notifications' ? <InfoView icon={step.icon} isAr={isAr} /> : null}
+              <Heading
+                isAr={isAr}
+                title={step.id === 'goal' && name ? (isAr ? `${name}، ${title}` : `${name}, ${title.charAt(0).toLowerCase()}${title.slice(1)}`) : title}
+                sub={sub}
+              />
+              {step.kind === 'name' ? (
+                <NameView value={answers.name ?? ''} onChange={value => update({ name: value })} onSubmit={() => { if (name) void forward(); }} isAr={isAr} />
+              ) : null}
+              {step.kind === 'single' && step.options ? (
+                <OptionList options={step.options} isSelected={id => answers[step.field!] === id} onPick={pickSingle} isAr={isAr} disabled={advancing || busy} />
+              ) : null}
+              {step.kind === 'multi' ? (
+                <OptionList options={step.id === 'topics' ? TOPICS : step.options ?? []} isSelected={id => multiValue.includes(id)} onPick={toggleMulti} isAr={isAr} disabled={busy} />
+              ) : null}
+              {step.kind === 'socialProof' ? <SocialProofView isAr={isAr} /> : null}
+              {step.kind === 'methodology' ? <MethodologyView isAr={isAr} /> : null}
+              {step.kind === 'teacherNote' ? <TeacherNoteView name={name} isAr={isAr} /> : null}
+              {step.kind === 'firstStep' ? <FirstStepView isAr={isAr} /> : null}
+              {step.kind === 'summary' ? (
+                <SummaryView answers={answers} isAr={isAr} topicLabel={id => {
+                  const topic = TOPICS.find(item => item.id === id);
+                  return topic ? (isAr ? topic.ar : topic.en) : id;
+                }} />
+              ) : null}
+              {step.kind === 'planContains' ? <PlanContainsView isAr={isAr} name={name} /> : null}
+            </RiseIn>
+          </ScrollView>
 
-        {/* Back + progress float over the video. */}
-        <View style={[s.topBar, { top: insets.top + 6 }]}>
-          {step > 1 ? (
-            <TouchableOpacity
-              testID="onboarding-back"
-              accessibilityRole="button"
-              accessibilityLabel={isAr ? 'رجوع' : 'Back'}
-              onPress={goBack}
-              style={s.topBarBtn}
-              activeOpacity={0.8}>
-              <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color="#FFFFFF" />
-            </TouchableOpacity>
-          ) : (
-            <View style={[s.topBarBtn, { opacity: 0 }]} />
-          )}
-          <View style={s.progressWrap}>
-            <SmoothProgressBar testID="onboarding-progress" value={(step / TOTAL_STEPS) * 100} height={6} rtl={isAr} trackColor="rgba(255,255,255,0.22)" />
+          {/* Back + progress float over the video. */}
+          <View style={[s.topBar, { top: insets.top + 6 }]}>
+            {index > 0 ? (
+              <TouchableOpacity
+                testID="onboarding-back"
+                accessibilityRole="button"
+                accessibilityLabel={isAr ? 'رجوع' : 'Back'}
+                onPress={back}
+                style={[s.topBarBtn, !hasVideo && { backgroundColor: theme.surface }]}
+                activeOpacity={0.8}>
+                <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={22} color={hasVideo ? '#FFFFFF' : theme.text} />
+              </TouchableOpacity>
+            ) : (
+              <View style={[s.topBarBtn, { opacity: 0 }]} />
+            )}
+            <View style={s.progressWrap}>
+              <SmoothProgressBar
+                testID="onboarding-progress"
+                value={(position / OVERALL_TOTAL) * 100}
+                height={6}
+                rtl={isAr}
+                trackColor={hasVideo ? 'rgba(255,255,255,0.22)' : theme.surfaceSoft}
+              />
+            </View>
+            <View style={[s.topBarBtn, { backgroundColor: 'transparent' }]} />
           </View>
-          <Text accessibilityLabel={stepLabels[step - 1]} style={[s.stepCount, { color: '#FFFFFF' }]}>{step}/{TOTAL_STEPS}</Text>
-        </View>
 
-        {saveFailed ? (
-          <Text style={[s.saveError, { color: theme.danger }]}>
-            {isAr ? 'تعذر حفظ إجاباتك. حاول مرة أخرى.' : 'Your answers could not be saved. Please try again.'}
-          </Text>
-        ) : null}
+          {saveFailed ? (
+            <Text style={[s.saveError, { color: theme.danger }]}>
+              {isAr ? 'تعذر حفظ إجاباتك. حاول مرة أخرى.' : 'Your answers could not be saved. Please try again.'}
+            </Text>
+          ) : null}
+          {notice ? <Text style={[s.saveError, { color: theme.muted }]}>{notice}</Text> : null}
 
-        {step === 2 || saveFailed ? (
-          <View style={s.ctaArea}>
-            <TurnlyButton
-              testID="onboarding-continue"
-              label={saveFailed ? (isAr ? 'حاول مرة أخرى' : 'Try again') : t('onbContinue')}
-              onPress={() => (saveFailed ? void completeOnboarding(goal) : goForward())}
-              style={s.cta}
-            >
-              <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>
-                {saveFailed ? (isAr ? 'حاول مرة أخرى' : 'Try again') : t('onbContinue')}
-              </Text>
-              <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryButtonInk} />
-            </TurnlyButton>
-          </View>
-        ) : null}
+          {step.kind === 'notifications' ? (
+            <View style={s.ctaArea}>
+              <TurnlyButton testID="onboarding-allow-reminders" label={isAr ? 'شغّل التذكير' : 'Turn on reminders'} onPress={() => { void enableReminders(); }} disabled={busy} style={s.cta}>
+                <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>{isAr ? 'شغّل التذكير' : 'Turn on reminders'}</Text>
+              </TurnlyButton>
+              <TouchableOpacity testID="onboarding-skip-reminders" onPress={() => { update({ reminderEnabled: false }); void forward(); }} style={s.secondary}>
+                <Text style={[s.secondaryText, { color: theme.muted }]}>{isAr ? 'مش هلّق' : 'Not now'}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : showContinue || saveFailed ? (
+            <View style={s.ctaArea}>
+              <TurnlyButton
+                testID="onboarding-continue"
+                label={continueLabel}
+                onPress={() => { void (saveFailed ? finish() : forward()); }}
+                disabled={continueDisabled && !saveFailed}
+                style={s.cta}
+              >
+                <Text style={[s.ctaText, { color: theme.primaryButtonInk }]}>
+                  {saveFailed ? (isAr ? 'حاول مرة أخرى' : 'Try again') : continueLabel}
+                </Text>
+                <Ionicons name={isAr ? 'arrow-back' : 'arrow-forward'} size={18} color={theme.primaryButtonInk} />
+              </TurnlyButton>
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
@@ -300,21 +349,17 @@ export default function OnboardingScreen() {
 const s = StyleSheet.create({
   container: { flex: 1 },
   topBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
-  rowRtl: {},
-  rtl: { textAlign: 'right', writingDirection: 'rtl' },
   topBarBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(8,11,22,0.45)', alignItems: 'center', justifyContent: 'center' },
   progressWrap: { flex: 1 },
-  stepCount: { fontSize: 12, minWidth: 28, textAlign: 'center', fontVariant: ['tabular-nums'] },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 24 },
   heading: { marginTop: 6, marginBottom: 18 },
-  stepTitle: { fontSize: 30, lineHeight: 40, textAlign: 'center', marginBottom: 6 },
+  stepTitle: { fontSize: 28, lineHeight: 38, textAlign: 'center', marginBottom: 6 },
   stepSub: { fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
   cardList: { gap: 10 },
-  pathRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10 },
-  pathIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  pathText: { flex: 1, fontSize: 15, lineHeight: 22 },
   saveError: { paddingHorizontal: 24, paddingVertical: 6, textAlign: 'center', fontSize: 13 },
-  ctaArea: { paddingHorizontal: 20, paddingBottom: 8 },
+  ctaArea: { paddingHorizontal: 20, paddingBottom: 8, gap: 4 },
   cta: { width: '100%', minHeight: 56 },
   ctaText: { fontSize: 17, fontWeight: '700' },
+  secondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { fontSize: 15, fontWeight: '600' },
 });

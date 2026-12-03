@@ -44,6 +44,33 @@ async function scheduleDaily(hour: number, minute: number, isAr: boolean) {
   return id;
 }
 
+const TRIAL_REMINDER_ID_KEY = '@snapmath_trial_reminder_id';
+
+/**
+ * One-off reminder two days before a free trial ends (BoldVoice's "Remind me
+ * before my trial ends"). Returns false when notifications aren't allowed.
+ */
+export async function scheduleTrialEndReminder(trialDays: number, isAr: boolean): Promise<boolean> {
+  if (!NOTIFICATIONS_SUPPORTED || trialDays < 3) return false;
+  const granted = await requestNotificationPermission();
+  if (!granted) return false;
+  const prevId = await AsyncStorage.getItem(TRIAL_REMINDER_ID_KEY);
+  if (prevId) await Notifications.cancelScheduledNotificationAsync(prevId).catch(() => {});
+  const date = new Date(Date.now() + (trialDays - 2) * 24 * 60 * 60 * 1000);
+  const id = await Notifications.scheduleNotificationAsync({
+    content: {
+      title: isAr ? 'تجربتك المجانية بتخلص بعد يومين' : 'Your free trial ends in 2 days',
+      body: isAr
+        ? 'إذا ما بدّك تكمّل، بتقدر تلغي من إعدادات اشتراكات المتجر قبل نهاية التجربة.'
+        : 'If you don’t want to continue, cancel in your store subscription settings before it ends.',
+      sound: true,
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+  });
+  await AsyncStorage.setItem(TRIAL_REMINDER_ID_KEY, id);
+  return true;
+}
+
 export async function refreshDailyReminderLanguage(isAr: boolean): Promise<void> {
   if (!NOTIFICATIONS_SUPPORTED) return;
   const [enabled, hour, minute, previousId] = await AsyncStorage.multiGet([

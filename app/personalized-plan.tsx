@@ -12,7 +12,6 @@ import { useLearning } from '../src/learning/useLearning';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
 import { firstRecordedClip } from '../src/media/teacherMediaConfig';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
-import { auth } from '../firebaseConfig';
 import { Halo, PopIn, ProjectionChart, RiseIn } from '../src/onboarding/motion';
 import { haptic } from '../src/utils/haptics';
 
@@ -77,16 +76,11 @@ export default function PersonalizedPlanScreen() {
     return [0, 1, 2, 3, 4].map(week => Math.min(0.96, start + gain * 4 * (1 - Math.pow(1 - week / 4, 1.5))));
   }, [goal, learning.state.placement?.accuracy]);
 
-  // Like BoldVoice, the account is created once the student has seen their plan, then the paywall follows.
+  // The account and paywall now come before placement; the plan is the last step before Home.
   const continueToPaywall = async () => {
     haptic.medium();
-    if (!auth.currentUser) {
-      await saveJourneyStage('signup');
-      router.replace({ pathname: '/auth', params: { mode: 'signup', next: '/subscription' } });
-      return;
-    }
-    await saveJourneyStage('paywall');
-    router.replace({ pathname: '/subscription', params: { source: 'onboarding' } });
+    await saveJourneyStage('complete').catch(() => {});
+    router.replace('/(tabs)');
   };
 
   return (

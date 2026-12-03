@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '../src/theme/ThemeContext';
@@ -11,6 +11,7 @@ import { QUESTION_BY_ID } from '../src/learning/catalog';
 import { useLearning } from '../src/learning/useLearning';
 import { saveJourneyStage } from '../src/learning/journeyFlow';
 import TeacherVideoPanel from '../src/media/TeacherVideoPanel';
+import { TEACHER_AVATAR } from '../src/media/teacherMediaConfig';
 import { ChoiceCard, RiseIn } from '../src/onboarding/motion';
 import { haptic } from '../src/utils/haptics';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
@@ -117,17 +118,19 @@ export default function PlacementScreen() {
       ) : !placement ? (
         <>
           <TeacherVideoPanel clipId="placementIntro" isAr={isAr} compact voice />
-          <LearningCard>
-            <View style={[styles.resultIcon, { backgroundColor: theme.accentSurface }]}>
-              <Ionicons name="compass-outline" color={theme.accent} size={26} />
+          <RiseIn delay={200}>
+            <View style={[styles.chatRow, isAr && styles.chatRowAr]}>
+              <Image source={TEACHER_AVATAR} style={styles.avatar} accessibilityIgnoresInvertColors />
+              <View style={[styles.bubble, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                <TurnlyText variant="heading" style={[styles.bubbleTitle, { color: theme.text }, isAr && styles.rtl]}>{isAr ? 'خلّيني أشوف من وين نبدأ' : 'Let me see where we start'}</TurnlyText>
+                <TurnlyText style={[styles.resultSub, { color: theme.muted }, isAr && styles.rtl]}>
+                  {isAr ? 'رح أعطيك 10 أسئلة قصيرة. حلّها على قدّ ما بتعرف، وأنا بصحّحها وببني خطتك عليها.' : 'I’ll give you ten short questions. Answer as best you can, and I’ll mark them and build your plan from them.'}
+                </TurnlyText>
+              </View>
             </View>
-            <TurnlyText variant="heading" style={[styles.resultTitle, { color: theme.text }, isAr && styles.rtl]}>{isAr ? 'ابدأ من المكان المناسب' : 'Start at the right place'}</TurnlyText>
-            <TurnlyText style={[styles.resultSub, { color: theme.muted }, isAr && styles.rtl]}>
-              {isAr ? '10 أسئلة قصيرة تساعدنا على ترتيب تدريبك. لن نعرض صحة الإجابات أثناء التقييم.' : 'Ten quick questions shape your practice. Answers stay unrevealed until the check is complete.'}
-            </TurnlyText>
-            {saveFailed || learning.error ? <LearningNotice tone="danger">{isAr ? 'تعذر حفظ التقييم. أعد المحاولة.' : 'The assessment could not be saved. Try again.'}</LearningNotice> : null}
-            <LearningPrimaryAction testID="placement-begin" label={starting ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (isAr ? 'ابدأ التقييم' : 'Begin 10-question check')} onPress={begin} disabled={starting} icon="arrow-forward" />
-          </LearningCard>
+          </RiseIn>
+          {saveFailed || learning.error ? <LearningNotice tone="danger">{isAr ? 'تعذر حفظ التقييم. أعد المحاولة.' : 'The assessment could not be saved. Try again.'}</LearningNotice> : null}
+          <LearningPrimaryAction testID="placement-begin" label={starting ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (isAr ? 'يلّا نبدأ' : 'Let’s start')} onPress={begin} disabled={starting} icon="arrow-forward" />
         </>
       ) : question ? (
         <>
@@ -135,13 +138,18 @@ export default function PlacementScreen() {
             ? `السؤال ${index + 1} من ${placement.questionIds.length}`
             : `Question ${index + 1} of ${placement.questionIds.length}`} />
           <RiseIn key={question.id} fromX={isAr ? -36 : 36} distance={0} duration={380}>
+            <View style={[styles.chatRow, isAr && styles.chatRowAr]}>
+              <Image source={TEACHER_AVATAR} style={styles.avatarSmall} accessibilityIgnoresInvertColors />
+              <View style={[styles.bubble, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                <TurnlyText style={[styles.questionNumber, { color: theme.accent }, isAr && styles.rtl]}>
+                  {isAr ? `السؤال ${index + 1}` : `Question ${index + 1}`}
+                </TurnlyText>
+                <TurnlyText style={[styles.prompt, { color: theme.text }, isAr && styles.rtl]}>
+                  {stabilizeMixedMathText(isAr ? question.qAr : question.qEn, isAr)}
+                </TurnlyText>
+              </View>
+            </View>
             <LearningCard>
-              <TurnlyText style={[styles.questionNumber, { color: theme.accent }, isAr && styles.rtl]}>
-                {isAr ? `السؤال ${index + 1}` : `Question ${index + 1}`}
-              </TurnlyText>
-              <TurnlyText style={[styles.prompt, { color: theme.text }, isAr && styles.rtl]}>
-                {stabilizeMixedMathText(isAr ? question.qAr : question.qEn, isAr)}
-              </TurnlyText>
               <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={isAr ? 'خيارات الإجابة' : 'Answer choices'}>
                 {question.options.map((option, optionIndex) => (
                   <ChoiceCard
@@ -197,4 +205,10 @@ const styles = StyleSheet.create({
   options: { gap: 9, marginTop: 5 },
   optionText: { fontSize: 15, lineHeight: 22 },
   rtl: { textAlign: 'right', writingDirection: 'rtl' },
+  chatRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginBottom: 12 },
+  chatRowAr: {},
+  avatar: { width: 52, height: 52, borderRadius: 26 },
+  avatarSmall: { width: 40, height: 40, borderRadius: 20 },
+  bubble: { flex: 1, borderWidth: 1, borderRadius: 20, borderBottomStartRadius: 6, padding: 14, gap: 6 },
+  bubbleTitle: { fontSize: 20, lineHeight: 28 },
 });

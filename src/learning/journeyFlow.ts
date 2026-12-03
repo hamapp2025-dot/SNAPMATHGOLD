@@ -6,6 +6,8 @@ import { learningStorageKey } from './engine';
 export const JOURNEY_STAGE_KEY_PREFIX = '@snapmath_journey_stage';
 
 export type JourneyStage =
+  /** Answering the onboarding questions (resumes at the saved step). */
+  | 'questions'
   | 'right-place'
   | 'placement'
   | 'placement-analyzing'
@@ -32,6 +34,10 @@ const GUEST_CARRY_KEYS = [
   '@snapmath_study_goal',
   '@snapmath_starting_level',
   '@snapmath_weak_area',
+  '@snapmath_onboarding_answers',
+  '@snapmath_onboarding_step',
+  '@snapmath_reminder_hour',
+  '@snapmath_reminder_minute',
 ];
 
 export type GuestJourneySnapshot = { learning: string | null; profile: Array<[string, string]> };
@@ -53,14 +59,14 @@ export async function captureGuestJourney(): Promise<GuestJourneySnapshot> {
 }
 
 /** Moves the captured guest placement/plan to `uid` without overwriting anything the account already has. */
-export async function claimGuestJourney(uid: string, snapshot: GuestJourneySnapshot): Promise<void> {
+export async function claimGuestJourney(uid: string, snapshot: GuestJourneySnapshot, stage: JourneyStage = 'paywall'): Promise<void> {
   await switchLocalDataOwner(uid);
   const userLearningKey = learningStorageKey(uid);
   const existing = await AsyncStorage.multiGet([userLearningKey, ...snapshot.profile.map(([key]) => key)]);
   const present = new Set(existing.filter(([, value]) => !!value).map(([key]) => key));
   const writes: Array<[string, string]> = snapshot.profile.filter(([key]) => !present.has(key));
   if (snapshot.learning && !present.has(userLearningKey)) writes.push([userLearningKey, snapshot.learning]);
-  writes.push([journeyStageKey(uid), 'paywall']);
+  writes.push([journeyStageKey(uid), stage]);
   await AsyncStorage.multiSet(writes);
   await AsyncStorage.removeItem(journeyStageKey(null));
 }

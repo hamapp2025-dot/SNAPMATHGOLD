@@ -416,13 +416,22 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<AuthMode>(initialMode);
   /** Signing up after the plan reveal: the guest's answers and plan move to the new account, then the paywall opens. */
   const fromPlan = nextRoute === '/subscription';
+  /** Signing up mid-onboarding (step 10): answers so far move to the account, then the questions resume. */
+  const fromOnboarding = nextRoute === '/onboarding';
+  const carriesGuest = fromPlan || fromOnboarding;
   const guestSnapshotRef = useRef<GuestJourneySnapshot | null>(null);
   const snapshotGuestJourney = async () => {
-    if (!fromPlan || auth.currentUser) return;
+    if (!carriesGuest || auth.currentUser) return;
     guestSnapshotRef.current = await captureGuestJourney().catch(() => null);
   };
   const finishPlanSignup = async (uid: string) => {
     const snapshot = guestSnapshotRef.current;
+    if (fromOnboarding) {
+      if (snapshot) await claimGuestJourney(uid, snapshot, 'questions').catch(() => {});
+      else await saveJourneyStage('questions').catch(() => {});
+      router.replace('/onboarding');
+      return;
+    }
     if (snapshot) await claimGuestJourney(uid, snapshot).catch(() => {});
     else await saveJourneyStage('paywall').catch(() => {});
     router.replace({ pathname: '/subscription', params: { source: 'onboarding' } });
@@ -500,7 +509,7 @@ export default function AuthScreen() {
 
   const persistProviderUser = async (uid: string, displayName: string) => {
     // Same as email sign-in: restore this account's saved data before reading it.
-    if (!fromPlan) await switchLocalDataOwner(uid).catch(() => {});
+    if (!carriesGuest) await switchLocalDataOwner(uid).catch(() => {});
     const [existingName, onboardingDone] = await Promise.all([
       AsyncStorage.getItem('@snapmath_name'),
       AsyncStorage.getItem('@snapmath_onboarding_done'),
@@ -516,7 +525,7 @@ export default function AuthScreen() {
     }
 
     await AsyncStorage.multiSet(pairs);
-    if (fromPlan) {
+    if (carriesGuest) {
       await finishPlanSignup(uid);
       return;
     }
@@ -619,7 +628,7 @@ export default function AuthScreen() {
       if (mode === 'signup') {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await updateProfile(cred.user, { displayName: name.trim() });
-        if (fromPlan) {
+        if (carriesGuest) {
           await AsyncStorage.multiSet([
             ['@snapmath_name', name.trim()],
             [WELCOME_KEY, '1'],
@@ -641,7 +650,7 @@ export default function AuthScreen() {
         // Restore this account's saved progress before deciding where to go. After a
         // log out the guest's data is active, and reading it here would send a
         // returning student back through onboarding.
-        if (!fromPlan) await switchLocalDataOwner(cred.user.uid).catch(() => {});
+        if (!carriesGuest) await switchLocalDataOwner(cred.user.uid).catch(() => {});
         const displayName = cred.user.displayName ?? cred.user.email?.split('@')[0] ?? 'Student';
         const existingName = await AsyncStorage.getItem('@snapmath_name');
         if (!existingName) {
@@ -652,7 +661,7 @@ export default function AuthScreen() {
           [WELCOME_KEY, '1'],
           ['@snapmath_uid', cred.user.uid],
         ]);
-        if (fromPlan) {
+        if (carriesGuest) {
           await finishPlanSignup(cred.user.uid);
           return;
         }
@@ -707,6 +716,12 @@ export default function AuthScreen() {
   };
 
   const enterAsGuest = async () => {
+    if (fromOnboarding) {
+      // Sign-up is optional (App Store 5.1.1): the guest keeps answering.
+      await saveJourneyStage('questions').catch(() => {});
+      router.replace('/onboarding');
+      return;
+    }
     if (fromPlan) {
       // Guests can still see Premium options and continue without an account.
       await saveJourneyStage('paywall').catch(() => {});
@@ -748,6 +763,8 @@ export default function AuthScreen() {
   const isLogin = mode === 'login';
   const title = isLogin
     ? (isAr ? 'تسجيل الدخول' : 'Log In')
+    : fromOnboarding
+      ? (isAr ? 'أنشئ حسابك' : 'Create your account')
     : fromPlan
       ? (isAr ? 'احفظ خطتك' : 'Save your plan')
       : (isAr ? 'إنشاء حساب' : 'Sign Up');
@@ -757,7 +774,9 @@ export default function AuthScreen() {
     setError(null);
     router.replace({ pathname: '/auth', params: nextRoute === '/auth' ? { mode: target } : { next: nextRoute, mode: target } });
   };
-  const goBack = () => (fromPlan
+  const goBack = () => (fromOnboarding
+    ? void AsyncStorage.setItem('@snapmath_onboarding_step', 'socialProof').finally(() => router.replace('/onboarding'))
+    : fromPlan
     ? router.replace('/personalized-plan')
     : router.replace({ pathname: '/welcome', params: { next: nextRoute } }));
 
@@ -903,7 +922,7 @@ export default function AuthScreen() {
               </TouchableOpacity>
               <TouchableOpacity testID="auth-guest" onPress={enterAsGuest} activeOpacity={0.8}>
                 <Text style={[s.guestText, { color: theme.muted }]}>
-                  {fromPlan ? (isAr ? 'المتابعة بدون حساب' : 'Continue without an account') : t('authExploreGuest')}
+                  {carriesGuest ? (isAr ? 'المتابعة بدون حساب' : 'Continue without an account') : t('authExploreGuest')}
                 </Text>
               </TouchableOpacity>
             </View>
