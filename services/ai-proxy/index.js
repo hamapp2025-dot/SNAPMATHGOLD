@@ -29,6 +29,20 @@ const TESTER_UIDS = new Set(
     .map((uid) => uid.trim())
     .filter(Boolean),
 );
+// Owner/tester sign-in emails; they count only when Firebase marks them verified.
+const TESTER_EMAILS = new Set(
+  readString(process.env.TESTER_EMAILS, 'hamapp2025@gmail.com,halfasatleh@gmail.com')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);
+
+function isTesterUser(user) {
+  if (!user?.uid) return false;
+  if (TESTER_UIDS.has(user.uid)) return true;
+  const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
+  return !!email && user.emailVerified === true && TESTER_EMAILS.has(email);
+}
 
 const rateLimitBuckets = new Map();
 const app = express();
@@ -165,6 +179,7 @@ async function authenticateRequest(req, res, next) {
     req.aiUser = {
       uid: decoded.uid,
       email: decoded.email || null,
+      emailVerified: decoded.email_verified === true,
     };
     return next();
   } catch (error) {
@@ -233,7 +248,7 @@ async function requirePremium(req, res, next) {
     return res.status(401).json({ error: 'missing_auth_token' });
   }
   // uid comes from a verified Firebase ID token, so only the tester can use this.
-  if (TESTER_UIDS.has(uid)) return next();
+  if (isTesterUser(req.aiUser)) return next();
   if (!REVENUECAT_SECRET_API_KEY) {
     return res.status(503).json({ error: 'entitlement_check_unavailable' });
   }
@@ -533,4 +548,4 @@ if (require.main === module) {
 }
 
 module.exports = app;
-module.exports.premiumInternals = { isEntitlementActive, requirePremium, premiumCache };
+module.exports.premiumInternals = { isEntitlementActive, requirePremium, premiumCache, isTesterUser };

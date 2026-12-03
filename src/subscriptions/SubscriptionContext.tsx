@@ -15,13 +15,13 @@ import Purchases, {
   type PurchasesOffering,
   type PurchasesPackage,
 } from 'react-native-purchases';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, onIdTokenChanged } from 'firebase/auth';
 
 import { auth } from '../../firebaseConfig';
 import type { SubscriptionTier } from './subscriptionAccess';
 import { buildPaywallDisplayPlans, type DisplayPlan, type ReferencePlanDisplay } from './paywallPresentation';
 import referencePlanDisplay from './planDisplay.json';
-import { isTesterAccount, readTesterMode, writeTesterMode } from './testerAccess';
+import { isTesterAccount, readTesterFreePreview, writeTesterFreePreview, type TesterIdentity } from './testerAccess';
 
 type BillingMode = 'revenuecat' | 'unconfigured';
 export type SubscriptionDuration = 'monthly' | 'semester' | 'annual';
@@ -114,8 +114,11 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   const [currentOffering, setCurrentOffering] = useState<PurchasesOffering | null>(null);
-  const [authUid, setAuthUid] = useState<string | null>(auth.currentUser?.uid ?? null);
-  const [testerMode, setTesterModeState] = useState(false);
+  const [authUser, setAuthUser] = useState<TesterIdentity>(() => {
+    const user = auth.currentUser;
+    return user ? { uid: user.uid, email: user.email, emailVerified: user.emailVerified } : null;
+  });
+  const [freePreview, setFreePreview] = useState(false);
   const packagesByDuration = useMemo(
     () => mapPackagesByDuration(currentOffering),
     [currentOffering],
@@ -265,21 +268,25 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     return resolvePremiumAccess(info);
   }, [applyCustomerInfo, hasRevenueCatConfig]);
 
-  // Tester mode follows the signed-in account and is off for anyone not allow-listed.
-  useEffect(() => onAuthStateChanged(auth, (user) => setAuthUid(user?.uid ?? null)), []);
+  // Tester Premium follows the signed-in account (UID or verified email) and is
+  // on by default; testers can switch to a free preview to test the paywall.
+  useEffect(() => onIdTokenChanged(auth, (user) => setAuthUser(
+    user ? { uid: user.uid, email: user.email, emailVerified: user.emailVerified } : null,
+  )), []);
+  const testerModeAvailable = isTesterAccount(authUser);
   useEffect(() => {
     let active = true;
-    setTesterModeState(false);
-    void readTesterMode(authUid).then((on) => { if (active) setTesterModeState(on); });
+    setFreePreview(false);
+    void readTesterFreePreview(authUser).then((on) => { if (active) setFreePreview(on); });
     return () => { active = false; };
-  }, [authUid]);
-  const testerModeAvailable = isTesterAccount(authUid);
+  }, [authUser?.uid, testerModeAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
+  const testerMode = testerModeAvailable && !freePreview;
   const setTesterMode = useCallback(async (on: boolean) => {
-    if (!authUid || !isTesterAccount(authUid)) return;
-    await writeTesterMode(authUid, on);
-    setTesterModeState(on);
-  }, [authUid]);
-  const effectiveTier: SubscriptionTier = testerModeAvailable && testerMode ? 'premium' : currentTier;
+    if (!isTesterAccount(authUser)) return;
+    await writeTesterFreePreview(authUser, !on);
+    setFreePreview(!on);
+  }, [authUser]);
+  const effectiveTier: SubscriptionTier = testerMode ? 'premium' : currentTier;
 
   const value = useMemo<SubscriptionContextValue>(
     () => ({
@@ -296,7 +303,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       purchaseDuration,
       restorePurchases,
       testerModeAvailable,
-      testerMode: testerModeAvailable && testerMode,
+      testerMode,
       setTesterMode,
     }),
     [

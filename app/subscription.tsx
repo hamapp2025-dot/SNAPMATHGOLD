@@ -83,6 +83,10 @@ export default function SubscriptionScreen() {
   if (isOnboardingFlow) {
     return <OnboardingPaywall isAr={isAr} onDone={continueAfterPaywall} />;
   }
+  // Tester tools replay: show the onboarding paywall without touching the journey.
+  if (source === 'tester-replay') {
+    return <OnboardingPaywall isAr={isAr} onDone={async () => { if (navigation.canGoBack()) router.back(); else router.replace('/(tabs)/profile'); }} />;
+  }
 
 
   const handlePrimaryAction = async () => {

@@ -11,6 +11,7 @@ import { deleteUser, signOut } from 'firebase/auth';
 import { deleteDoc, doc } from 'firebase/firestore';
 import PlaceholderLogo from '../components/PlaceholderLogo';
 import LanguageToggle from '../src/components/LanguageToggle';
+import TesterTools from '../src/components/TesterTools';
 import { auth, db } from '../firebaseConfig';
 import { useAppTheme } from '../src/theme/ThemeContext';
 import { getThemeSemantics } from '../src/theme/themeSemantics';
@@ -278,6 +279,8 @@ export default function SettingsScreen() {
         </View>
         <LanguageToggle />
       </View>
+
+      <TesterTools />
 
       <SectionTitle text={t('settingsProgressData')} color={theme.muted} isAr={isAr} />
       <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>

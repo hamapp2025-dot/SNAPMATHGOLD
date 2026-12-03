@@ -134,3 +134,8 @@ export function useKhan() {
     },
   };
 }
+
+/** Resets the signed-in account's course progress (mastery, energy, badges, bookmarks, downloads). */
+export async function clearCurrentKhanProgress() {
+  return update(storeFor(ownerSnapshot()), () => initialKhanState());
+}

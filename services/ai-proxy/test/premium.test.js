@@ -20,7 +20,7 @@ process.env.REVENUECAT_SECRET_API_KEY = 'sk_test_fake';
 const { premiumInternals } = require('../index.js');
 const { isEntitlementActive, requirePremium, premiumCache } = premiumInternals;
 
-function run(uid, rcResponse) {
+function run(uid, rcResponse, extra = {}) {
   premiumCache.clear();
   const calls = [];
   global.fetch = async (url, init) => {
@@ -34,7 +34,7 @@ function run(uid, rcResponse) {
       status(code) { this.statusCode = code; return this; },
       json(body) { resolve({ status: this.statusCode, body, calls }); },
     };
-    requirePremium({ aiUser: { uid } }, res, () => resolve({ status: 'next', calls }));
+    requirePremium({ aiUser: { uid, ...extra } }, res, () => resolve({ status: 'next', calls }));
   });
 }
 
@@ -86,5 +86,18 @@ test('allow-listed tester account passes without a RevenueCat lookup', async () 
 
 test('a non-allow-listed account without Premium is still refused', async () => {
   const result = await run('someone-else', { status: 200, body: { subscriber: { entitlements: {} } } });
+  assert.strictEqual(result.status, 402);
+});
+
+test('verified tester email passes without a RevenueCat lookup', async () => {
+  const result = await run('owner-google-uid', { status: 200, body: { subscriber: { entitlements: {} } } }, { email: 'Halfasatleh@gmail.com', emailVerified: true });
+  assert.strictEqual(result.status, 'next');
+  assert.strictEqual(result.calls.length, 0);
+  const second = await run('owner-uid-2', { status: 200, body: {} }, { email: 'hamapp2025@gmail.com', emailVerified: true });
+  assert.strictEqual(second.status, 'next');
+});
+
+test('an unverified tester email is treated like any other account', async () => {
+  const result = await run('impostor', { status: 200, body: { subscriber: { entitlements: {} } } }, { email: 'hamapp2025@gmail.com', emailVerified: false });
   assert.strictEqual(result.status, 402);
 });
