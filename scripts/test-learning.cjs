@@ -174,3 +174,55 @@ test('account namespaces are disjoint; unreadable progress is never silently res
   assert.throws(() => e.parseLearningState('{"version":2}'));
   assert.deepEqual(e.parseLearningState(null), e.initialLearningState());
 });
+test('course mastery: exercises cap at Proficient, quizzes and tests move one level, sessions are idempotent', () => {
+  const k = load('src/learning/khan/mastery.ts');
+  const r = (skillId, correct, extra = {}) => ({ questionId: `${skillId}-${Math.random()}`, skillId, correct, firstTry: true, usedHelp: false, ...extra });
+  assert.deepEqual(k.nextLevels({}, 'exercise', [r('a', true), r('a', true)]), [{ skillId: 'a', from: 0, to: 3 }]);
+  assert.equal(k.nextLevels({ a: 3 }, 'exercise', [r('a', true)])[0].to, 3);
+  assert.equal(k.nextLevels({}, 'exercise', [r('a', true, { usedHelp: true })])[0].to, 1);
+  assert.equal(k.nextLevels({ a: 3 }, 'quiz', [r('a', true)])[0].to, 4);
+  assert.equal(k.nextLevels({ a: 4 }, 'test', [r('a', false)])[0].to, 3);
+  assert.equal(k.nextLevels({}, 'test', [r('a', true)])[0].to, 2);
+  const now = new Date('2026-12-03T10:00:00');
+  const first = k.finishSession(k.initialKhanState(), { id: 's1', kind: 'exercise', refId: 'e:x', unitId: 'u', results: [r('a', true)], seconds: 60, now });
+  assert.equal(first.session.energy, k.ENERGY.correctFirstTry + k.ENERGY.levelUp);
+  const again = k.finishSession(first.state, { id: 's1', kind: 'exercise', refId: 'e:x', unitId: 'u', results: [r('a', true)], seconds: 60, now });
+  assert.equal(again.state, first.state);
+  assert.equal(k.masteryPoints(first.state.levels, ['a', 'b']).percent, 40);
+});
+test('learner level, weekly streak and video energy are earned only from real activity', () => {
+  const k = load('src/learning/khan/mastery.ts');
+  assert.equal(k.learnerLevel(0).level, 1);
+  assert.equal(k.learnerLevel(500).level, 2);
+  assert.equal(k.learnerLevel(1249).level, 2);
+  let state = k.initialKhanState();
+  assert.equal(k.weeklyStreak(state, '2026-12-03'), 0);
+  for (let i = 0; i < 6; i++) state = k.recordVideo(state, 'v:x', { positionSec: i * 30, watchedDeltaSec: 999, durationSec: 600, now: new Date('2026-12-03T10:00:00') });
+  assert.equal(state.videos['v:x'].watchedSec, 180);
+  assert.equal(k.totalEnergy(state), 3 * k.ENERGY.videoPerMinute);
+  state = k.recordArticle(state, 'a:y', 40, new Date('2026-11-25T10:00:00'));
+  assert.equal(k.weeklyStreak(state, '2026-12-03'), 2);
+  assert.throws(() => k.parseKhanState('{"version":9}'));
+});
+test('course structure is built from real lessons and transcripts are timed inside their videos', () => {
+  const course = load('src/learning/khan/course.ts');
+  const tx = load('src/learning/khan/transcripts.ts');
+  const gen = load('src/learning/khan/transcripts.generated.ts');
+  assert(course.UNITS.length >= 7);
+  for (const unit of course.UNITS) {
+    assert(unit.lessons.length > 0 && unit.test.kind === 'test');
+    assert.deepEqual(unit.skillIds, unit.lessons.map(lesson => lesson.id));
+  }
+  const videos = course.ALL_ITEMS.filter(item => item.kind === 'video');
+  assert(videos.length > 0);
+  for (const [id, cues] of Object.entries(gen.TRANSCRIPTS)) {
+    assert(cues.length > 0, id);
+    for (let i = 0; i < cues.length; i++) {
+      const [start, end, ar, en] = cues[i];
+      assert(end > start && ar && en, `${id} cue ${i}`);
+      if (i) assert(start >= cues[i - 1][0], `${id} cues ordered`);
+    }
+  }
+  const withText = videos.filter(item => tx.transcriptFor(item.video.mediaId, item.video.startSec, item.video.endSec).length > 0);
+  assert.equal(withText.length, videos.length, 'every video has a transcript');
+});

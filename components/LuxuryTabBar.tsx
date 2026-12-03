@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 
 import type { AppTheme } from '../src/theme/themes';
 
-type VisibleRouteName = 'index' | 'practice' | 'ai-chat' | 'profile';
+type VisibleRouteName = 'index' | 'explore' | 'ai-chat' | 'saved' | 'profile';
 
 type TabMeta = {
   iosActive: SFSymbol;
@@ -55,11 +55,11 @@ const TAB_META: Record<VisibleRouteName, TabMeta> = {
     fallbackActive: 'home',
     fallbackInactive: 'home-outline',
   },
-  practice: {
-    iosActive: 'square.and.pencil',
-    iosInactive: 'square.and.pencil',
-    fallbackActive: 'create',
-    fallbackInactive: 'create-outline',
+  explore: {
+    iosActive: 'magnifyingglass',
+    iosInactive: 'magnifyingglass',
+    fallbackActive: 'search',
+    fallbackInactive: 'search-outline',
   },
   'ai-chat': {
     iosActive: 'sparkles',
@@ -67,6 +67,12 @@ const TAB_META: Record<VisibleRouteName, TabMeta> = {
     fallbackActive: 'sparkles',
     fallbackInactive: 'sparkles-outline',
     featured: true,
+  },
+  saved: {
+    iosActive: 'bookmark.fill',
+    iosInactive: 'bookmark',
+    fallbackActive: 'bookmark',
+    fallbackInactive: 'bookmark-outline',
   },
   profile: {
     iosActive: 'person.crop.circle.fill',
@@ -79,6 +85,9 @@ const TAB_META: Record<VisibleRouteName, TabMeta> = {
 const HIDDEN_PARENT_ROUTE: Partial<Record<string, VisibleRouteName>> = {
   leaderboard: 'profile',
   progress: 'profile',
+  practice: 'explore',
+  exams: 'explore',
+  curriculum: 'explore',
 };
 
 function isVisibleRouteName(name: string): name is VisibleRouteName {

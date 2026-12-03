@@ -21,15 +21,28 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="explore"
+        options={{
+          title: isAr ? 'استكشف' : 'Explore',
+        }}
+      />
+      <Tabs.Screen
         name="ai-chat"
         options={{
           title: t('tabCoach'),
         }}
       />
       <Tabs.Screen
+        name="saved"
+        options={{
+          title: isAr ? 'المحفوظات' : 'Bookmarks',
+        }}
+      />
+      <Tabs.Screen
         name="practice"
         options={{
           title: t('tabPractice'),
+          href: null,
         }}
       />
       <Tabs.Screen

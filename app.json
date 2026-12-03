@@ -29,7 +29,14 @@
       ],
       "@config-plugins/react-native-blob-util",
       "@config-plugins/react-native-pdf",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-video",
+        {
+          "supportsPictureInPicture": true,
+          "supportsBackgroundPlayback": false
+        }
+      ]
     ],
     "newArchEnabled": true,
     "orientation": "portrait",
@@ -39,12 +46,15 @@
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "bundleIdentifier": "com.hamzaacademy.app",
-      "buildNumber": "83",
+      "buildNumber": "84",
       "backgroundColor": "#070B17",
       "infoPlist": {
         "NSCameraUsageDescription": "SnapMath uses your camera to scan math problems and provide instant step-by-step solutions.",
         "NSUserNotificationsUsageDescription": "SnapMath sends daily practice reminders to help you stay on track for Tawjihi.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio"
+        ]
       },
       "config": {
         "usesNonExemptEncryption": false

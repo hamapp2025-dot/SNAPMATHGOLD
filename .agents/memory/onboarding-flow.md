@@ -3,11 +3,11 @@ name: Onboarding flow decisions
 description: Order of onboarding screens, guest-to-account handoff, voice and social-proof rules for the BoldVoice-style flow.
 ---
 
-Account creation comes after the plan reveal and before the paywall (owner approved, Dec 2026). Guests must still be able to skip sign-up and reach the paywall.
+Order follows BoldVoice exactly (owner's 32-step list, Dec 2026): welcome → questions part A → sign-up (step 10, skippable) → questions part B → summary → "plan contains" → two-part paywall (trial timeline, then Annual/Monthly) → teacher-led placement → plan → Home. The old order (sign-up after plan reveal) is superseded. Answers persist as one JSON record plus the current step so the flow resumes after auth or restart. Guests must still be able to skip sign-up.
 **Why:** BoldVoice parity, and App Store 5.1.1 (no forced account before purchase).
 **How to apply:** Guest answers and placement must be captured *before* the sign-in call and handed to the new uid afterwards; auth listeners switch the local data owner on sign-in and would otherwise hide the guest's data.
 
-The paywall reviews row only shows real reviews from a config list, empty by default. Analysis-screen quotes are teacher study tips, and the 4-week chart is labelled as an estimate.
+The paywall reviews row only shows real reviews from a config list, empty by default. Analysis-screen quotes are teacher study tips, and the "first step" growth chart is labelled as an illustration. The annual SAVE badge is computed from real prices (about 42%, not 50%).
 **Why:** No real reviews exist yet; the owner must not ship invented testimonials.
 
 Onboarding teacher clips play with sound (owner says they carry the teacher's voice). The Home "Today's plan" clip is a large coach card that speaks once per session with captions, then waits for replay (owner asked for BoldVoice-style coach). Chapter clips stay muted loops. Web starts muted until the visitor has interacted.

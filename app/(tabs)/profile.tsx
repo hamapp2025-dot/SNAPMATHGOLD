@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import LevelBanner from '../../src/learning/khan/LevelBanner';
 import { Alert, Animated, Image, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { TurnlyText as Text } from '../../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
@@ -500,6 +501,9 @@ export default function ProfileScreen() {
 
       <Text style={[s.section, { color: theme.muted }, isAr && s.textRtl]}>{isAr ? 'تقدمك' : 'YOUR PROGRESS'}</Text>
 
+      <View style={{ marginBottom: 10 }}><LevelBanner onPress={() => router.push('/learn/achievements' as never)} /></View>
+      <Row icon="ribbon-outline" color={theme.gold} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'الإنجازات' : 'Achievements'} subtitle={isAr ? 'الشارات والأفاتار ونقاط الطاقة' : 'Badges, avatars and energy points'} onPress={() => router.push('/learn/achievements' as never)} isAr={isAr} />
+      <Row icon="bar-chart-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'تقرير التقدّم' : 'Progress report'} subtitle={isAr ? 'اليوم · 7 أيام · 30 يوم' : 'Today · 7 days · 30 days'} onPress={() => router.push('/learn/report' as never)} isAr={isAr} />
       <Row icon="trophy-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={withAlpha(theme.accent, 0.33)} title={isAr ? 'لوحة المتصدرين' : 'Leaderboard'} subtitle={isAr ? 'شاهد ترتيبك مقارنة بالآخرين' : 'See how you rank against others'} onPress={() => router.push('/(tabs)/leaderboard')} isAr={isAr} />
       <Row icon="stats-chart-outline" color={theme.primary} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'التقدم وسجل النتائج' : 'Score History & Progress'} subtitle={isAr ? 'نتائج الاختبارات ومعدلاتك' : 'Past exam scores and unit progress'} onPress={() => router.push('/progress')} isAr={isAr} />
       <Row icon="school-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'محاكاة الاختبارات' : 'Exam Simulators'} subtitle={isAr ? 'اختبارات قصيرة وكاملة للتوجيهي' : 'Short and full-length Tawjihi mock exams'} onPress={() => router.push('/(tabs)/exams')} isAr={isAr} />

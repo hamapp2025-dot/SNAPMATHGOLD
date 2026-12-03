@@ -21,6 +21,7 @@ import { useXP } from '../../src/hooks/useXP';
 import { useSubscription } from '../../src/subscriptions/SubscriptionContext';
 import TeacherVideoPanel from '../../src/media/TeacherVideoPanel';
 import { withAlpha } from '../../src/theme/colorUtils';
+import MyCoursesCard from '../../src/learning/khan/MyCoursesCard';
 
 /** صباح الخير before noon, مساء الخير after; the coach clip no longer says a fixed "good morning". */
 function timeOfDayGreeting(isAr: boolean, name: string | null | undefined, now = new Date()): string {
@@ -141,6 +142,8 @@ export default function ForYouScreen() {
         <TurnlyText variant="heading" numberOfLines={2} style={[styles.greetingTitle, { color: theme.text }, isAr && { textAlign: 'right' }]}>
           {timeOfDayGreeting(isAr, studentName)}
         </TurnlyText>
+
+        <MyCoursesCard isAr={isAr} />
 
         {learning.error ? (
           <LearningCard>
