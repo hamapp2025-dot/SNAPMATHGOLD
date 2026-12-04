@@ -448,6 +448,8 @@ function LessonPlayerContent() {
           snaps={snaps}
           questions={lesson.practiceQ}
           initialSnap={initialSnap}
+          mediaId={lesson.mediaLessonId ?? lesson.id}
+          silent={!lessonMedia.narrationAvailable}
           onClose={() => setSnapPlayerOpen(false)}
           onFinish={finishSnaps}
         />

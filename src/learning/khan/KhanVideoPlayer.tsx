@@ -1,9 +1,10 @@
 import { useEventListener } from 'expo';
 import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video';
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ActivityIndicator, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TurnlyText as Text } from '../../components/TurnlyText';
+import LessonVideoStage from '../../media/LessonVideoStage';
 import { safePlayer } from '../../media/safePlayer';
 import { formatClock } from './KhanUI';
 
@@ -18,6 +19,10 @@ type Props = {
   endSec: number;
   initialSec: number;
   isAr: boolean;
+  /** Source video id, used for framing and the app-drawn captions. */
+  mediaId?: string;
+  /** True until owner-recorded narration exists. */
+  silent?: boolean;
   /** Relative position and newly watched seconds, sent about every 10 s and on pause/end. */
   onProgress: (positionSec: number, watchedDeltaSec: number) => void;
   onTime?: (positionSec: number) => void;
@@ -29,7 +34,7 @@ type Props = {
  * picture-in-picture and fullscreen. Plays only its part of the source video.
  */
 const KhanVideoPlayer = forwardRef<KhanVideoHandle, Props>(function KhanVideoPlayer(
-  { source, startSec, endSec, initialSec, isAr, onProgress, onTime, onEnded }, ref,
+  { source, startSec, endSec, initialSec, isAr, mediaId, silent = false, onProgress, onTime, onEnded }, ref,
 ) {
   const player = useVideoPlayer(source, p => { p.loop = false; p.timeUpdateEventInterval = 0.25; });
   const viewRef = useRef<VideoView>(null);
@@ -42,6 +47,11 @@ const KhanVideoPlayer = forwardRef<KhanVideoHandle, Props>(function KhanVideoPla
   const [controls, setControls] = useState(true);
   const [scrubbing, setScrubbing] = useState<number | null>(null);
   const [barWidth, setBarWidth] = useState(1);
+  // Covered until playback moves forward from the first seek, so a part that
+  // starts mid-video never shows time 0 or a frozen frame first.
+  const [frameReady, setFrameReady] = useState(false);
+  const firstInRange = useRef<number | null>(null);
+  const { height: windowHeight } = useWindowDimensions();
   const seeded = useRef(false);
   const lastTime = useRef<number | null>(null);
   const pending = useRef(0);
@@ -84,6 +94,10 @@ const KhanVideoPlayer = forwardRef<KhanVideoHandle, Props>(function KhanVideoPla
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     if (!seeded.current) return;
     const relative = currentTime - startSec;
+    if (!frameReady && relative >= -0.3) {
+      if (firstInRange.current === null) firstInRange.current = currentTime;
+      else if (currentTime > firstInRange.current + 0.1) setFrameReady(true);
+    }
     if (relative < -0.5) { safePlayer(() => { player.currentTime = startSec; }); return; }
     if (lastTime.current !== null) {
       const step = currentTime - lastTime.current;
@@ -155,18 +169,28 @@ const KhanVideoPlayer = forwardRef<KhanVideoHandle, Props>(function KhanVideoPla
   const progress = Math.max(0, Math.min(1, shown / length));
 
   return (
-    <View style={s.frame} testID="khan-video">
-      <VideoView
-        ref={viewRef}
-        player={player}
-        style={StyleSheet.absoluteFill}
-        contentFit="contain"
-        nativeControls={false}
-        allowsPictureInPicture
-        allowsFullscreen
-      />
+    <View style={[s.frame, { maxHeight: Math.round(windowHeight * 0.74) }]} testID="khan-video">
+      <LessonVideoStage
+        mediaId={mediaId}
+        positionSec={startSec + position}
+        isAr={isAr}
+        silent={silent}
+        covered={!frameReady && !failed}
+        captionBottom={controls ? 74 : 14}
+        noteTop={12}
+        reservedTop={44}>
+        <VideoView
+          ref={viewRef}
+          player={player}
+          style={s.video}
+          contentFit="contain"
+          nativeControls={false}
+          allowsPictureInPicture
+          allowsFullscreen
+        />
+      </LessonVideoStage>
       <Pressable style={StyleSheet.absoluteFill} onPress={() => (controls ? setControls(false) : showControls())} accessibilityLabel={isAr ? 'إظهار عناصر التحكم' : 'Show controls'} />
-      {!ready && !failed ? <ActivityIndicator style={s.spinner} color={GOLD} /> : null}
+      {(!ready || !frameReady) && !failed ? <ActivityIndicator style={s.spinner} color={GOLD} /> : null}
       {failed ? (
         <View style={s.failed}><Text style={s.failedText}>{isAr ? 'ما قدرنا نشغّل الفيديو.' : 'This video couldn’t play.'}</Text></View>
       ) : null}
@@ -215,7 +239,9 @@ const KhanVideoPlayer = forwardRef<KhanVideoHandle, Props>(function KhanVideoPla
 export default KhanVideoPlayer;
 
 const s = StyleSheet.create({
-  frame: { width: '100%', aspectRatio: 9 / 16, maxHeight: 520, backgroundColor: '#000', overflow: 'hidden' },
+  frame: { width: '100%', aspectRatio: 9 / 16, backgroundColor: '#000', overflow: 'hidden' },
+  // Web <video> keeps its intrinsic size unless width and height are explicit.
+  video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   spinner: { position: 'absolute', top: '45%', alignSelf: 'center' },
   failed: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', padding: 24 },
   failedText: { color: '#fff', fontSize: 15, textAlign: 'center' },

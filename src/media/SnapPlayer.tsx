@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TurnlyText as Text } from '../components/TurnlyText';
 import type { Grade12PracticeQuestion } from '../data/grade12';
 import { stabilizeMixedMathText } from '../utils/bidi';
 import { getLocalizedQuestionOption } from '../utils/questionOptions';
 import LessonVideoPlayer, { type LessonVideoControls } from './LessonVideoPlayer';
+import LessonVideoStage, { SilentLessonNote } from './LessonVideoStage';
 import type { LessonSnap, LessonVideoSource } from './lessonMedia';
 
 const GOLD = '#F4C542';
@@ -25,6 +26,10 @@ type Props = {
   /** Questions shown as a quick check between snaps. */
   questions: Grade12PracticeQuestion[];
   initialSnap?: number;
+  /** Source video id, used for framing and the app-drawn captions. */
+  mediaId?: string;
+  /** True until owner-recorded narration exists. */
+  silent?: boolean;
   onClose: () => void;
   onFinish: () => void;
 };
@@ -35,7 +40,7 @@ type Props = {
  * Layout follows the app's writing direction, so in Arabic "next" is on the left.
  */
 export default function SnapPlayer({
-  visible, isAr, title, subtitle, source, posterSource, snaps, questions, initialSnap = 0, onClose, onFinish,
+  visible, isAr, title, subtitle, source, posterSource, snaps, questions, initialSnap = 0, mediaId, silent = false, onClose, onFinish,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(initialSnap);
@@ -46,6 +51,11 @@ export default function SnapPlayer({
   const [rate, setRate] = useState(1);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
+  // The video stays covered after every snap change until playback has really
+  // moved forward from the new start, so the previous snap's last frame (or the
+  // lesson poster, which shows time 0) never sits frozen on screen.
+  const [frameReady, setFrameReady] = useState(false);
+  const firstInRange = useRef<number | null>(null);
   const controlsRef = useRef<LessonVideoControls | null>(null);
   const checkAnim = useRef(new Animated.Value(0)).current;
   const snap = snaps[index];
@@ -56,6 +66,7 @@ export default function SnapPlayer({
     if (!visible) return;
     setIndex(initialSnap); setPhase('video'); setPlaying(true); setStarted(false); setFailed(false);
     setPosition(snaps[initialSnap]?.startSec ?? 0);
+    setFrameReady(false); firstInRange.current = null;
   }, [visible, initialSnap, snaps]);
 
   useEffect(() => {
@@ -67,6 +78,7 @@ export default function SnapPlayer({
     if (next >= snaps.length) { onFinish(); return; }
     setPhase('video'); setPicked(null); setIndex(next);
     setPosition(snaps[next].startSec); setPlaying(true);
+    setFrameReady(false); firstInRange.current = null;
   }, [onFinish, snaps]);
 
   const handleSnapEnd = useCallback(() => {
@@ -101,33 +113,51 @@ export default function SnapPlayer({
     <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
       {/* Modals render outside the app root, so the writing direction is set here. */}
       <View testID="snap-player" style={[st.root, { direction: isAr ? 'rtl' : 'ltr' }]} {...pan.panHandlers}>
-        {posterSource && !started ? (
-          <Image source={posterSource as any} resizeMode="contain" style={[StyleSheet.absoluteFillObject, { direction: 'ltr' }]} />
-        ) : null}
         {!failed ? (
-          <View style={[StyleSheet.absoluteFill, { direction: 'ltr' }]} pointerEvents="none">
-          <LessonVideoPlayer
-            testID="lesson-video"
-            source={source as any}
-            style={st.video}
-            shouldPlay={visible && playing && phase === 'video'}
-            initialPositionSec={snap.startSec}
-            endPositionSec={snap.endSec}
-            onProgress={(time) => { setPosition(time); if (!started && time > snap.startSec + 0.05) setStarted(true); }}
-            onPlayingChange={(value) => { if (value) setStarted(true); }}
-            onPlaybackEnd={handleSnapEnd}
-            onPlaybackError={() => setFailed(true)}
-            nativeControls={false}
-            onControlsReady={(c) => { controlsRef.current = c; }}
-          />
-          </View>
-        ) : (
+          <LessonVideoStage
+            mediaId={mediaId}
+            positionSec={position}
+            isAr={isAr}
+            covered={!frameReady}
+            captionBottom={insets.bottom + 118}
+            reservedTop={insets.top + 110}>
+            <LessonVideoPlayer
+              testID="lesson-video"
+              source={source as any}
+              style={st.video}
+              shouldPlay={visible && playing && phase === 'video'}
+              initialPositionSec={snap.startSec}
+              endPositionSec={snap.endSec}
+              onProgress={(time) => {
+                setPosition(time);
+                if (!started && time > snap.startSec + 0.05) setStarted(true);
+                if (!frameReady && time >= snap.startSec - 0.3 && time < snap.endSec) {
+                  if (firstInRange.current === null) firstInRange.current = time;
+                  else if (time > firstInRange.current + 0.1) setFrameReady(true);
+                }
+              }}
+              onPlayingChange={(value) => { if (value) setStarted(true); }}
+              onPlaybackEnd={handleSnapEnd}
+              onPlaybackError={() => setFailed(true)}
+              nativeControls={false}
+              onControlsReady={(c) => { controlsRef.current = c; }}
+            />
+          </LessonVideoStage>
+        ) : null}
+        {!failed && !frameReady ? (
+          posterSource && snap.startSec < 1 && !started ? (
+            <Image source={posterSource as any} resizeMode="contain" style={[StyleSheet.absoluteFillObject, { direction: 'ltr' }]} />
+          ) : (
+            <ActivityIndicator testID="snap-loading" color={GOLD} style={st.loading} />
+          )
+        ) : null}
+        {failed ? (
           <View style={st.center}>
             <Ionicons name="alert-circle-outline" size={34} color={WHITE} />
             <Text style={st.failText}>{isAr ? 'تعذّر تشغيل هذا المقطع.' : 'This snap could not play.'}</Text>
             <Pressable onPress={() => setFailed(false)} style={st.retry}><Text style={st.retryText}>{isAr ? 'إعادة المحاولة' : 'Try again'}</Text></Pressable>
           </View>
-        )}
+        ) : null}
 
         {/* Tap zones: trailing side goes back, leading side goes forward; long press pauses. */}
         {phase === 'video' && !failed ? (
@@ -157,6 +187,7 @@ export default function SnapPlayer({
               <Text style={st.sub} numberOfLines={1}>
                 {isAr ? `المقطع ${index + 1} من ${snaps.length}` : `Snap ${index + 1} of ${snaps.length}`}{subtitle ? ` · ${subtitle}` : ''}
               </Text>
+              {silent ? <View style={st.silentNote}><SilentLessonNote /></View> : null}
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={isAr ? 'سرعة التشغيل' : 'Playback speed'} style={st.roundBtn}
               onPress={() => { const r = [1, 1.25, 1.5, 0.75][([1, 1.25, 1.5, 0.75].indexOf(rate) + 1) % 4]; setRate(r); controlsRef.current?.setPlaybackRate(r); }}>
@@ -219,6 +250,7 @@ export default function SnapPlayer({
 
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
+  loading: { position: 'absolute', top: '46%', alignSelf: 'center' },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
   failText: { color: WHITE, fontSize: 15, textAlign: 'center' },
   retry: { backgroundColor: GOLD, borderRadius: 99, paddingHorizontal: 20, paddingVertical: 10 },
@@ -238,6 +270,7 @@ const st = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
   titleWrap: { flex: 1, alignItems: 'center' },
+  silentNote: { marginTop: 6 },
   title: { color: WHITE, fontSize: 15, fontWeight: '700' },
   sub: { color: 'rgba(247,244,236,0.72)', fontSize: 12, marginTop: 2 },
   rate: { color: WHITE, fontSize: 13, fontWeight: '700' },

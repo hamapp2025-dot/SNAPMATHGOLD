@@ -22,7 +22,7 @@ import {
 } from '../src/onboarding/flow/answers';
 import { OVERALL_TOTAL, PART_A, STEPS, overallIndex, type Option, type StepDef } from '../src/onboarding/flow/steps';
 import {
-  InfoView, MethodologyView, NameView, PlanContainsView, SocialProofView, SummaryView,
+  InfoView, MethodologyView, NameView, PlanContainsView, SocialProofView, SummaryView, TeacherNoteView,
 } from '../src/onboarding/flow/StepViews';
 
 export { ONBOARDING_KEY };
@@ -267,6 +267,7 @@ export default function OnboardingScreen() {
               ) : null}
               {step.kind === 'socialProof' ? <SocialProofView isAr={isAr} /> : null}
               {step.kind === 'methodology' ? <MethodologyView isAr={isAr} /> : null}
+              {step.kind === 'teacherNote' ? <TeacherNoteView name={name} isAr={isAr} /> : null}
               {step.kind === 'summary' ? (
                 <SummaryView answers={answers} isAr={isAr} topicLabel={id => {
                   const topic = TOPICS.find(item => item.id === id);

@@ -105,8 +105,9 @@ export const SKILLS: Option[] = [
 ];
 
 export const STEPS: StepDef[] = [
-  // Owner cut (build 86): about 15 screens. Removed frequency, confidence, impact,
-  // tutoring, timeline, source, plus the duplicate "right place" info step.
+  // Owner cut (build 86/87): 18 question screens. Removed warm-up, frequency, confidence,
+  // impact, tutoring, timeline, first-step chart, extra skills and source. "Right place"
+  // appears here only; the journey's right-place stage goes straight to placement.
   // ── Part A: before the account ───────────────────────────────────────────
   {
     id: 'name', part: 'a', kind: 'name',
@@ -121,6 +122,19 @@ export const STEPS: StepDef[] = [
     id: 'motivation', part: 'a', kind: 'single', field: 'motivation', options: MOTIVATIONS,
     title: { en: 'Why does this goal matter to you?', ar: 'ليش هالهدف مهم إلك؟' },
     sub: { en: 'Knowing your “why” keeps you going on hard days.', ar: 'لما تعرف “ليش”، بتكمّل حتى بالأيام الصعبة.' },
+  },
+  {
+    id: 'value', part: 'a', kind: 'info', clip: 'hook', icon: 'sparkles-outline',
+    title: { en: 'You’re in the right place', ar: 'إنت بالمكان الصح' },
+    sub: {
+      en: 'Little and often beats cramming. SnapMath gives you short lessons with your teacher and practice that checks every step, so each day builds on the last.',
+      ar: 'شوي كل يوم أحسن من الدرس الطويل قبل الامتحان. سناب ماث بتعطيك دروس قصيرة مع أستاذك وتدريب بيفحص كل خطوة، فكل يوم بيبني على اللي قبله.',
+    },
+  },
+  {
+    id: 'studyLanguage', part: 'a', kind: 'single', field: 'studyLanguage', options: STUDY_LANGUAGES,
+    title: { en: 'Which language do you study math in?', ar: 'بأي لغة بتدرس الرياضيات؟' },
+    sub: { en: 'We’ll match the terms you see in class.', ar: 'رح نستخدم نفس المصطلحات اللي بتشوفها بالصف.' },
   },
   {
     id: 'appLanguage', part: 'a', kind: 'single', field: 'appLanguage', options: APP_LANGUAGES,
@@ -148,6 +162,10 @@ export const STEPS: StepDef[] = [
   {
     id: 'target', part: 'b', kind: 'single', field: 'target', options: TARGETS,
     title: { en: 'What mark are you aiming for?', ar: 'شو العلامة اللي بتطمح إلها؟' },
+  },
+  {
+    id: 'teacherNote', part: 'b', kind: 'teacherNote',
+    title: { en: 'A note from your teacher', ar: 'كلمة من أستاذك' },
   },
   {
     id: 'dailyGoal', part: 'b', kind: 'single', field: 'dailyGoal', options: DAILY_GOALS, clip: 'dailyTime',

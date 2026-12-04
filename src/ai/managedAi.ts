@@ -1,5 +1,6 @@
 import { auth } from '../../firebaseConfig';
 import { runtimeConfig } from '../config/runtimeConfig';
+import { loadAnswers } from '../onboarding/flow/answers';
 
 type ChatMessage = {
   role: 'user' | 'assistant' | 'system';
@@ -54,6 +55,23 @@ async function buildManagedAiHeaders() {
   }
 
   return headers;
+}
+
+/**
+ * The onboarding "study language" answer (Arabic / English / both) decides
+ * which math terms the coach and photo solver use, so explanations match the
+ * terms the student sees in class.
+ */
+async function withStudyLanguage(systemPrompt: string): Promise<string> {
+  const { studyLanguage } = await loadAnswers();
+  const note = studyLanguage === 'en'
+    ? 'The student studies math in English at school: write mathematical terms in English (e.g. derivative, limit, polynomial), even inside Arabic sentences.'
+    : studyLanguage === 'both'
+      ? 'The student studies math in both Arabic and English: give each key mathematical term in Arabic followed by its English term in parentheses the first time it appears.'
+      : studyLanguage === 'ar'
+        ? 'The student studies math in Arabic at school: use the standard Jordanian Arabic mathematical terms.'
+        : '';
+  return note ? `${systemPrompt}\n\n${note}` : systemPrompt;
 }
 
 function wait(ms: number) {
@@ -128,7 +146,7 @@ export async function requestManagedAiChat(params: {
 
   const data = await postManagedAiJson(url, {
     messages: params.messages,
-    systemPrompt: params.systemPrompt,
+    systemPrompt: await withStudyLanguage(params.systemPrompt),
     contextPrompt: params.contextPrompt ?? null,
     locale: params.isAr ? 'ar' : 'en',
     client: 'snapmathacademy-mobile',
@@ -157,7 +175,7 @@ export async function requestManagedVisionSolve(params: {
 
   const data = await postManagedAiJson(url, {
     imageBase64: params.base64Image,
-    systemPrompt: params.systemPrompt,
+    systemPrompt: await withStudyLanguage(params.systemPrompt),
     locale: params.isAr ? 'ar' : 'en',
     client: 'snapmathacademy-mobile',
   });

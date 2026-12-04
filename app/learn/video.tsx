@@ -14,6 +14,7 @@ import { canOpenUnit } from '../../src/subscriptions/subscriptionAccess';
 import { ITEM_BY_ID, UNIT_BY_ID, lessonSource, unitSequence, type CourseItem } from '../../src/learning/khan/course';
 import { isItemDone, itemHref } from '../../src/learning/khan/progress';
 import { activeCueIndex, transcriptFor } from '../../src/learning/khan/transcripts';
+import { LESSON_MEDIA_ASSET_OVERRIDES } from '../../src/media/lessonMediaOverrides.generated';
 import { useKhan } from '../../src/learning/khan/useKhan';
 import KhanVideoPlayer, { type KhanVideoHandle } from '../../src/learning/khan/KhanVideoPlayer';
 import { KindBadge, MathText, SkillMeter, formatClock, styles as ui } from '../../src/learning/khan/KhanUI';
@@ -68,8 +69,8 @@ function VideoContent({ item }: { item?: CourseItem }) {
   const title = isAr ? item.titleAr : item.titleEn;
   const formulas = source?.lesson.keyFormulas ?? [];
   const description = isAr
-    ? `الوحدة ${unit?.number ?? ''}: ${unit?.titleAr ?? ''}. أستاذك بيشرح ${item.titleAr} خطوة بخطوة، مع ترجمة عربية على الشاشة.`
-    : `Unit ${unit?.number ?? ''}: ${unit?.titleEn ?? ''}. Your teacher explains ${item.titleEn} step by step, with Arabic captions on screen.`;
+    ? `الوحدة ${unit?.number ?? ''}: ${unit?.titleAr ?? ''}. شرح ${item.titleAr} خطوة بخطوة بالرسم، مع ترجمة عربية على الشاشة.`
+    : `Unit ${unit?.number ?? ''}: ${unit?.titleEn ?? ''}. ${item.titleEn}, explained step by step with animated drawings and on-screen captions.`;
 
   const share = async () => {
     haptic.light();
@@ -90,6 +91,8 @@ function VideoContent({ item }: { item?: CourseItem }) {
           endSec={item.video.endSec}
           initialSec={initial}
           isAr={isAr}
+          mediaId={item.video.mediaId}
+          silent={!(LESSON_MEDIA_ASSET_OVERRIDES as Record<string, { narrationAvailable?: boolean }>)[item.video.mediaId]?.narrationAvailable}
           onTime={setTime}
           onProgress={(position, delta) => { void khan.recordVideo(item.id, position, delta, item.durationSec ?? 0); }}
           onEnded={() => haptic.success()}
