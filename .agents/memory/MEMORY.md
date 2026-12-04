@@ -12,3 +12,4 @@
 - [Lesson snaps](lesson-snaps.md) — lessons ≤5 min split into parts sharing the parent video; ~1-min snaps cut on scene changes.
 - [Coach video & launch](coach-video-and-launch.md) — full-bleed BoldVoice clip rules; native splash is plain navy so the JS logo animation is visible.
 - [Khan learning experience](khan-learning.md) — Khan flow for lessons/practice, BoldVoice for onboarding; offline = bundled, transcripts = captions.
+- [Free scans & feature names](free-scans.md) — 3 free photo scans (app + proxy); Arabic names حلّ بالصورة / المدرّب الذكي.
