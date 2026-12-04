@@ -16,7 +16,7 @@ const STRINGS = {
   profile:     { en: 'Profile',    ar: 'الملف الشخصي' },
   tabHome:     { en: 'Home',       ar: 'الرئيسية' },
   tabPractice: { en: 'Practice',   ar: 'التمارين' },
-  tabCoach:    { en: 'Coach',      ar: 'المدرب' },
+  tabCoach:    { en: 'Coach',      ar: 'المدرّب الذكي' },
   tabProfile:  { en: 'Profile',    ar: 'الحساب' },
 
   // App name (display)
@@ -363,7 +363,7 @@ const STRINGS = {
   practiceBookmarksTitle: { en: 'Bookmarks', ar: 'الإشارات المرجعية' },
   practiceBookmarksSaved: { en: '{{count}} saved', ar: '{{count}} محفوظة' },
   practiceBookmarksEmpty: { en: 'None saved yet', ar: 'لا توجد إشارات بعد' },
-  practiceScanPill: { en: 'MathScan - Snap a problem', ar: 'MathScan - صوّر مسألتك' },
+  practiceScanPill: { en: 'MathScan - Snap a problem', ar: 'حلّ بالصورة - صوّر مسألتك' },
   soundLibraryTitle: { en: 'Math Library', ar: 'مكتبة الرياضيات' },
   soundLibraryCoreTopics: { en: 'Core Topics', ar: 'مواضيع أساسية' },
   soundLibraryAdvancedTopics: { en: 'Advanced Topics', ar: 'مواضيع متقدمة' },

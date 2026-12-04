@@ -21,6 +21,10 @@ const REQUIRE_PREMIUM_AI = readBooleanEnv('REQUIRE_PREMIUM_AI', !!REVENUECAT_SEC
 const PREMIUM_CACHE_ACTIVE_MS = readNumberEnv('PREMIUM_CACHE_ACTIVE_MS', 5 * 60_000);
 const PREMIUM_CACHE_INACTIVE_MS = readNumberEnv('PREMIUM_CACHE_INACTIVE_MS', 30_000);
 const premiumCache = new Map();
+// Free students get a few Snap Solver scans before the paywall. Counted per
+// signed-in Firebase uid in memory (a restart resets it; the app counts too).
+const FREE_VISION_SCANS = readNumberEnv('FREE_VISION_SCANS', 3);
+const freeVisionUsage = new Map();
 // Owner tester accounts (Firebase UIDs) that get paid AI without a subscription.
 // Same list as the app's testerAccess.ts; override with TESTER_UIDS=uid1,uid2.
 const TESTER_UIDS = new Set(
@@ -277,6 +281,22 @@ async function requirePremium(req, res, next) {
   return next();
 }
 
+function requirePremiumOrFreeScan(req, res, next) {
+  const uid = req.aiUser?.uid;
+  return requirePremium(req, {
+    status(code) {
+      if (code === 402 && uid && !uid.startsWith('anon:')) {
+        const used = freeVisionUsage.get(uid) || 0;
+        if (used < FREE_VISION_SCANS) {
+          freeVisionUsage.set(uid, used + 1);
+          return { json: () => next() };
+        }
+      }
+      return res.status(code);
+    },
+  }, next);
+}
+
 function sanitizeMessages(raw) {
   if (!Array.isArray(raw)) return [];
 
@@ -468,7 +488,7 @@ app.post('/ai/chat', authenticateRequest, applyRateLimit, requirePremium, async 
   return res.json({ reply });
 });
 
-app.post('/ai/vision', authenticateRequest, applyRateLimit, requirePremium, async (req, res) => {
+app.post('/ai/vision', authenticateRequest, applyRateLimit, requirePremiumOrFreeScan, async (req, res) => {
   const imageBase64 = readString(req.body?.imageBase64).replace(
     /^data:image\/[a-zA-Z0-9.+-]+;base64,/,
     '',

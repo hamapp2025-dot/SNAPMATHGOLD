@@ -3,6 +3,7 @@ import { InputAccessoryView, Keyboard, Platform, Pressable, StyleSheet, Text as 
 import { useT } from '../config/LanguageContext';
 import { useAppTheme } from '../theme/ThemeContext';
 import { fontForWeight, TURNLY_FONTS, type TurnlyTextVariant } from '../theme/typography';
+import { stabilizeMixedMathText } from '../utils/bidi';
 
 function flattenStyles(style: StyleProp<TextStyle>) {
   return StyleSheet.flatten(style) ?? {};
@@ -84,7 +85,20 @@ export function TurnlyText({
     adjusted.textAlign = flat.textAlign === 'left' ? 'right' : 'left';
   }
 
-  return <NativeText {...props} style={[style, adjusted]}>{children}</NativeText>;
+  return <NativeText {...props} style={[style, adjusted]}>{isolateFormulas(children, isAr)}</NativeText>;
+}
+
+/**
+ * Arabic text: every formula / Latin run is wrapped in a left-to-right isolate so
+ * math never reorders with the right-to-left sentence around it.
+ */
+function isolateFormulas(children: React.ReactNode, isAr: boolean): React.ReactNode {
+  if (!isAr) return children;
+  if (typeof children === 'string') return stabilizeMixedMathText(children, true);
+  if (Array.isArray(children) && children.length && children.every((c) => typeof c === 'string' || typeof c === 'number')) {
+    return stabilizeMixedMathText(children.join(''), true);
+  }
+  return children;
 }
 
 export function TurnlyTextInput({ style, ...props }: TextInputProps) {

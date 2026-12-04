@@ -16,7 +16,7 @@ import { Halo, PopIn, ProjectionChart, RiseIn } from '../src/onboarding/motion';
 import { haptic } from '../src/utils/haptics';
 
 /** Weekly gain used for the illustrative projection, by daily minutes. */
-const WEEKLY_GAIN: Record<string, number> = { '10': 0.05, '20': 0.075, '30': 0.095, '60': 0.115 };
+const WEEKLY_GAIN: Record<string, number> = { '5': 0.04, '10': 0.05, '15': 0.065, '20': 0.075, '30': 0.095, '60': 0.115 };
 
 const LEVELS: Record<string, { en: string; ar: string }> = {
   foundation: { en: 'Build the foundations', ar: 'ثبّت الأساسيات' },
@@ -37,16 +37,14 @@ export default function PersonalizedPlanScreen() {
   useEffect(() => {
     AsyncStorage.multiGet(['@snapmath_goal', '@snapmath_starting_level', '@snapmath_study_goal']).then(values => {
       const saved = Object.fromEntries(values.map(([key, value]) => [key, value ?? '']));
-      if (/^(10|20|30|60)$/.test(saved['@snapmath_goal'])) setGoal(saved['@snapmath_goal']);
+      if (/^(5|10|15|20|30|60)$/.test(saved['@snapmath_goal'])) setGoal(saved['@snapmath_goal']);
       if (saved['@snapmath_starting_level']) setSelfLevel(saved['@snapmath_starting_level']);
       if (saved['@snapmath_study_goal']) setStudyGoal(saved['@snapmath_study_goal']);
     }).catch(() => {});
   }, []);
-  useEffect(() => {
-    if (!learning.loading && !learning.state.placement?.completedAt) {
-      router.replace('/placement');
-    }
-  }, [learning.loading, learning.state.placement?.completedAt, router]);
+  // No redirect back to the level check: the plan screen never repeats the placement
+  // screen. Without a finished assessment the plan uses the student's own answers.
+  const hasPlacement = !!learning.state.placement?.completedAt;
 
   const studyGoalLabel = studyGoal === 'understand'
     ? (isAr ? 'فهم الأفكار الأساسية' : 'understanding the big ideas')
@@ -55,7 +53,8 @@ export default function PersonalizedPlanScreen() {
       : studyGoal === 'exam-score'
         ? (isAr ? 'رفع علامة الامتحان' : 'improving your exam score')
         : (isAr ? 'هدفك الدراسي' : 'your study goal');
-  const level = learning.state.placement?.level ?? 'building';
+  const level = learning.state.placement?.level
+    ?? (selfLevel === 'new' ? 'foundation' : selfLevel === 'confident' ? 'advancing' : 'building');
   const levelLabel = LEVELS[level] ?? LEVELS.building;
   const selfLevelLabel = selfLevel === 'new'
     ? (isAr ? 'بداية جديدة' : 'A fresh start')
@@ -126,8 +125,8 @@ export default function PersonalizedPlanScreen() {
           </View>
           <TurnlyText style={{ color: theme.muted, fontSize: 12, lineHeight: 18, textAlign: isAr ? 'right' : 'left' }}>
             {isAr
-              ? `تقدير توضيحي مبني على تقييمك وهدف ${goal} دقيقة يومياً، وليس وعداً بنتيجة.`
-              : `An illustration based on your placement and a ${goal}-minute daily goal, not a guaranteed result.`}
+              ? `تقدير توضيحي مبني على ${hasPlacement ? 'تقييمك' : 'إجاباتك'} وهدف ${goal} دقيقة يومياً، وليس وعداً بنتيجة.`
+              : `An illustration based on your ${hasPlacement ? 'placement' : 'answers'} and a ${goal}-minute daily goal, not a guaranteed result.`}
           </TurnlyText>
         </LearningCard>
       </RiseIn>

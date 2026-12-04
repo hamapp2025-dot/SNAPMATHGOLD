@@ -19,7 +19,7 @@ const TIMES = [
 function timeLabel(hour: number, minute: number, isAr: boolean) {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
-  return date.toLocaleTimeString(isAr ? 'ar-JO' : 'en-US', {
+  return date.toLocaleTimeString(isAr ? 'ar-JO-u-nu-latn' : 'en-US', {
     hour: 'numeric',
     minute: '2-digit',
   });

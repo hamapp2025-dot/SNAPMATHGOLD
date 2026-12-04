@@ -13,6 +13,7 @@ import { useScoreHistory, type ScoreEntry } from '../src/hooks/useScoreHistory';
 import { useXP } from '../src/hooks/useXP';
 import { ALL_UNITS } from '../src/data/grade12';
 import { buildCompletedLessonIdSet, countCompletedLessonsInUnit } from '../src/utils/lessonProgress';
+import ProgressReportSection from '../src/learning/khan/ProgressReportSection';
 import { LearningCard, LearningHeader, LearningNotice, LearningPrimaryAction, LearningProgress, LearningScreen } from '../src/learning/LearningUI';
 
 function ScoreRow({ entry, isAr, theme }: { entry: ScoreEntry; isAr: boolean; theme: ReturnType<typeof useAppTheme>['theme'] }) {
@@ -123,9 +124,11 @@ export default function ProgressScreen() {
             </LearningCard>
           </View>
 
+          <ProgressReportSection />
+
           <View style={[styles.sectionHeading, isAr && styles.rowRtl]}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>{isAr ? 'سجل التدريب' : 'Practice history'}</Text>
-            <Text style={[styles.sectionMeta, { color: theme.muted }]}>{isAr ? 'آخر ٧ أيام' : 'Last 7 days'}</Text>
+            <Text style={[styles.sectionMeta, { color: theme.muted }]}>{isAr ? 'آخر 7 أيام' : 'Last 7 days'}</Text>
           </View>
           <LearningCard style={styles.historyCard}>
             <HistoryChart attempts={learning.state.attempts} isAr={isAr} theme={theme} />
@@ -228,7 +231,7 @@ function HistoryChart({ attempts, isAr, theme }: {
       const correct = items.filter(item => item.correct).length;
       return {
         key,
-        label: date.toLocaleDateString(isAr ? 'ar-JO' : 'en-US', { weekday: 'narrow' }),
+        label: date.toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-US', { weekday: 'narrow' }),
         count: items.length,
         score: items.length ? Math.round(correct / items.length * 100) : 0,
       };

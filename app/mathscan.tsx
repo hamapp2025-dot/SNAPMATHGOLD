@@ -36,6 +36,7 @@ import { useSubscription } from '../src/subscriptions/SubscriptionContext';
 import { canAccessFeature } from '../src/subscriptions/subscriptionAccess';
 import MilestoneModal from '../components/MilestoneModal';
 import PremiumAccessScreen from '../components/PremiumAccessScreen';
+import { FREE_SCAN_LIMIT, getFreeScansUsed, recordFreeScan } from '../src/utils/freeScans';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { formatMathDisplayText } from '../src/utils/mathText';
 import { withAlpha } from '../src/theme/colorUtils';
@@ -442,15 +443,27 @@ type AIResult = {
 
 export default function MathScanScreen() {
   const { currentTier } = useSubscription();
+  const premium = canAccessFeature(currentTier, 'mathscan');
+  const [freeUsed, setFreeUsed] = useState<number | null>(null);
 
-  if (!canAccessFeature(currentTier, 'mathscan')) {
-    return <PremiumAccessScreen feature="mathscan" />;
-  }
+  useEffect(() => {
+    if (premium) return;
+    void getFreeScansUsed().then(setFreeUsed);
+  }, [premium]);
 
-  return <MathScanContent />;
+  if (premium) return <MathScanContent />;
+  if (freeUsed === null) return <View style={{ flex: 1 }} />;
+  // Free students get FREE_SCAN_LIMIT real scans before the paywall.
+  if (freeUsed >= FREE_SCAN_LIMIT) return <PremiumAccessScreen feature="mathscan" />;
+  return (
+    <MathScanContent
+      freeScansLeft={FREE_SCAN_LIMIT - freeUsed}
+      onFreeScanUsed={() => { void recordFreeScan().then(setFreeUsed); }}
+    />
+  );
 }
 
-function MathScanContent() {
+function MathScanContent({ freeScansLeft, onFreeScanUsed }: { freeScansLeft?: number; onFreeScanUsed?: () => void } = {}) {
   const router = useRouter();
   const { theme } = useAppTheme();
   const { isAr } = useT();
@@ -531,6 +544,7 @@ function MathScanContent() {
               fromAI: true,
             };
             setProblem(resolvedProblem);
+            onFreeScanUsed?.();
             const { leveledUp, newStreak } = await addXP(15);
             setXpEarned(15);
             if (leveledUp) setMilestone(isAr ? '🎉 ارتقيت مستوى!' : '🎉 Level Up!');
@@ -547,7 +561,7 @@ function MathScanContent() {
       Alert.alert(
         isAr ? 'يتطلب اشتراك Premium' : 'Premium required',
         isAr
-          ? 'MathScan جزء من اشتراك Premium، ولم نجد اشتراكاً فعّالاً لهذا الحساب. افتح الاشتراك أو استعد مشترياتك ثم حاول مرة أخرى.'
+          ? 'حلّ بالصورة جزء من اشتراك Premium، ولم نجد اشتراكاً فعّالاً لهذا الحساب. افتح الاشتراك أو استعد مشترياتك ثم حاول مرة أخرى.'
           : 'MathScan is part of Premium, and we could not find an active subscription for this account. Open Premium or restore purchases, then try again.',
       );
       setPhase('camera');
@@ -578,7 +592,7 @@ function MathScanContent() {
         setMilestone(isAr ? `🔥 ${streak + 1} أيام متتالية!` : `🔥 ${streak + 1}-day streak!`);
       setPhase('result');
     }, 2200);
-  }, [addXP, isAr, streak, aiMode]);
+  }, [addXP, isAr, streak, aiMode, onFreeScanUsed]);
 
   // ── Permission gate ──────────────────────────────────────────────────────────
   if (!permission) {
@@ -597,7 +611,7 @@ function MathScanContent() {
         <View style={[s.center, { backgroundColor: theme.bg }]}>
           <Ionicons name="camera-outline" size={56} color={GOLD} style={{ marginBottom: 20 }} />
           <Text style={[s.permTitle, { color: theme.text }]}>
-            {isAr ? 'يحتاج MathScan إذن الكاميرا' : 'MathScan needs Camera Access'}
+            {isAr ? 'يحتاج حلّ بالصورة إذن الكاميرا' : 'MathScan needs Camera Access'}
           </Text>
           <Text style={[s.permSub, { color: theme.muted }]}>
             {isAr ? 'صوّر مسألتك الرياضية للحصول على إرشاد خطوة بخطوة' : 'Point your camera at any math problem for step-by-step guidance'}
@@ -819,7 +833,7 @@ function MathScanContent() {
           <TouchableOpacity onPress={() => router.back()} style={s.topBarBtn} activeOpacity={0.8}>
             <Ionicons name="close" size={24} color="#FFF" />
           </TouchableOpacity>
-          <Text style={s.topBarTitle}>{isAr ? 'ماسح الرياضيات' : 'MathScan'}</Text>
+          <Text style={s.topBarTitle}>{isAr ? 'حلّ بالصورة' : 'MathScan'}</Text>
           <View style={[s.topBarActions, isAr && s.rowRtl]}>
             <TouchableOpacity
               onPress={() => setFlash((f) => (f === 'off' ? 'on' : 'off'))}

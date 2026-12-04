@@ -147,7 +147,7 @@ function ChapterContent() {
     [placement, unit],
   );
   const placementDate = placement?.completedAt
-    ? new Date(placement.completedAt).toLocaleDateString(isAr ? 'ar-JO' : 'en-US', { month: 'short', day: 'numeric' })
+    ? new Date(placement.completedAt).toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric' })
     : '';
 
   const progressPct = useMemo(() => {

@@ -22,7 +22,7 @@ import {
 } from '../src/onboarding/flow/answers';
 import { OVERALL_TOTAL, PART_A, STEPS, overallIndex, type Option, type StepDef } from '../src/onboarding/flow/steps';
 import {
-  FirstStepView, InfoView, MethodologyView, NameView, PlanContainsView, SocialProofView, SummaryView, TeacherNoteView,
+  InfoView, MethodologyView, NameView, PlanContainsView, SocialProofView, SummaryView,
 } from '../src/onboarding/flow/StepViews';
 
 export { ONBOARDING_KEY };
@@ -233,9 +233,7 @@ export default function OnboardingScreen() {
   const showContinue = step.kind !== 'single' && step.kind !== 'notifications';
   const continueLabel = step.id === 'planContains'
     ? (isAr ? 'يلّا نبدأ' : 'Let’s go')
-    : step.id === 'socialProof' && !auth.currentUser
-      ? (isAr ? 'أنشئ حسابي' : 'Create my account')
-      : (isAr ? 'متابعة' : 'Continue');
+    : (isAr ? 'متابعة' : 'Continue');
   const slideFrom = (isAr ? -1 : 1) * direction * 42;
 
   return (
@@ -269,8 +267,6 @@ export default function OnboardingScreen() {
               ) : null}
               {step.kind === 'socialProof' ? <SocialProofView isAr={isAr} /> : null}
               {step.kind === 'methodology' ? <MethodologyView isAr={isAr} /> : null}
-              {step.kind === 'teacherNote' ? <TeacherNoteView name={name} isAr={isAr} /> : null}
-              {step.kind === 'firstStep' ? <FirstStepView isAr={isAr} /> : null}
               {step.kind === 'summary' ? (
                 <SummaryView answers={answers} isAr={isAr} topicLabel={id => {
                   const topic = TOPICS.find(item => item.id === id);

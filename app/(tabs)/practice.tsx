@@ -149,7 +149,7 @@ function PracticeContent() {
         <MenuRow
           icon="scan-outline"
           colors={theme.primaryGradient}
-          title={isAr ? 'تدرّب على مسألة · MathScan' : 'Practice a question · MathScan'}
+          title={isAr ? 'تدرّب على مسألة · حلّ بالصورة' : 'Practice a question · MathScan'}
           subtitle={isAr ? 'صوّر مسألة أو اكتبها واحصل على شرح خطواتها' : 'Snap or type a problem for guided steps'}
           isAr={isAr}
           theme={theme}

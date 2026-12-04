@@ -24,9 +24,9 @@ export const SubscriptionFeatureCopy = {
   mathscan: {
     icon: 'scan-outline',
     shortLabelEn: 'MathScan',
-    shortLabelAr: 'MathScan',
+    shortLabelAr: 'حلّ بالصورة',
     titleEn: 'MathScan is part of Premium',
-    titleAr: 'MathScan ضمن الخطة المميزة',
+    titleAr: 'حلّ بالصورة ضمن الخطة المميزة',
     bodyEn: 'Subscribe to Premium to scan textbook questions and get step-by-step Jordan-style guidance.',
     bodyAr: 'اشترك في الخطة المميزة لمسح أسئلة الكتاب والحصول على إرشاد خطوة بخطوة بأسلوب الأردن.',
     highlightsEn: [
@@ -43,9 +43,9 @@ export const SubscriptionFeatureCopy = {
   aiChat: {
     icon: 'chatbubble-ellipses-outline',
     shortLabelEn: 'AI Coach',
-    shortLabelAr: 'المدرب الذكي',
+    shortLabelAr: 'المدرّب الذكي',
     titleEn: 'AI Coach is part of Premium',
-    titleAr: 'المدرب الذكي ضمن الخطة المميزة',
+    titleAr: 'المدرّب الذكي ضمن الخطة المميزة',
     bodyEn: 'Subscribe to Premium for Grade 12 explanations and guided math help.',
     bodyAr: 'اشترك في الخطة المميزة للحصول على شروحات الصف الثاني عشر والمساعدة الموجّهة في الرياضيات.',
     highlightsEn: [

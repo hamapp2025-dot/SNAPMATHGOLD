@@ -28,7 +28,7 @@ export const legalDocuments: Record<'terms' | 'privacy', LegalDocument> = {
         { ar: 'تنطبق كذلك اتفاقية ترخيص المستخدم النهائي القياسية من Apple على استخدام التطبيق.', en: 'Apple’s standard End User License Agreement also applies to your use of the app.' },
       ] },
       { ar: 'المساعدة بالذكاء الاصطناعي', en: 'AI assistance', paragraphs: [
-        { ar: 'يستخدم المدرّب الذكي و MathScan نماذج ذكاء اصطناعي لشرح الحلول. قد تحتوي الإجابات أحياناً على أخطاء، لذا راجع الخطوات وتأكد منها مع معلمك أو كتابك المدرسي.', en: 'The AI tutor and MathScan use AI models to explain solutions. Answers can sometimes contain mistakes, so check the steps and confirm them with your teacher or textbook.' },
+        { ar: 'يستخدم المدرّب الذكي و حلّ بالصورة نماذج ذكاء اصطناعي لشرح الحلول. قد تحتوي الإجابات أحياناً على أخطاء، لذا راجع الخطوات وتأكد منها مع معلمك أو كتابك المدرسي.', en: 'The AI tutor and MathScan use AI models to explain solutions. Answers can sometimes contain mistakes, so check the steps and confirm them with your teacher or textbook.' },
         { ar: 'التطبيق أداة مساعدة للتعلّم ولا يضمن نتيجة معينة في الامتحانات. لا تستخدم التطبيق للغش في الامتحانات أو لمخالفة تعليمات مدرستك.', en: 'The app is a learning aid and does not guarantee any exam result. Do not use it to cheat in exams or to break your school’s rules.' },
       ] },
       { ar: 'الاستخدام المقبول والملكية الفكرية', en: 'Acceptable use and intellectual property', paragraphs: [
@@ -50,7 +50,7 @@ export const legalDocuments: Record<'terms' | 'privacy', LegalDocument> = {
         { ar: 'بيانات الحساب: البريد الإلكتروني والاسم ومعرّف الحساب عند التسجيل بالبريد أو عبر Apple أو Google. عند استخدام Apple يمكنك اختيار إخفاء بريدك.', en: 'Account data: your email, name and account ID when you sign up with email, Apple or Google. With Apple you can choose to hide your email.' },
         { ar: 'بيانات التعلّم: الصف ونقاط الخبرة وسلسلة الأيام وسجل الدروس والإشارات المرجعية، وتتم مزامنتها مع حسابك لتستعيدها على أجهزتك. نتائج اختبار تحديد المستوى وتفضيلاتك تبقى محفوظة على جهازك.', en: 'Learning data: your grade, XP, streak, lesson history and bookmarks, synced to your account so you can restore them on your devices. Placement results and preferences stay stored on your device.' },
         { ar: 'تقييمات الدروس: عند تقييم درس نرسل التقييم والتعليق واسم الدرس ولغة التطبيق ونوع الجهاز وإصدار التطبيق إلى فريقنا لتحسين الدروس، دون ربطها باسمك أو بريدك أو حسابك. لا تكتب معلومات شخصية في التعليق.', en: 'Lesson ratings: when you rate a lesson, we send the rating, your comment, the lesson name, app language, device type and app version to our team to improve lessons, without linking them to your name, email or account. Please do not write personal details in the comment.' },
-        { ar: 'محتوى الذكاء الاصطناعي: الرسائل التي تكتبها للمدرّب الذكي والصور أو الحلول التي ترسلها عبر MathScan أو ميزة تصحيح الحل.', en: 'AI content: messages you write to the AI tutor and photos or working you send through MathScan or the check-my-work feature.' },
+        { ar: 'محتوى الذكاء الاصطناعي: الرسائل التي تكتبها للمدرّب الذكي والصور أو الحلول التي ترسلها عبر حلّ بالصورة أو ميزة تصحيح الحل.', en: 'AI content: messages you write to the AI tutor and photos or working you send through MathScan or the check-my-work feature.' },
         { ar: 'بيانات الاشتراك: حالة الاشتراك وسجل المشتريات المرتبط بمعرّف التطبيق. لا نستلم بيانات بطاقتك البنكية أبداً.', en: 'Subscription data: your subscription status and purchase records linked to an app user ID. We never receive your card details.' },
       ] },
       { ar: 'الكاميرا والصور والإشعارات', en: 'Camera, photos and notifications', paragraphs: [
@@ -62,7 +62,7 @@ export const legalDocuments: Record<'terms' | 'privacy', LegalDocument> = {
       ] },
       { ar: 'مزودو الخدمة', en: 'Service providers', paragraphs: [
         { ar: 'Google Firebase: تسجيل الدخول وحفظ بيانات التعلّم المتزامنة وتقييمات الدروس.', en: 'Google Firebase: sign-in and storage of synced learning data and lesson ratings.' },
-        { ar: 'OpenAI: معالجة رسائل المدرّب الذكي وصور MathScan لإنتاج الشرح. تمر الطلبات عبر خادمنا الذي يتحقق من حسابك ولا يحتفظ بنص الرسائل أو الصور.', en: 'OpenAI: processing AI tutor messages and MathScan photos to produce explanations. Requests pass through our server, which verifies your account and does not keep the message text or photos.' },
+        { ar: 'OpenAI: معالجة رسائل المدرّب الذكي وصور حلّ بالصورة لإنتاج الشرح. تمر الطلبات عبر خادمنا الذي يتحقق من حسابك ولا يحتفظ بنص الرسائل أو الصور.', en: 'OpenAI: processing AI tutor messages and MathScan photos to produce explanations. Requests pass through our server, which verifies your account and does not keep the message text or photos.' },
         { ar: 'Apple و RevenueCat: معالجة المشتريات والتحقق من حالة الاشتراك، بما في ذلك تحقق خادمنا من اشتراكك قبل طلبات الذكاء الاصطناعي.', en: 'Apple and RevenueCat: processing purchases and checking subscription status, including our server checking your subscription before AI requests.' },
         { ar: 'نتجنّب إرسال معلومات شخصية لا حاجة لها. لا تضمّن في الصور أو الرسائل اسمك الكامل أو رقم هاتفك أو أي معلومات شخصية أخرى.', en: 'We avoid sending personal information that is not needed. Please do not include your full name, phone number or other personal details in photos or messages.' },
       ] },

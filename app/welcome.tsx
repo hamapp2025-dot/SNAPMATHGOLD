@@ -21,13 +21,12 @@ type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
 
 
 /**
- * Seconds into the teacher's welcome clip at which each line appears, so the
- * text lands with the teacher rather than all at once. Timers are a fallback
- * when the clip cannot report its position (for example when it fails to load).
+ * Splash and welcome are one screen (owner, build 86): the title, tagline and
+ * buttons arrive together right after the launch mark dissolves, instead of a
+ * bare video frame that read as a separate splash.
  */
-const LINE_CUES = [0.1, 1.9, 4.0];
-/** The buttons never wait for the clip: a student who wants to start can start. */
-const CTA_DELAY_MS = 1200;
+const LINE_CUES = [0, 0.12, 0.24];
+const CTA_DELAY_MS = 360;
 
 function normalizeNextRoute(value: string | string[] | undefined): NextRoute {
   const route = Array.isArray(value) ? value[0] : value;
@@ -66,7 +65,7 @@ export default function WelcomeScreen() {
   useEffect(() => {
     if (!launchDone) return undefined;
     const timers = LINE_CUES.map((cue, index) =>
-      setTimeout(() => setRevealed(previous => Math.max(previous, index + 1)), (cue + 1.0) * 1000),
+      setTimeout(() => setRevealed(previous => Math.max(previous, index + 1)), (cue + 0.15) * 1000),
     );
     timers.push(setTimeout(() => setShowCta(true), CTA_DELAY_MS));
     return () => timers.forEach(clearTimeout);

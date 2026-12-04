@@ -100,15 +100,6 @@ export default function ForYouScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingTop: 0, paddingBottom: insets.bottom + 148 }]}
       >
-        {/* Full-bleed coach video at the top of Home, under the status bar (BoldVoice). */}
-        <TeacherVideoPanel
-          clipId="todayPlan"
-          isAr={isAr}
-          coach
-          active={homeFocused}
-          bleed={18}
-          underStatusBar
-        />
 
         <View style={[styles.greeting, isAr && styles.rtl]}>
           <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
@@ -143,6 +134,9 @@ export default function ForYouScreen() {
           {timeOfDayGreeting(isAr, studentName)}
         </TurnlyText>
 
+        {/* After onboarding the teacher is a small card, not a full-bleed hero (owner, build 86). */}
+        <TeacherVideoPanel clipId="todayPlan" isAr={isAr} coach active={homeFocused} card />
+
         <MyCoursesCard isAr={isAr} />
 
         {learning.error ? (
@@ -161,7 +155,7 @@ export default function ForYouScreen() {
                 </TurnlyText>
                 <TurnlyText variant="heading" style={[styles.sectionTitle, { color: theme.text }]}>
                   {placementComplete
-                    ? (isAr ? '١٠–١٥ دقيقة مركزة' : 'A focused 10–15 minutes')
+                    ? (isAr ? '10–15 دقيقة مركزة' : 'A focused 10–15 minutes')
                     : (isAr ? 'خطوتك الأولى' : 'Your first step')}
                 </TurnlyText>
               </View>

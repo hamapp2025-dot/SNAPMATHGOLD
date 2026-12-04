@@ -49,11 +49,21 @@ type LayoutProps = {
   /** Extra space above the Sound pill, for screens that overlay a top bar. */
   controlsTop?: number;
   compact?: boolean;
+  /** Small rounded card inside the page padding (Home after onboarding). */
+  card?: boolean;
 };
 
-function usePanelLayout({ bleed = 20, topBleed = 0, underStatusBar = false, controlsTop = 0, compact = false }: LayoutProps) {
+function usePanelLayout({ bleed = 20, topBleed = 0, underStatusBar = false, controlsTop = 0, compact = false, card = false }: LayoutProps) {
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  if (card) {
+    return {
+      height: 190,
+      statusInset: 0,
+      pillTop: 10,
+      frameStyle: { height: 190, borderRadius: 22 },
+    };
+  }
   const height = Math.round(Math.min(560, Math.max(compact ? 280 : 320, screenHeight * (compact ? 0.46 : 0.55))));
   const statusInset = underStatusBar || topBleed > 0 ? insets.top : 0;
   return {
@@ -105,6 +115,7 @@ function TeacherVideoPanelInner({
   topBleed,
   underStatusBar,
   controlsTop,
+  card,
 }: {
   clipId: TeacherClipId;
   isAr: boolean;
@@ -122,7 +133,7 @@ function TeacherVideoPanelInner({
   onEnded?: () => void;
 } & LayoutProps) {
   const { theme } = useAppTheme();
-  const layout = usePanelLayout({ bleed, topBleed, underStatusBar, controlsTop, compact });
+  const layout = usePanelLayout({ bleed, topBleed, underStatusBar, controlsTop, compact, card });
   const clip = TEACHER_CLIPS[clipId];
   const speaks = voice || coach;
   const [sessionMuted, setSessionMuted] = useTeacherMuted();

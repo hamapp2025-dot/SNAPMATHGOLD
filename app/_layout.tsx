@@ -183,6 +183,7 @@ function RootLayoutInner() {
               <Stack.Screen name="your-journey" options={{ headerShown: false }} />
               <Stack.Screen name="formula-library" options={{ headerShown: false }} />
               <Stack.Screen name="legal" options={{ headerShown: false }} />
+              <Stack.Screen name="about" options={{ headerShown: false }} />
               <Stack.Screen name="learn" options={{ headerShown: false }} />
             </Stack>
           </View>

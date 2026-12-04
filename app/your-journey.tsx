@@ -40,7 +40,7 @@ export default function YourJourneyScreen() {
   const placement = learning.state.placement;
   const placementScore = placement?.accuracy ?? placement?.baselineScore ?? null;
   const placementDate = placement?.completedAt
-    ? new Date(placement.completedAt).toLocaleDateString(isAr ? 'ar-JO' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? new Date(placement.completedAt).toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : null;
 
   const openNextActivity = () => {

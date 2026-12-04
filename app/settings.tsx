@@ -1,9 +1,10 @@
 import React from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { TurnlyText as Text } from '../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../src/components/TurnlyTouchable';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import * as Application from 'expo-application';
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -21,7 +22,8 @@ import { useNotifications } from '../src/hooks/useNotifications';
 import { stabilizeMixedMathText } from '../src/utils/bidi';
 import { forgetLocalAccountData, switchLocalDataOwner } from '../src/utils/accountLocalData';
 
-const APP_VERSION = `${Constants.expoConfig?.version ?? '1.0.0'} (build ${Constants.expoConfig?.ios?.buildNumber ?? '23'})`;
+// The installed binary's own version and build (what TestFlight shows); config values only as a fallback.
+const APP_VERSION = `${Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? ''} (build ${Application.nativeBuildVersion ?? (Platform.OS === 'android' ? Constants.expoConfig?.android?.versionCode : Constants.expoConfig?.ios?.buildNumber) ?? '—'})`;
 
 
 function SectionTitle({ text, color, isAr }: { text: string; color: string; isAr: boolean }) {
@@ -282,61 +284,6 @@ export default function SettingsScreen() {
 
       <TesterTools />
 
-      <SectionTitle text={t('settingsProgressData')} color={theme.muted} isAr={isAr} />
-      <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Row
-          label={t('settingsSaveMode')}
-          textColor={theme.text}
-          borderColor={theme.border}
-          dangerColor={theme.danger}
-          isAr={isAr}
-          right={
-            <MetaText text={isSignedIn ? t('settingsLocalCloud') : t('settingsLocalOnly')} color={theme.muted} isAr={isAr} />
-          }
-        />
-        <Row
-          label={t('settingsWhatGetsSaved')}
-          textColor={theme.text}
-          borderColor={theme.border}
-          dangerColor={theme.danger}
-          isAr={isAr}
-          right={
-            <MetaText text={t('settingsSavedItems')} color={theme.muted} isAr={isAr} />
-          }
-        />
-        <Row
-          label={t('settingsLessonMastery')}
-          textColor={theme.text}
-          borderColor={theme.border}
-          dangerColor={theme.danger}
-          isAr={isAr}
-          right={
-            <MetaText text={isSignedIn ? t('settingsBackedUp') : t('settingsOnDevice')} color={theme.muted} isAr={isAr} />
-          }
-        />
-        <Row
-          label={t('settingsTimedSessions')}
-          textColor={theme.text}
-          borderColor={theme.border}
-          dangerColor={theme.danger}
-          isAr={isAr}
-          right={
-            <MetaText text={t('settingsInsideExamSim')} color={theme.muted} isAr={isAr} />
-          }
-        />
-        <Row
-          label={t('settingsSyncStatus')}
-          textColor={theme.text}
-          borderColor={theme.border}
-          dangerColor={theme.danger}
-          isAr={isAr}
-          noBorder
-          right={
-            <MetaText text={isSignedIn ? t('settingsAutoSync') : t('settingsSignInForCloud')} color={theme.muted} isAr={isAr} />
-          }
-        />
-      </View>
-
       <SectionTitle text={isAr ? 'هدفك اليومي' : 'DAILY GOAL'} color={theme.muted} isAr={isAr} />
       <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Row
@@ -437,6 +384,21 @@ export default function SettingsScreen() {
             </Text>
           </TouchableOpacity>
         )}
+      </View>
+
+      <SectionTitle text={isAr ? 'عن التطبيق' : 'ABOUT'} color={theme.muted} isAr={isAr} />
+      <View style={[s.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <TouchableOpacity testID="settings-about" onPress={() => router.push('/about' as never)} activeOpacity={0.8}>
+          <Row
+            label={isAr ? 'عن SnapMath ومؤسسها' : 'About SnapMath & its founder'}
+            textColor={theme.text}
+            borderColor={theme.border}
+            dangerColor={theme.danger}
+            isAr={isAr}
+            noBorder
+            right={<Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={theme.muted} />}
+          />
+        </TouchableOpacity>
       </View>
 
       <SectionTitle text={t('accountMgmt')} color={theme.muted} isAr={isAr} />

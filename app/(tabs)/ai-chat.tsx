@@ -123,12 +123,12 @@ async function getAIResponse(
 
     if (wasLastManagedAiPremiumRequired()) {
       return isAr
-        ? 'المدرب الذكي جزء من اشتراك Premium، ولم نجد اشتراكاً فعّالاً لهذا الحساب. افتح الاشتراك أو استعد مشترياتك ثم حاول مرة أخرى.'
+        ? 'المدرّب الذكي جزء من اشتراك Premium، ولم نجد اشتراكاً فعّالاً لهذا الحساب. افتح الاشتراك أو استعد مشترياتك ثم حاول مرة أخرى.'
         : 'The AI tutor is part of Premium, and we could not find an active subscription for this account. Open Premium or restore purchases, then try again.';
     }
 
     return isAr
-      ? 'تعذر الوصول إلى المدرب الذكي حالياً. حاول مرة أخرى بعد لحظة، أو أعد صياغة السؤال بصورة أوضح.'
+      ? 'تعذر الوصول إلى المدرّب الذكي حالياً. حاول مرة أخرى بعد لحظة، أو أعد صياغة السؤال بصورة أوضح.'
       : 'I could not reach the live AI tutor right now. Please try again in a moment, or resend the question more clearly.';
   }
 
@@ -490,7 +490,7 @@ function formatChatMessageForDisplay(text: string, isAr: boolean) {
 }
 
 function formatRecentActivitySubtitle(item: ScoreEntry, isAr: boolean) {
-  const dateText = new Date(item.date).toLocaleDateString(isAr ? 'ar-SA' : 'en-US', { month: 'short', day: 'numeric' });
+  const dateText = new Date(item.date).toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric' });
   return isAr
     ? `${dateText} · ${item.correct}/${item.total} صحيحة`
     : `${dateText} · ${item.correct}/${item.total} correct`;
@@ -638,14 +638,14 @@ function AIChatContent() {
 
   const handleAttachPress = useCallback(() => {
     Alert.alert(
-      isAr ? 'استخدم MathScan للصور' : 'Use MathScan for photos',
+      isAr ? 'استخدم حلّ بالصورة للصور' : 'Use MathScan for photos',
       isAr
-        ? 'افتح MathScan للحصول على شرح خطوة بخطوة من صورة المسألة.'
+        ? 'افتح حلّ بالصورة للحصول على شرح خطوة بخطوة من صورة المسألة.'
         : 'Open MathScan for step-by-step help from a problem image.',
       [
         { text: isAr ? 'إلغاء' : 'Cancel', style: 'cancel' },
         {
-          text: isAr ? 'افتح MathScan' : 'Open MathScan',
+          text: isAr ? 'افتح حلّ بالصورة' : 'Open MathScan',
           onPress: () => router.push('/mathscan'),
         },
       ],
@@ -787,7 +787,7 @@ function AIChatContent() {
               isAr ? s.textRtlFlow : s.textLtrFlow,
               isAr && s.textRtl,
             ]}>
-            {formatChatMessageForDisplay(isAr ? 'المدرب الذكي' : 'AI Coach', isAr)}
+            {formatChatMessageForDisplay(isAr ? 'المدرّب الذكي' : 'AI Coach', isAr)}
           </Text>
           <Text
             style={[

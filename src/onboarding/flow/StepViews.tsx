@@ -12,10 +12,7 @@ import { PAYWALL_REVIEWS } from '../../config/paywallReviews';
 import { ReviewsRow } from '../PaywallParts';
 import { ChecklistRow, RiseIn } from '../motion';
 import type { OnboardingAnswers } from './answers';
-import {
-  CONFIDENCE, DAILY_GOALS, FREQUENCIES, GOALS, GRADES, IMPACTS, LEVELS, MOTIVATIONS,
-  REMINDER_TIMES, SKILLS, STUDY_LANGUAGES, TARGETS, TIMELINES, TUTORING, optionLabel,
-} from './steps';
+import { DAILY_GOALS, GOALS, LEVELS, TARGETS, optionLabel } from './steps';
 
 const LESSON_COUNT = ALL_UNITS.reduce((sum, unit) => sum + unit.lessons.length, 0);
 
@@ -136,7 +133,7 @@ export function FirstStepView({ isAr }: { isAr: boolean }) {
     const theirs = pts.map((t, i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)},${y(0.12 + 0.12 * t).toFixed(1)}`).join(' ');
     return { ours, theirs, end: { x: x(1), y: y(0.92) } };
   }, [width, isAr]);
-  const labels = isAr ? ['اليوم', 'الأسبوع ٦', 'الأسبوع ١٢'] : ['Today', 'Week 6', 'Week 12'];
+  const labels = isAr ? ['اليوم', 'الأسبوع 6', 'الأسبوع 12'] : ['Today', 'Week 6', 'Week 12'];
   return (
     <RiseIn delay={160}>
       <View
@@ -177,27 +174,15 @@ export function FirstStepView({ isAr }: { isAr: boolean }) {
   );
 }
 
-/** Step 28: every answer, ticked off one by one. */
+/** Summary: the four answers that shape the plan most, ticked off one by one. */
 export function SummaryView({ answers, isAr, topicLabel }: { answers: OnboardingAnswers; isAr: boolean; topicLabel: (id: string) => string }) {
-  const many = (ids: string[] | undefined, options: { id: string; en: string; ar: string }[]) =>
-    (ids ?? []).map(id => optionLabel(options, id, isAr)).filter(Boolean).join(isAr ? '، ' : ', ');
   const lines = [
     [isAr ? 'الهدف' : 'Goal', optionLabel(GOALS, answers.goal, isAr)],
-    [isAr ? 'السبب' : 'Why', optionLabel(MOTIVATIONS, answers.motivation, isAr)],
-    [isAr ? 'لغة الدراسة' : 'Study language', optionLabel(STUDY_LANGUAGES, answers.studyLanguage, isAr)],
     [isAr ? 'المستوى' : 'Level', optionLabel(LEVELS, answers.level, isAr)],
-    [isAr ? 'الصف' : 'Year', optionLabel(GRADES, answers.grade, isAr)],
-    [isAr ? 'الدراسة الحالية' : 'Study now', optionLabel(FREQUENCIES, answers.frequency, isAr)],
-    [isAr ? 'الثقة' : 'Confidence', optionLabel(CONFIDENCE, answers.confidence, isAr)],
-    [isAr ? 'التأثير' : 'Impact', optionLabel(IMPACTS, answers.impact, isAr)],
-    [isAr ? 'جرّبت' : 'Tried', many(answers.tutoring, TUTORING)],
     [isAr ? 'العلامة المستهدفة' : 'Target mark', optionLabel(TARGETS, answers.target, isAr)],
-    [isAr ? 'الامتحان' : 'Exam', optionLabel(TIMELINES, answers.timeline, isAr)],
-    [isAr ? 'الهدف اليومي' : 'Daily goal', optionLabel(DAILY_GOALS, answers.dailyGoal, isAr)],
-    [isAr ? 'التذكير' : 'Reminder', optionLabel(REMINDER_TIMES, answers.reminder, isAr)],
-    [isAr ? 'مهارات إضافية' : 'Extra skills', many(answers.skills, SKILLS)],
     [isAr ? 'الوحدات' : 'Chapters', (answers.topics ?? []).map(topicLabel).join(isAr ? '، ' : ', ')],
-  ].filter((line): line is [string, string] => !!line[1]);
+    [isAr ? 'الهدف اليومي' : 'Daily goal', optionLabel(DAILY_GOALS, answers.dailyGoal, isAr)],
+  ].filter((line): line is [string, string] => !!line[1]).slice(0, 4);
   const [done, setDone] = useState(0);
   useEffect(() => {
     if (done >= lines.length) return;

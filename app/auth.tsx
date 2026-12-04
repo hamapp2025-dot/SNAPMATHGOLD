@@ -479,7 +479,7 @@ export default function AuthScreen() {
       return {
         title: isAr ? 'مرحباً بعودتك' : 'Welcome back',
         subtitle: isAr
-          ? 'سجّل الدخول لمتابعة الخطة اليومية، التقدم، والمدرب الذكي عبر أجهزتك.'
+          ? 'سجّل الدخول لمتابعة الخطة اليومية، التقدم، والمدرّب الذكي عبر أجهزتك.'
           : 'Sign in to keep your daily plan, progress, and AI coach synced across devices.',
         cardTitle: isAr ? 'ادخل وكمّل من حيث توقفت' : 'Pick up right where you left off',
         cardSub: isAr ? 'البريد الإلكتروني هو أسرع طريق للدخول الآن.' : 'Email sign-in is the fastest way in right now.',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, Text as NativeText, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { TurnlyText as Text } from '../../components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../../components/TurnlyTouchable';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { withAlpha } from '../../theme/colorUtils';
-import { stabilizeMixedMathText } from '../../utils/bidi';
+import { isFormulaRun, splitMathSegments, stabilizeMixedMathText } from '../../utils/bidi';
 import type { AppTheme } from '../../theme/themes';
 import type { ItemKind } from './course';
 import { LEVEL_LABEL, type SkillLevel } from './mastery';
@@ -48,9 +48,14 @@ export function formatMinutes(seconds: number, isAr: boolean): string {
 
 /** Text with math kept in reading order inside Arabic sentences. */
 export function MathText({ children, isAr, style, numberOfLines }: { children: string; isAr: boolean; style?: StyleProp<TextStyle>; numberOfLines?: number }) {
+  const { theme } = useAppTheme();
+  const segments = splitMathSegments(stabilizeMixedMathText(children, isAr));
   return (
     <Text numberOfLines={numberOfLines} style={[isAr && styles.rtl, style]}>
-      {stabilizeMixedMathText(children, isAr)}
+      {segments.map((segment, index) => (segment.math && isFormulaRun(segment.text)
+        // Formulas inside Arabic sentences render as a left-to-right math chip.
+        ? <NativeText key={index} testID="math-inline" style={{ writingDirection: 'ltr', backgroundColor: withAlpha(theme.accent, 0.12) }}>{`\u2009${segment.text}\u2009`}</NativeText>
+        : segment.text))}
     </Text>
   );
 }

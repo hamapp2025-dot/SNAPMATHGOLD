@@ -14,7 +14,8 @@ type NextRoute = '/auth' | '/onboarding' | '/(tabs)';
 
 const PENDING_JOURNEY_ROUTES: Record<string, Href> = {
   questions: '/onboarding',
-  'right-place': '/right-place',
+  // "You're in the right place" is said once, inside the welcome; old saved stages resume at the level check.
+  'right-place': '/placement',
   placement: '/placement',
   'placement-analyzing': '/placement-analyzing',
   'placement-result': '/placement-result',

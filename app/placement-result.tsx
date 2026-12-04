@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../src/theme/ThemeContext';
@@ -22,6 +22,14 @@ export default function PlacementResultScreen() {
     [placement],
   );
 
+  // Never leave the student on a loading card: without a finished assessment,
+  // go back to the level check (it resumes unanswered questions).
+  const missing = !learning.loading && !learning.error && !placement?.completedAt;
+  useEffect(() => {
+    if (!missing) return;
+    void saveJourneyStage('placement').catch(() => {}).finally(() => router.replace('/placement'));
+  }, [missing, router]);
+
   const continueToPlan = async () => {
     haptic.medium();
     await saveJourneyStage('personalized-plan');
@@ -32,10 +40,15 @@ export default function PlacementResultScreen() {
     return (
       <LearningScreen>
         <LearningHeader title={isAr ? 'نتيجة التقييم' : 'Assessment results'} onBack={() => router.replace('/placement')} />
-        <LearningCard>
+        <LearningCard style={{ gap: 12 }}>
           <TurnlyText style={{ color: theme.muted, fontSize: 14 }}>
-            {isAr ? 'يجري تحميل إجاباتك المحفوظة…' : 'Loading your saved answers…'}
+            {learning.error
+              ? (isAr ? 'تعذر قراءة إجاباتك المحفوظة.' : 'Your saved answers could not be read.')
+              : (isAr ? 'يجري تحميل إجاباتك المحفوظة…' : 'Loading your saved answers…')}
           </TurnlyText>
+          {learning.error ? (
+            <LearningPrimaryAction label={isAr ? 'إعادة المحاولة' : 'Try again'} icon="refresh-outline" onPress={learning.retryLoad} />
+          ) : null}
         </LearningCard>
       </LearningScreen>
     );

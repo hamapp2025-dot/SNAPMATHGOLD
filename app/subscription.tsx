@@ -58,7 +58,7 @@ export default function SubscriptionScreen() {
   const isPremiumActive = currentTier !== 'free';
   const renewalDate = currentPeriodEndsAt ? new Date(currentPeriodEndsAt) : null;
   const renewalLabel = renewalDate && !Number.isNaN(renewalDate.valueOf())
-    ? renewalDate.toLocaleDateString(isAr ? 'ar-JO' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? renewalDate.toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : null;
   const canPurchase = hasRevenueCatConfig && !!selectedPackage && selectedPlan.priceSource === 'store';
 

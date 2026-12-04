@@ -10,12 +10,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Application from 'expo-application';
-import SampleFounderAvatar from '../../components/SampleFounderAvatar';
 import { useAppTheme } from '../../src/theme/ThemeContext';
 import { useT } from '../../src/config/LanguageContext';
 import { useXP } from '../../src/hooks/useXP';
-import { getInitials, runtimeConfig } from '../../src/config/runtimeConfig';
-import { founderMedia } from '../../src/media/founderMedia';
 import { useSubscription } from '../../src/subscriptions/SubscriptionContext';
 import type { SubscriptionTier } from '../../src/subscriptions/subscriptionAccess';
 import { withAlpha } from '../../src/theme/colorUtils';
@@ -241,7 +238,7 @@ export default function ProfileScreen() {
     const renewalDate = new Date(currentPeriodEndsAt);
     if (Number.isNaN(renewalDate.valueOf())) return null;
 
-    const formatted = renewalDate.toLocaleDateString(isAr ? 'ar-JO' : 'en-US', {
+    const formatted = renewalDate.toLocaleDateString(isAr ? 'ar-JO-u-nu-latn' : 'en-US', {
       month: isAr ? 'long' : 'short',
       day: 'numeric',
       year: 'numeric',
@@ -259,7 +256,7 @@ export default function ProfileScreen() {
           : `${subscriptionMeta.label} · ${subscriptionRenewalLabel ?? 'active store subscription'}`);
   const trustSummary = subscriptionTier === 'free'
     ? (isAr
-        ? 'ملفك جاهز، ويمكنك ترقية الخطة لفتح المسار الكامل وميزات MathScan و AI Coach.'
+        ? 'ملفك جاهز، ويمكنك ترقية الخطة لفتح المسار الكامل وميزات حلّ بالصورة و المدرّب الذكي.'
         : 'Your profile is ready, and upgrading unlocks the full path plus MathScan and AI Coach.')
     : (isAr
         ? `${subscriptionMeta.label} نشطة الآن، وكل تقدمك محفوظ داخل تجربة SnapMath Academy.`
@@ -283,11 +280,7 @@ export default function ProfileScreen() {
       label: isAr ? 'دعم سريع من داخل التطبيق' : 'Fast in-app support',
     },
   ];
-  const founderTitle = isAr ? runtimeConfig.founderTitleAr : runtimeConfig.founderTitleEn;
-  const founderMessage = isAr ? runtimeConfig.founderMessageAr : runtimeConfig.founderMessageEn;
-  const founderInitials = getInitials(runtimeConfig.founderName);
-  const founderImageSource = founderMedia.founderImageSource;
-  const calendarLocale = isAr ? 'ar-JO' : 'en-US';
+  const calendarLocale = isAr ? 'ar-JO-u-nu-latn' : 'en-US';
   const calendarWeekdays = isAr ? CALENDAR_WEEKDAYS_AR : CALENDAR_WEEKDAYS_EN;
 
   if (showSkeleton) {
@@ -426,28 +419,6 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={[s.founderCard, { backgroundColor: theme.surface, borderColor: theme.border }, isAr && s.rowRtl]}>
-        {founderImageSource ? (
-          <View style={[s.founderAvatar, { backgroundColor: withAlpha(theme.accent, 0.14), borderColor: withAlpha(theme.accent, 0.28) }]}>
-            <Image source={founderImageSource} style={s.founderAvatarImage} />
-          </View>
-        ) : (
-          <SampleFounderAvatar theme={theme} initials={founderInitials} size={54} />
-        )}
-        <View style={{ flex: 1 }}>
-          <Text style={[s.founderName, { color: theme.text }, isAr && s.textRtl]}>{runtimeConfig.founderName}</Text>
-          <Text style={[s.founderRole, { color: theme.accent }, isAr && s.textRtl]}>{founderTitle}</Text>
-          <Text style={[s.founderCopy, { color: theme.muted }, isAr && s.textRtl]}>{founderMessage}</Text>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => router.push('/textbook')}
-            style={[s.founderBtn, { backgroundColor: ui.accentSoft }, isAr && s.rowRtl]}>
-            <Ionicons name="document-text-outline" size={16} color={theme.accent} />
-            <Text style={[s.founderBtnText, { color: theme.accent }]}>{isAr ? 'افتح الكتاب المدرسي' : 'Open textbook'}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
       <Text style={[s.section, { color: theme.muted }, isAr && s.textRtl]}>{t('connectSocial')}</Text>
       <View style={[s.socialCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={[s.socialStrip, isAr && s.socialStripRtl]}>
@@ -503,9 +474,8 @@ export default function ProfileScreen() {
 
       <View style={{ marginBottom: 10 }}><LevelBanner onPress={() => router.push('/learn/achievements' as never)} /></View>
       <Row icon="ribbon-outline" color={theme.gold} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'الإنجازات' : 'Achievements'} subtitle={isAr ? 'الشارات والأفاتار ونقاط الطاقة' : 'Badges, avatars and energy points'} onPress={() => router.push('/learn/achievements' as never)} isAr={isAr} />
-      <Row icon="bar-chart-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'تقرير التقدّم' : 'Progress report'} subtitle={isAr ? 'اليوم · 7 أيام · 30 يوم' : 'Today · 7 days · 30 days'} onPress={() => router.push('/learn/report' as never)} isAr={isAr} />
       <Row icon="trophy-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={withAlpha(theme.accent, 0.33)} title={isAr ? 'لوحة المتصدرين' : 'Leaderboard'} subtitle={isAr ? 'شاهد ترتيبك مقارنة بالآخرين' : 'See how you rank against others'} onPress={() => router.push('/(tabs)/leaderboard')} isAr={isAr} />
-      <Row icon="stats-chart-outline" color={theme.primary} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'التقدم وسجل النتائج' : 'Score History & Progress'} subtitle={isAr ? 'نتائج الاختبارات ومعدلاتك' : 'Past exam scores and unit progress'} onPress={() => router.push('/progress')} isAr={isAr} />
+      <Row icon="stats-chart-outline" color={theme.primary} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'تقدّمي' : 'My progress'} subtitle={isAr ? 'اليوم · 7 أيام · 30 يوم · الإتقان' : 'Today · 7 days · 30 days · mastery'} onPress={() => router.push('/progress')} isAr={isAr} />
       <Row icon="school-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'محاكاة الاختبارات' : 'Exam Simulators'} subtitle={isAr ? 'اختبارات قصيرة وكاملة للتوجيهي' : 'Short and full-length Tawjihi mock exams'} onPress={() => router.push('/(tabs)/exams')} isAr={isAr} />
       <Row icon="people-outline" color={theme.goldDeep} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'لوحة ولي الأمر' : 'Parent Dashboard'} subtitle={isAr ? 'مشاركة التقدم مع الأهل' : 'Share progress with a parent view'} onPress={() => router.push('/(tabs)/parent')} isAr={isAr} />
 
@@ -564,7 +534,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <Row icon="analytics-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title="MathScan" subtitle={isAr ? 'صوّر مسألتك لتحصل على إرشاد خطوة بخطوة' : 'Snap a problem for step-by-step help'} onPress={() => router.push('/mathscan')} isAr={isAr} />
+      <Row icon="analytics-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'حلّ بالصورة' : 'MathScan'} subtitle={isAr ? 'صوّر مسألتك لتحصل على إرشاد خطوة بخطوة' : 'Snap a problem for step-by-step help'} onPress={() => router.push('/mathscan')} isAr={isAr} />
 
       <Text style={[s.section, { color: theme.muted }, isAr && s.textRtl]}>{isAr ? 'تدريب شخصي' : 'PERSONAL COACHING'}</Text>
       <Row icon="chatbubble-ellipses-outline" color={theme.accent} textColor={theme.text} subColor={theme.muted} surfaceColor={theme.surface} borderColor={theme.border} title={isAr ? 'مساعدة دراسية مخصصة' : 'Get Study Help'} subtitle={isAr ? 'تواصل مع فريق SnapMath للدعم الأكاديمي' : 'Reach the SnapMath team for study guidance'} onPress={contactCoach} isAr={isAr} />
