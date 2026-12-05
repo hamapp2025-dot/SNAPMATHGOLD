@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TurnlyText as Text } from '../../src/components/TurnlyText';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
 import { useT } from '../../src/config/LanguageContext';
 import { useAppTheme } from '../../src/theme/ThemeContext';
@@ -138,8 +138,8 @@ const s = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 12 },
   title: { fontSize: 30, fontWeight: '800' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, height: 48 },
-  input: { flex: 1, fontSize: 15, height: 48 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, minHeight: 56 },
+  input: { flex: 1, fontSize: 15, borderWidth: 0, backgroundColor: 'transparent' },
   chips: { gap: 8 },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   chipText: { fontSize: 13, fontWeight: '700' },

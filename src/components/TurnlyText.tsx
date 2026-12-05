@@ -107,6 +107,15 @@ export function TurnlyTextInput({ style, ...props }: TextInputProps) {
   const [focused, setFocused] = React.useState(false);
   const flat = flattenStyles(style);
   const family = fontForWeight(flat.fontWeight, false);
+  const fontSize = Math.max(13, typeof flat.fontSize === 'number' ? flat.fontSize : 15);
+  // IBM Plex Sans Arabic / Cairo need about 1.6em for Arabic dots and descenders
+  // (ي ج غ ز), more than Latin text, so the field is sized from that, never squeezed.
+  const lineBox = Math.ceil(fontSize * 1.6);
+  const num = (value: unknown) => (typeof value === 'number' ? value : undefined);
+  const padTop = num(flat.paddingTop) ?? num(flat.paddingVertical) ?? num(flat.padding) ?? (props.multiline ? 10 : 0);
+  const padBottom = num(flat.paddingBottom) ?? num(flat.paddingVertical) ?? num(flat.padding) ?? (props.multiline ? 10 : 0);
+  const border = typeof flat.borderWidth === 'number' ? flat.borderWidth : 1;
+  const minHeight = Math.max(54, lineBox + padTop + padBottom + border * 2);
   const needsNumberDone = Platform.OS === 'ios' && ['number-pad', 'numeric', 'decimal-pad', 'phone-pad'].includes(props.keyboardType ?? '');
   const accessoryId = needsNumberDone ? 'turnly-numeric-done' : undefined;
   const explicitBorder = typeof flat.borderColor === 'string' ? flat.borderColor : undefined;
@@ -125,12 +134,17 @@ export function TurnlyTextInput({ style, ...props }: TextInputProps) {
           style,
           {
             fontFamily: family,
-            fontSize: Math.max(13, typeof flat.fontSize === 'number' ? flat.fontSize : 15),
-            lineHeight: Math.max(typeof flat.lineHeight === 'number' ? flat.lineHeight : 22, 19),
+            fontSize,
+            // A fixed lineHeight on a single-line iOS field shifts and clips Arabic marks,
+            // so only multiline inputs get one, and it is tall enough for them.
+            lineHeight: props.multiline ? Math.max(typeof flat.lineHeight === 'number' ? flat.lineHeight : 0, lineBox) : undefined,
+            paddingTop: padTop,
+            paddingBottom: padBottom,
+            textAlignVertical: props.multiline ? 'top' : 'center',
             writingDirection: isAr ? 'rtl' : 'ltr',
             textAlign: typeof flat.textAlign === 'string' ? flat.textAlign : isAr ? 'right' : 'left',
-            height: typeof flat.height === 'number' ? Math.max(flat.height, 50) : props.multiline ? undefined : 50,
-            minHeight: Math.max(50, typeof flat.minHeight === 'number' ? flat.minHeight : 50),
+            height: typeof flat.height === 'number' ? Math.max(flat.height, minHeight) : flat.height,
+            minHeight: Math.max(minHeight, typeof flat.minHeight === 'number' ? flat.minHeight : 0),
             minWidth: 0,
             outlineWidth: 0,
             borderRadius: 16,

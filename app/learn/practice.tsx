@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PremiumAccessScreen from '../../components/PremiumAccessScreen';
-import { TurnlyText as Text } from '../../src/components/TurnlyText';
+import { TurnlyText as Text, TurnlyTextInput as TextInput } from '../../src/components/TurnlyText';
 import { TurnlyTouchableOpacity as TouchableOpacity } from '../../src/components/TurnlyTouchable';
 import { TurnlyButton } from '../../src/components/TurnlyUI';
 import { useT } from '../../src/config/LanguageContext';
